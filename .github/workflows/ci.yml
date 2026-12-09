@@ -9,11 +9,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-          components: clippy, rustfmt
+      - uses: actions/checkout@v6
+      - name: Install the pinned Rust toolchain (engine/rust-toolchain.toml)
+        working-directory: engine
+        run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: engine
@@ -22,7 +21,7 @@ jobs:
         run: cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
       - name: Install wasm-pack
         run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm

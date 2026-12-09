@@ -68,9 +68,9 @@ pub fn peaks_around_samples(x: &[f32], threshold: f32) -> Vec<f32> {
             continue; // cannot reach the threshold
         }
         let mut peak = 0.0f32;
-        for p in 0..FACTOR - 1 {
+        for taps in &ph.taps[..FACTOR - 1] {
             let mut acc = 0.0f32;
-            for (j, tap) in ph.taps[p].iter().enumerate() {
+            for (j, tap) in taps.iter().enumerate() {
                 acc += tap * at(i as isize + j as isize + 1 - HALF as isize);
             }
             peak = peak.max(acc.abs());

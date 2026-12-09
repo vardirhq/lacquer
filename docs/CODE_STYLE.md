@@ -48,6 +48,10 @@ Rules for Lacquer's code. CI enforces the ones marked **(checked)**; the rest ar
 - **Engine changes come with tests.** A new stage or decision needs a test that shows it working on a synthetic signal. Calibration against real music is welcome, but the music stays out of the repository.
 - **UI changes are checked in a browser,** at desktop and phone widths, with no console errors.
 
+## Toolchain
+
+The Rust version is pinned in `engine/rust-toolchain.toml`, so local builds and CI run the same compiler and the same clippy lints. To upgrade, change the version there and fix any new lints in the same commit.
+
 ## Before you commit
 
 ```sh

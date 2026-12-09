@@ -1,0 +1,8 @@
+# One Rust version for everyone: local builds and CI get the same compiler
+# and the same clippy lints. Upgrade deliberately, fixing new lints in the
+# same commit.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

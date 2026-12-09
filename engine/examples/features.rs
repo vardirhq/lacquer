@@ -7,7 +7,7 @@ fn main() {
     let path = std::env::args().nth(1).expect("usage: features <file.raw> [label]");
     let label = std::env::args().nth(2).unwrap_or_default();
     let bytes = std::fs::read(&path).expect("read");
-    let samples: Vec<f32> = bytes.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
+    let samples: Vec<f32> = bytes.as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b)).collect();
     let left: Vec<f32> = samples.iter().step_by(2).copied().collect();
     let right: Vec<f32> = samples.iter().skip(1).step_by(2).copied().collect();
     let f = features(&left, &right, 44_100).expect("features");
