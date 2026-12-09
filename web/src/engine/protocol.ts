@@ -15,6 +15,8 @@ export interface Settings {
   glue: number;
   /** Make the master mono below this frequency in Hz; 0 = off. */
   bass: number;
+  /** Multiband compression: 0 off, 1 on. */
+  multiband: number;
 }
 
 /** Suggested settings and usual tonal tilt for one style. */
@@ -22,6 +24,7 @@ export interface Plan {
   target: number;
   glue: number;
   bass: number;
+  multiband: number;
   tiltLow: number;
   tiltHigh: number;
 }
@@ -43,7 +46,15 @@ export interface Listening {
 /** The settings auto mode picks for a style. */
 export function autoSettings(l: Listening, style: StyleIndex, hasReference: boolean): Settings {
   const p = l.plans[style];
-  return { style, target: p.target, ceiling: -1, tone: hasReference ? 2 : 1, glue: p.glue, bass: p.bass };
+  return {
+    style,
+    target: p.target,
+    ceiling: -1,
+    tone: hasReference ? 2 : 1,
+    glue: p.glue,
+    bass: p.bass,
+    multiband: p.multiband,
+  };
 }
 
 export interface ToWorker {
@@ -76,6 +87,9 @@ export interface Report {
   /** Mono low end: crossover (0 = off) and the bass's width before, in dB. */
   bassCrossoverHz: number;
   bassWidthBeforeDb: number;
+  /** Multiband compression: average and largest reduction in dB for the lows, mids and highs (empty if off). */
+  multibandAverageDb: number[];
+  multibandMaxDb: number[];
   /** EQ in dB per band, from tone matching or auto tone (empty if none). */
   eqMid: number[];
   eqSide: number[];

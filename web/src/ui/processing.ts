@@ -15,7 +15,7 @@ const SEGMENTS = 40;
 /** Pause on the finished state before switching to the results, in ms. */
 const FINISH_PAUSE_MS = 450;
 /** Sent with an auto job; the worker replaces it with its own picks. */
-const PLACEHOLDER: Settings = { style: 1, target: -14, ceiling: -1, tone: 1, glue: 1, bass: 120 };
+const PLACEHOLDER: Settings = { style: 1, target: -14, ceiling: -1, tone: 1, glue: 1, bass: 120, multiband: 1 };
 
 type StageState = "waiting" | "active" | "done";
 
@@ -46,7 +46,7 @@ function resetStages(): void {
   );
   stage("measure", "active", "Loudness and true peak");
   stage("listen", "waiting", "Tone, beat, low end");
-  for (const name of ["tone", "bass", "glue"]) {
+  for (const name of ["tone", "bass", "multiband", "glue"]) {
     showStage(name, true);
     stage(name, "waiting", "Waiting");
   }
@@ -58,6 +58,7 @@ function resetStages(): void {
 function activateFirstStep(s: Settings): void {
   if (s.tone) stage("tone", "active", s.tone === 2 ? `Toward ${app.reference?.name}` : "Checking the tonal tilt");
   else if (s.bass) stage("bass", "active", `Below ${s.bass} Hz`);
+  else if (s.multiband) stage("multiband", "active", "Lows, mids and highs");
   else if (s.glue) stage("glue", "active", "Evening out loud passages");
 }
 
@@ -69,6 +70,7 @@ function onListened(l: Listening, s: Settings): void {
   showTraits($("proc-traits"), l);
   showStage("tone", s.tone !== 0);
   showStage("bass", s.bass !== 0);
+  showStage("multiband", s.multiband !== 0);
   showStage("glue", s.glue !== 0);
   activateFirstStep(s);
   setProgress(0.28);
@@ -78,6 +80,7 @@ function onPass(pass: number, maxPasses: number, s: Settings): void {
   if (pass === 1) {
     stage("tone", "done", s.tone === 2 ? "Matched to the reference" : "Auto EQ");
     stage("bass", "done", `Mono below ${s.bass} Hz`);
+    stage("multiband", "done", "Three bands");
     stage("glue", "done", `${capital(GLUE[s.glue].name)}, ${GLUE[s.glue].ratio}`);
   }
   stage("limit", "active", `Pass ${pass} of up to ${maxPasses}`);

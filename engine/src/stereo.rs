@@ -9,6 +9,7 @@
 //! mid signal (L+R) — what you hear in mono — does not change at all.
 
 use crate::analysis::to_db;
+use crate::filters::zero_phase_lowpass;
 
 /// What mono low end did.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -23,61 +24,18 @@ pub struct BassReport {
 /// Below this, the bass counts as already mono and is left alone.
 pub const ALREADY_MONO_DB: f64 = -40.0;
 
-fn lowpass_coefs(sample_rate: u32, cutoff: f64) -> [f64; 5] {
-    let w0 = 2.0 * std::f64::consts::PI * cutoff / sample_rate as f64;
-    let (sin, cos) = w0.sin_cos();
-    let alpha = sin / (2.0 * std::f64::consts::FRAC_1_SQRT_2);
-    let a0 = 1.0 + alpha;
-    let b0 = (1.0 - cos) / 2.0 / a0;
-    [b0, (1.0 - cos) / a0, b0, -2.0 * cos / a0, (1.0 - alpha) / a0]
+fn energy(x: &[f32]) -> f64 {
+    x.iter().map(|&v| (v as f64).powi(2)).sum()
 }
 
-fn biquad(x: &mut [f64], c: &[f64; 5]) {
-    let (mut x1, mut x2, mut y1, mut y2) = (0.0, 0.0, 0.0, 0.0);
-    for v in x.iter_mut() {
-        let y = c[0] * *v + c[1] * x1 + c[2] * x2 - c[3] * y1 - c[4] * y2;
-        x2 = x1;
-        x1 = *v;
-        y2 = y1;
-        y1 = y;
-        *v = y;
-    }
-}
-
-/// Zero-phase low-pass (forwards, then backwards). The ends are padded with
-/// a mirrored copy of the signal so the filter starts and stops smoothly.
-fn zero_phase_lowpass(x: &[f32], sample_rate: u32, cutoff: f64) -> Vec<f64> {
-    let n = x.len();
-    if n < 2 {
-        return x.iter().map(|&v| v as f64).collect();
-    }
-    let pad = ((6.0 * sample_rate as f64 / cutoff) as usize).min(n - 1);
-    let mut ext: Vec<f64> = Vec::with_capacity(n + 2 * pad);
-    // Mirror the signal at each edge. The mirror has no level shift, and the
-    // corner it makes is high-frequency, which the low-pass ignores.
-    ext.extend((1..=pad).rev().map(|i| x[i] as f64));
-    ext.extend(x.iter().map(|&v| v as f64));
-    ext.extend((1..=pad).map(|i| x[n - 1 - i] as f64));
-    let c = lowpass_coefs(sample_rate, cutoff);
-    biquad(&mut ext, &c);
-    ext.reverse();
-    biquad(&mut ext, &c);
-    ext.reverse();
-    ext[pad..pad + n].to_vec()
-}
-
-fn energy(x: &[f64]) -> f64 {
-    x.iter().map(|v| v * v).sum()
-}
-
-fn low_bands(left: &[f32], right: &[f32], sample_rate: u32, crossover_hz: f64) -> (Vec<f64>, Vec<f64>) {
+fn low_bands(left: &[f32], right: &[f32], sample_rate: u32, crossover_hz: f64) -> (Vec<f32>, Vec<f32>) {
     let n = left.len().min(right.len());
     let mid: Vec<f32> = (0..n).map(|i| 0.5 * (left[i] + right[i])).collect();
     let side: Vec<f32> = (0..n).map(|i| 0.5 * (left[i] - right[i])).collect();
     (zero_phase_lowpass(&mid, sample_rate, crossover_hz), zero_phase_lowpass(&side, sample_rate, crossover_hz))
 }
 
-fn width_db(mid_low: &[f64], side_low: &[f64]) -> f64 {
+fn width_db(mid_low: &[f32], side_low: &[f32]) -> f64 {
     to_db((energy(side_low) / energy(mid_low).max(1e-30)).sqrt())
 }
 
@@ -99,7 +57,7 @@ pub fn mono_low_end(left: &mut [f32], right: &mut [f32], sample_rate: u32, cross
     }
     for i in 0..n {
         let (l, r) = (left[i] as f64, right[i] as f64);
-        let (mid, side) = (0.5 * (l + r), 0.5 * (l - r) - side_low[i]);
+        let (mid, side) = (0.5 * (l + r), 0.5 * (l - r) - side_low[i] as f64);
         left[i] = (mid + side) as f32;
         right[i] = (mid - side) as f32;
     }

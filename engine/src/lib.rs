@@ -5,9 +5,12 @@
 pub mod analysis;
 pub mod chain;
 pub mod compressor;
+pub mod dynamics;
 pub mod eq;
 pub mod features;
+pub mod filters;
 pub mod limiter;
+pub mod multiband;
 pub mod oversample;
 pub mod profile;
 pub mod spectrum;

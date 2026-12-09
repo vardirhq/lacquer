@@ -65,6 +65,7 @@ pub struct Plan {
     pub target_lufs: f64,
     pub glue: Glue,
     pub mono_bass_hz: f64,
+    pub multiband: bool,
 }
 
 pub fn plan(style: Style, f: &Features) -> Plan {
@@ -80,7 +81,9 @@ pub fn plan(style: Style, f: &Features) -> Plan {
         Style::Pop | Style::Rock | Style::Beat if f.plr_db > 15.0 => Glue::Firm,
         _ => Glue::Gentle,
     };
-    Plan { style, target_lufs, glue, mono_bass_hz }
+    // Acoustic recordings keep each instrument's natural dynamics.
+    let multiband = style != Style::Acoustic;
+    Plan { style, target_lufs, glue, mono_bass_hz, multiband }
 }
 
 /// Most the automatic EQ moves any band, in dB.
@@ -156,9 +159,9 @@ mod tests {
     fn plans_suit_the_style() {
         let dynamic = with(0.2, -30.0, -30.0, -4.5, 16.0, 12.0);
         let p = plan(Style::Acoustic, &dynamic);
-        assert_eq!((p.target_lufs, p.glue, p.mono_bass_hz), (-16.0, Glue::Off, 80.0));
+        assert_eq!((p.target_lufs, p.glue, p.mono_bass_hz, p.multiband), (-16.0, Glue::Off, 80.0, false));
         let p = plan(Style::Beat, &with(0.75, -10.0, -20.0, -2.0, 11.0, 5.0));
-        assert_eq!((p.target_lufs, p.glue, p.mono_bass_hz), (-11.0, Glue::Gentle, 120.0));
+        assert_eq!((p.target_lufs, p.glue, p.mono_bass_hz, p.multiband), (-11.0, Glue::Gentle, 120.0, true));
         assert_eq!(plan(Style::Pop, &with(0.3, -25.0, -30.0, -3.5, 16.0, 6.0)).glue, Glue::Firm);
     }
 

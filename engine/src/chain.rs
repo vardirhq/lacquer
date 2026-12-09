@@ -1,12 +1,13 @@
-//! The mastering chain: optional tone matching to a reference track, mono
-//! low end, glue compression, then gain to a loudness target and the
-//! true-peak limiter.
+//! The mastering chain: tone (matching a reference, or the automatic EQ),
+//! mono low end, multiband compression, glue compression, then gain to a
+//! loudness target and the true-peak limiter.
 
 use crate::analysis::{from_db, measure, to_db, Measurement};
 use crate::compressor::{compress, Glue, GlueReport};
 use crate::eq::{self, Curve};
 use crate::features;
 use crate::limiter::{limit, LimiterSettings};
+use crate::multiband::{self, MultibandReport};
 use crate::profile::{self, Style};
 use crate::spectrum;
 use crate::stereo::{mono_low_end, BassReport};
@@ -21,6 +22,8 @@ pub struct MasterSettings {
     pub glue: Glue,
     /// Make everything below this frequency mono. `None` leaves the bass as is.
     pub mono_bass_hz: Option<f64>,
+    /// Tame each band's loudest moments (lows, mids, highs) on its own.
+    pub multiband: bool,
     /// Without a reference: correct the mix's tonal tilt if it is far from
     /// what is usual for this style. `None` leaves the tone as is.
     pub auto_tone: Option<Style>,
@@ -42,6 +45,7 @@ impl Default for MasterSettings {
             tone_strength: 1.0,
             glue: Glue::Gentle,
             mono_bass_hz: Some(120.0),
+            multiband: true,
             auto_tone: None,
         }
     }
@@ -59,6 +63,8 @@ pub struct Report {
     pub glue: GlueReport,
     /// Mono low end, if it was on.
     pub bass: Option<BassReport>,
+    /// Multiband compression, if it was on.
+    pub multiband: Option<MultibandReport>,
 }
 
 pub struct Mastered {
@@ -94,6 +100,7 @@ pub fn master_with_progress(
     }
     let (mut left, mut right, eq) = tone(left, right, sample_rate, &s, reference)?;
     let bass = s.mono_bass_hz.map(|hz| mono_low_end(&mut left, &mut right, sample_rate, hz));
+    let multiband = s.multiband.then(|| multiband::compress(&mut left, &mut right, sample_rate));
     // Glue's threshold follows the track's own levels, so it runs once,
     // before the gain and limiting passes.
     let glue = compress(&mut left, &mut right, sample_rate, s.glue);
@@ -110,6 +117,7 @@ pub fn master_with_progress(
             eq,
             glue,
             bass,
+            multiband,
         },
         left: r.left,
         right: r.right,
@@ -365,6 +373,21 @@ mod tests {
 
         // Without auto tone, no EQ.
         assert!(master(&dark, &dark, sr, MasterSettings::default()).unwrap().report.eq.is_none());
+    }
+
+    #[test]
+    fn multiband_setting_is_reported_and_meets_targets() {
+        let sr = 48_000;
+        let mut l = noise(sr as usize * 3, 0.05, 31);
+        l.extend(noise(sr as usize, 0.3, 32));
+        let on = master(&l, &l, sr, MasterSettings::default()).unwrap().report;
+        let off = master(&l, &l, sr, MasterSettings { multiband: false, ..Default::default() }).unwrap().report;
+        assert!(off.multiband.is_none());
+        let bands = on.multiband.expect("multiband report");
+        assert!(bands.iter().any(|b| b.max_db > 0.5), "{bands:?}");
+        for r in [on, off] {
+            assert!((r.output.integrated_lufs - -14.0).abs() < 0.3 && r.output.true_peak_dbtp <= -1.0, "{r:?}");
+        }
     }
 
     #[test]

@@ -61,9 +61,10 @@ pub struct Listening {
 
 #[wasm_bindgen]
 impl Listening {
-    /// Suggested settings for each style, 5 numbers per style (by style
-    /// index): target LUFS, glue (0–2), mono bass Hz, and the low and high
-    /// end of the style's usual tonal tilt in dB per octave.
+    /// Suggested settings for each style, 6 numbers per style (by style
+    /// index): target LUFS, glue (0–2), mono bass Hz, multiband (0 or 1),
+    /// and the low and high end of the style's usual tonal tilt in dB per
+    /// octave.
     pub fn plans(&self) -> Vec<f64> {
         self.plans.clone()
     }
@@ -76,12 +77,12 @@ pub fn listen(left: &[f32], right: &[f32], sample_rate: u32) -> Result<Listening
     if !f.loudness.integrated_lufs.is_finite() {
         return Err(JsError::new("the file is silent or too short to measure"));
     }
-    let mut plans = Vec::with_capacity(20);
+    let mut plans = Vec::with_capacity(24);
     for i in 0..4 {
         let style = Style::from_index(i);
         let p = profile::plan(style, &f);
         let (lo, hi) = style.tilt_range();
-        plans.extend([p.target_lufs, p.glue as u8 as f64, p.mono_bass_hz, lo, hi]);
+        plans.extend([p.target_lufs, p.glue as u8 as f64, p.mono_bass_hz, p.multiband as u8 as f64, lo, hi]);
     }
     Ok(Listening {
         loudness: f.loudness.into(),
@@ -122,6 +123,7 @@ pub struct MasterResult {
     pub bass_width_before_db: f64,
     eq_mid: Vec<f64>,
     eq_side: Vec<f64>,
+    multiband: Vec<f64>,
 }
 
 #[wasm_bindgen]
@@ -143,6 +145,11 @@ impl MasterResult {
     pub fn eq_side(&self) -> Vec<f64> {
         self.eq_side.clone()
     }
+    /// Multiband compression's average and largest reduction in dB, for the
+    /// lows, mids and highs in turn (6 numbers). Empty when it was off.
+    pub fn multiband(&self) -> Vec<f64> {
+        self.multiband.clone()
+    }
 }
 
 /// Centre frequencies (Hz) of the bands the EQ curves are given in.
@@ -160,7 +167,8 @@ pub fn max_passes() -> u32 {
 /// Masters a stereo signal. With a reference track (both channels given),
 /// the mix's tonal balance is first moved toward it by `tone_strength`
 /// (0–1). `glue` is 0 (off), 1 (gentle) or 2 (firm). Below `mono_bass_hz`
-/// the master is made mono (0 = off). Without a reference, `auto_tone` (a
+/// the master is made mono (0 = off); `multiband` turns on multiband
+/// compression. Without a reference, `auto_tone` (a
 /// style index, or -1 for off) corrects a tonal tilt unusual for that style.
 /// `on_pass`, if given, is called with the pass number (from 1, at
 /// most `max_passes()`) as each render pass starts.
@@ -178,6 +186,7 @@ pub fn master(
     tone_strength: f64,
     glue: u8,
     mono_bass_hz: f64,
+    multiband: bool,
     auto_tone: i32,
     on_pass: Option<js_sys::Function>,
 ) -> Result<MasterResult, JsError> {
@@ -186,6 +195,7 @@ pub fn master(
         tone_strength,
         glue: Glue::from_index(glue),
         mono_bass_hz: (mono_bass_hz > 0.0).then_some(mono_bass_hz),
+        multiband,
         auto_tone: (auto_tone >= 0).then(|| Style::from_index(auto_tone as u8)),
         ..Default::default()
     };
@@ -214,5 +224,10 @@ pub fn master(
         bass_width_before_db: m.report.bass.map_or(f64::NEG_INFINITY, |b| b.width_before_db),
         eq_mid: m.report.eq.map(|c| c.mid.to_vec()).unwrap_or_default(),
         eq_side: m.report.eq.map(|c| c.side.to_vec()).unwrap_or_default(),
+        multiband: m
+            .report
+            .multiband
+            .map(|b| b.iter().flat_map(|r| [r.average_db, r.max_db]).collect())
+            .unwrap_or_default(),
     })
 }

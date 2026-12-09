@@ -1,10 +1,7 @@
 //! Glue compression: a gentle, stereo-linked bus compressor that evens out
 //! the louder passages of a mix so it holds together.
 //!
-//! The design follows the classic feed-forward compressor in the log domain
-//! (Giannoulis, Massberg and Reiss, "Digital Dynamic Range Compressor
-//! Design", JAES 2012): a soft-knee gain computer and a smooth, decoupled
-//! peak detector for the attack and release.
+//! The detector and gain curve come from `dynamics`.
 //!
 //! Two choices make it suit mastering:
 //! - The detector listens through a high-pass filter, so deep bass (a kick,
@@ -13,7 +10,8 @@
 //!   below its louder passages. So the same setting works for quiet and loud
 //!   mixes, and quiet passages pass through untouched.
 
-use crate::analysis::to_db;
+use crate::dynamics::{gain, Curve, Detector, Reduction, Timing, Windows};
+use crate::filters::high_pass;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Glue {
@@ -32,127 +30,46 @@ impl Glue {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
-struct Params {
-    ratio: f64,
-    /// Threshold, in dB below the level of the track's louder passages.
-    below_loud_db: f64,
-    knee_db: f64,
-    attack_ms: f64,
-    release_ms: f64,
-}
-
-fn params(g: Glue) -> Option<Params> {
+/// Ratio, threshold in dB below the louder passages, and timing.
+fn params(g: Glue) -> Option<(f64, f64, Timing)> {
     match g {
         Glue::Off => None,
-        Glue::Gentle => {
-            Some(Params { ratio: 2.0, below_loud_db: 2.0, knee_db: 6.0, attack_ms: 30.0, release_ms: 300.0 })
-        }
-        Glue::Firm => Some(Params { ratio: 3.0, below_loud_db: 4.0, knee_db: 6.0, attack_ms: 20.0, release_ms: 200.0 }),
+        Glue::Gentle => Some((2.0, 2.0, Timing { attack_ms: 30.0, release_ms: 300.0 })),
+        Glue::Firm => Some((3.0, 4.0, Timing { attack_ms: 20.0, release_ms: 200.0 })),
     }
 }
 
 /// Where the "louder passages" start: this percentile of window peaks.
 const LOUD_PERCENTILE: f64 = 0.9;
-const WINDOW_MS: f64 = 50.0;
-/// Windows quieter than this are ignored when setting the threshold.
-const SILENCE_DB: f64 = -60.0;
+const KNEE_DB: f64 = 6.0;
 const SIDECHAIN_HPF_HZ: f64 = 90.0;
 
-/// What the compressor did, in dB of gain reduction.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct GlueReport {
-    /// Average over the audible parts of the track.
-    pub average_db: f64,
-    pub max_db: f64,
-}
-
-/// Second-order Butterworth high-pass, run forward over a whole signal.
-fn high_pass(x: &[f32], sample_rate: u32, cutoff: f64) -> Vec<f32> {
-    let w0 = 2.0 * std::f64::consts::PI * cutoff / sample_rate as f64;
-    let (sin, cos) = w0.sin_cos();
-    let alpha = sin / (2.0 * std::f64::consts::FRAC_1_SQRT_2);
-    let a0 = 1.0 + alpha;
-    let b0 = (1.0 + cos) / 2.0 / a0;
-    let b1 = -(1.0 + cos) / a0;
-    let b2 = b0;
-    let a1 = -2.0 * cos / a0;
-    let a2 = (1.0 - alpha) / a0;
-    let (mut x1, mut x2, mut y1, mut y2) = (0.0, 0.0, 0.0, 0.0);
-    x.iter()
-        .map(|&v| {
-            let v = v as f64;
-            let y = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-            x2 = x1;
-            x1 = v;
-            y2 = y1;
-            y1 = y;
-            y as f32
-        })
-        .collect()
-}
-
-/// Soft-knee static curve: how many dB to reduce a level of `x` dB.
-fn reduction_db(x: f64, threshold: f64, ratio: f64, knee: f64) -> f64 {
-    let over = x - threshold;
-    if 2.0 * over < -knee {
-        0.0
-    } else if 2.0 * over > knee {
-        over - over / ratio
-    } else {
-        let t = over + knee / 2.0;
-        (1.0 - 1.0 / ratio) * t * t / (2.0 * knee)
-    }
-}
+/// What glue compression did.
+pub type GlueReport = Reduction;
 
 /// Compresses in place. Returns what it did.
 pub fn compress(left: &mut [f32], right: &mut [f32], sample_rate: u32, glue: Glue) -> GlueReport {
-    let Some(p) = params(glue) else { return GlueReport::default() };
+    let Some((ratio, below_loud_db, timing)) = params(glue) else { return GlueReport::default() };
     let n = left.len().min(right.len());
-    if n == 0 {
-        return GlueReport::default();
-    }
     let hl = high_pass(&left[..n], sample_rate, SIDECHAIN_HPF_HZ);
     let hr = high_pass(&right[..n], sample_rate, SIDECHAIN_HPF_HZ);
     let detect: Vec<f32> = hl.iter().zip(&hr).map(|(a, b)| a.abs().max(b.abs())).collect();
-
-    // Threshold from the peaks of short windows.
-    let win = ((WINDOW_MS / 1000.0 * sample_rate as f64) as usize).max(1);
-    let window_peaks: Vec<f64> =
-        detect.chunks(win).map(|c| to_db(c.iter().fold(0.0f32, |m, &v| m.max(v)) as f64)).collect();
-    let mut audible: Vec<f64> = window_peaks.iter().copied().filter(|&d| d > SILENCE_DB).collect();
-    if audible.is_empty() {
-        return GlueReport::default();
-    }
-    audible.sort_by(f64::total_cmp);
-    let loud = audible[((audible.len() - 1) as f64 * LOUD_PERCENTILE).round() as usize];
-    let threshold = loud - p.below_loud_db;
-
-    // Gain computer and smooth decoupled peak detector, in dB.
-    let coef = |ms: f64| (-1.0 / (ms / 1000.0 * sample_rate as f64)).exp();
-    let (a_att, a_rel) = (coef(p.attack_ms), coef(p.release_ms));
-    let (mut held, mut smooth) = (0.0f64, 0.0f64);
-    let (mut sum, mut counted, mut max) = (0.0f64, 0usize, 0.0f64);
-    for i in 0..n {
-        let level = to_db(detect[i].max(1e-9) as f64);
-        let want = reduction_db(level, threshold, p.ratio, p.knee_db);
-        held = want.max(a_rel * held + (1.0 - a_rel) * want);
-        smooth = a_att * smooth + (1.0 - a_att) * held;
-        let g = 10f64.powf(-smooth / 20.0) as f32;
+    let windows = Windows::new(detect.iter().copied(), sample_rate);
+    let Some(loud) = windows.percentile_db(LOUD_PERCENTILE) else { return GlueReport::default() };
+    let curve = Curve { threshold_db: loud - below_loud_db, ratio, knee_db: KNEE_DB, max_db: f64::INFINITY };
+    let mut detector = Detector::new(curve, timing, sample_rate);
+    for (i, &level) in detect.iter().enumerate() {
+        let g = gain(detector.step(level, windows.audible(i)));
         left[i] *= g;
         right[i] *= g;
-        max = max.max(smooth);
-        if window_peaks[i / win] > SILENCE_DB {
-            sum += smooth;
-            counted += 1;
-        }
     }
-    GlueReport { average_db: if counted > 0 { sum / counted as f64 } else { 0.0 }, max_db: max }
+    detector.report()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::analysis::to_db;
     use crate::test_signals::sine;
 
     /// `loud_db` louder sections alternating with quiet ones, 1 s each.

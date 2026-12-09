@@ -4,7 +4,7 @@
 
 Lacquer aims to be a free alternative to automatic mastering services such as eMastered and LANDR. All processing happens locally in WebAssembly: there is no upload, no account and no server.
 
-> **Status: early prototype.** Drop a mix and Lacquer listens to it, picks a style (acoustic, pop, rock or beat-driven) and masters it to suit: tone correction (or matching to a reference track you choose), mono low end, glue compression, a loudness target and true-peak limiting, including the peaks between samples. Then you can change any setting and the master updates. Finer genre detection and optional stereo width are next. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: early prototype.** Drop a mix and Lacquer listens to it, picks a style (acoustic, pop, rock or beat-driven) and masters it to suit: tone correction (or matching to a reference track you choose), mono low end, multiband and glue compression, a loudness target and true-peak limiting, including the peaks between samples. Then you can change any setting and the master updates. Finer genre detection and optional stereo width are next. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 **Try it:** https://vardirhq.github.io/lacquer/
 

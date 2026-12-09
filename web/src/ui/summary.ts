@@ -61,6 +61,16 @@ function bassLine(r: Report): string {
   return `Made everything below ${hz} mono. Before, ${before}.`;
 }
 
+const BAND_NAMES = ["lows (below 150 Hz)", "mids", "highs (above 4 kHz)"];
+
+function multibandLine(r: Report, s: Settings): string {
+  if (!s.multiband) return "No multiband compression.";
+  const worked = r.multibandMaxDb.map((db, i) => ({ db, name: BAND_NAMES[i] })).filter((b) => b.db >= 0.1);
+  if (!worked.length) return "Multiband compression found no band that jumped out.";
+  const parts = worked.map((b) => `up to ${num(b.db)} dB in the ${b.name}`);
+  return `Tamed the loudest moments band by band: ${parts.join(", ")}.`;
+}
+
 function glueLine(r: Report, s: Settings): string {
   const { name, ratio } = GLUE[s.glue];
   if (s.glue === 0) return "No glue compression.";
@@ -84,7 +94,7 @@ function levelLines(r: Report, s: Settings): string[] {
 }
 
 export function showSummary(r: Report, s: Settings): void {
-  const lines = [toneLine(r, s), bassLine(r), glueLine(r, s), ...levelLines(r, s)];
+  const lines = [toneLine(r, s), bassLine(r), multibandLine(r, s), glueLine(r, s), ...levelLines(r, s)];
   $("summary").replaceChildren(
     ...lines.map((t, i) => {
       const li = document.createElement("li");
