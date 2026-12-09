@@ -6,6 +6,8 @@ Lacquer aims to be a free alternative to automatic mastering services such as eM
 
 > **Status: early prototype.** Today Lacquer measures loudness (ITU-R BS.1770), brings the track to a loudness target and limits true peaks (including the peaks between samples). EQ matching, compression and stereo processing are next. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
+**Try it:** https://vardirhq.github.io/lacquer/
+
 ## Principles
 
 - **Private:** audio is processed on your device and never uploaded.
