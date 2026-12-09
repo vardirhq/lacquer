@@ -26,8 +26,8 @@ npm run build && npm run lint   # tsc, oxlint, Prettier check, file sizes
 npm run format                  # Prettier, TypeScript only
 ```
 
-Run both check blocks before every commit. CI runs the same ones (`.github/workflows/ci.yml`). After pushing, confirm the CI
-and Pages runs pass: a red `main` means the live site didn't update.
+Run both check blocks before every commit. CI runs the same ones (`.github/workflows/ci.yml`) on every pull request and
+on `main`. After pushing, confirm CI passes on your pull request.
 
 ## Traps
 
@@ -67,7 +67,10 @@ A user-facing setting passes through every layer. The multiband commit (`git log
   console for errors. Playwright works well for this: set a file on `#file`, wait for `#view-results` to show, then read `#summary`.
 - Write user-facing text plainly: say what Lacquer did and why, with numbers ("Raised the level by 7.8 dB to reach −11 LUFS").
 
-## Commits
+## Commits and pull requests
 
-Small, focused commits straight to `main` are fine while the project is young. Say in the message what changed for the
-listener and why.
+- **Work on a branch and open a pull request. Don't push to `main`.** Every merge to `main` deploys the live site.
+- One feature or fix per branch, with a short, descriptive branch name (`multiband-compression`, `fix-limiter-overshoot`).
+- In commit messages and the pull request, say what changed for the listener and why. List the checks you ran, and for UI
+  changes, what you looked at in the browser.
+- Leave merging to a maintainer. Fix any CI failure on the branch before asking for review.
