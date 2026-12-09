@@ -8,7 +8,12 @@ const all = <T extends HTMLElement = HTMLElement>(sel: string) => [...document.q
 
 // ---------- State ----------
 
-const settings = { target: -14, ceiling: -1, tone: 1 };
+const settings = { target: -14, ceiling: -1, tone: 1, glue: 1 };
+const GLUE = [
+  { name: "off", ratio: "" },
+  { name: "gentle", ratio: "2:1" },
+  { name: "firm", ratio: "3:1" },
+];
 
 let fileName = "";
 let original: Decoded | undefined;
@@ -221,6 +226,8 @@ function startMastering(): void {
   stage("measure", "active", "Loudness and true peak");
   document.querySelector<HTMLElement>('[data-stage="tone"]')!.hidden = !reference;
   stage("tone", "waiting", "Waiting");
+  document.querySelector<HTMLElement>('[data-stage="glue"]')!.hidden = settings.glue === 0;
+  stage("glue", "waiting", "Waiting");
   stage("limit", "waiting", "Waiting");
   stage("verify", "waiting", "After each pass");
 
@@ -234,10 +241,15 @@ function startMastering(): void {
         maxPasses = msg.maxPasses;
         stage("measure", "done", `${num(msg.input.integratedLufs)} LUFS · ${num(msg.input.truePeakDbtp, 1, true)} dBTP`);
         if (reference) stage("tone", "active", `Toward ${reference.name}`);
+        else stage("glue", "active", "Evening out loud passages");
         setProgress(0.25);
         break;
       case "pass":
         if (reference && msg.pass === 1) stage("tone", "done", settings.tone < 1 ? "Subtle EQ applied" : "EQ applied");
+        if (msg.pass === 1) {
+          const g = GLUE[settings.glue];
+          stage("glue", "done", `${g.name[0].toUpperCase()}${g.name.slice(1)}, ${g.ratio}`);
+        }
         stage("limit", "active", `Pass ${msg.pass} of up to ${maxPasses}`);
         stage("verify", msg.pass > 1 ? "active" : "waiting", msg.pass > 1 ? "Tightening the ceiling" : "After each pass");
         $("proc-status").textContent = `Pass ${msg.pass} of up to ${maxPasses}: limiting, then checking true peaks.`;
@@ -263,6 +275,7 @@ function startMastering(): void {
     targetLufs: settings.target,
     ceilingDb: settings.ceiling,
     toneStrength: settings.tone,
+    glue: settings.glue,
     reference: reference && {
       left: reference.left.slice(),
       right: reference.right.slice(),
@@ -316,6 +329,7 @@ function finish(left: Float32Array, right: Float32Array, r: Report, seconds: num
   $("peak-original-value").textContent = num(r.input.truePeakDbtp, 1, true);
   $("peak-master-value").textContent = num(r.output.truePeakDbtp, 1, true);
   $("gain-value").textContent = `${num(r.gainDb, 1, true)} dB`;
+  $("glue-value").textContent = masteredWith.glue === 0 ? "Off" : `${num(r.glueAverageDb)} dB`;
   $("limit-value").textContent = r.maxGainReductionDb > 0.05 ? `${num(r.maxGainReductionDb)} dB` : "None";
 
   const target = masteredWith.target;
@@ -328,9 +342,19 @@ function finish(left: Float32Array, right: Float32Array, r: Report, seconds: num
   if (Math.abs(r.output.integratedLufs - target) > 0.3) {
     lines.push(`Reached ${num(r.output.integratedLufs)} LUFS rather than ${num(target, 0)}, to keep peaks under the ceiling.`);
   }
+  const glue = GLUE[masteredWith.glue];
+  lines.splice(
+    0,
+    0,
+    masteredWith.glue === 0
+      ? "No glue compression: it was set to off."
+      : r.glueMaxDb < 0.1
+        ? `Glue compression (${glue.name}, ${glue.ratio}) found nothing to even out.`
+        : `Glued the mix with ${glue.name} compression (${glue.ratio}): about ${num(r.glueAverageDb)} dB on average, and up to ${num(r.glueMaxDb)} dB on the loudest passages.`,
+  );
   if (r.eqMid.length) {
     lines.push(toneSummary(r));
-    lines.push("Stereo width untouched. Compression is coming next.");
+    lines.push("Stereo width untouched.");
   } else {
     lines.push("Left tone and stereo width untouched. Add a reference track to match a song's tone.");
   }

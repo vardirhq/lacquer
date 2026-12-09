@@ -1,8 +1,9 @@
-//! The mastering chain: optional tone matching to a reference track, then
-//! gain to a loudness target and the true-peak limiter. Compression and
-//! stereo processing will slot in before the limiter (see docs/ROADMAP.md).
+//! The mastering chain: optional tone matching to a reference track, glue
+//! compression, then gain to a loudness target and the true-peak limiter.
+//! Stereo processing will slot in before the limiter (see docs/ROADMAP.md).
 
 use crate::analysis::{from_db, measure, to_db, Measurement};
+use crate::compressor::{compress, Glue, GlueReport};
 use crate::eq::{self, Curve};
 use crate::limiter::{limit, LimiterSettings};
 use crate::spectrum;
@@ -14,6 +15,7 @@ pub struct MasterSettings {
     pub limiter: LimiterSettings,
     /// How strongly to match a reference's tonal balance (0–1).
     pub tone_strength: f64,
+    pub glue: Glue,
 }
 
 /// A finished track whose tonal balance the mix should move toward.
@@ -26,7 +28,7 @@ pub struct Reference<'a> {
 
 impl Default for MasterSettings {
     fn default() -> Self {
-        Self { target_lufs: -14.0, limiter: LimiterSettings::default(), tone_strength: 1.0 }
+        Self { target_lufs: -14.0, limiter: LimiterSettings::default(), tone_strength: 1.0, glue: Glue::Gentle }
     }
 }
 
@@ -39,6 +41,7 @@ pub struct Report {
     pub max_gain_reduction_db: f64,
     /// The tone-matching EQ applied, if a reference was given.
     pub eq: Option<Curve>,
+    pub glue: GlueReport,
 }
 
 pub struct Mastered {
@@ -75,7 +78,6 @@ pub fn master_with_progress(
 
     // Tone matching happens first; loudness is measured again afterwards.
     let mut eq_curve = None;
-    let toned;
     let (left, right) = match reference {
         Some(r) if s.tone_strength > 0.0 => {
             if measure(r.left, r.right, r.sample_rate)?.integrated_lufs.is_infinite() {
@@ -86,12 +88,17 @@ pub fn master_with_progress(
                 &spectrum::balance(r.left, r.right, r.sample_rate),
                 s.tone_strength,
             );
-            toned = eq::apply(left, right, sample_rate, &curve);
             eq_curve = Some(curve);
-            (toned.0.as_slice(), toned.1.as_slice())
+            eq::apply(left, right, sample_rate, &curve)
         }
-        _ => (left, right),
+        _ => (left.to_vec(), right.to_vec()),
     };
+
+    // Glue compression. Its threshold follows the track's own levels, so it
+    // runs once here, before the gain and limiting passes.
+    let (mut left, mut right) = (left, right);
+    let glue = compress(&mut left, &mut right, sample_rate, s.glue);
+    let (left, right) = (left.as_slice(), right.as_slice());
     let start = measure(left, right, sample_rate)?;
 
     let ceiling = s.limiter.ceiling_db;
@@ -120,7 +127,7 @@ pub fn master_with_progress(
             best = Some(Mastered {
                 left: l,
                 right: r,
-                report: Report { input, output, gain_db, max_gain_reduction_db: gr, eq: eq_curve },
+                report: Report { input, output, gain_db, max_gain_reduction_db: gr, eq: eq_curve, glue },
             });
         }
         if done {
@@ -145,7 +152,7 @@ pub fn master_with_progress(
             Ok(Mastered {
                 left: l,
                 right: r,
-                report: Report { input, output, gain_db: to_db(cut as f64), max_gain_reduction_db: 0.0, eq: eq_curve },
+                report: Report { input, output, gain_db: to_db(cut as f64), max_gain_reduction_db: 0.0, eq: eq_curve, glue },
             })
         }
     }
@@ -223,6 +230,27 @@ mod tests {
         let silent = vec![0.0f32; 48_000 * 2];
         let r = Reference { left: &silent, right: &silent, sample_rate: 48_000 };
         assert!(master_with_progress(&l, &l, 48_000, MasterSettings::default(), Some(r), &mut |_| {}).is_err());
+    }
+
+    #[test]
+    fn glue_setting_controls_compression() {
+        // Loud and quiet halves, so there is something to even out.
+        let sr = 48_000;
+        let mut l = noise(sr as usize * 3, 0.02, 6);
+        l.extend(noise(sr as usize * 3, 0.2, 7));
+        let run = |glue| {
+            let s = MasterSettings { glue, ..Default::default() };
+            master(&l, &l, sr, s).unwrap().report
+        };
+        let (off, gentle, firm) = (run(Glue::Off), run(Glue::Gentle), run(Glue::Firm));
+        assert_eq!(off.glue, GlueReport::default());
+        assert!(gentle.glue.max_db > 0.3 && firm.glue.max_db > gentle.glue.max_db, "{gentle:?} {firm:?}");
+        for r in [off, gentle, firm] {
+            assert!((r.output.integrated_lufs - -14.0).abs() < 0.3, "{r:?}");
+            assert!(r.output.true_peak_dbtp <= -1.0, "{r:?}");
+        }
+        // Compression narrows the loudness range.
+        assert!(firm.output.loudness_range_lu < off.output.loudness_range_lu, "{off:?} {firm:?}");
     }
 
     #[test]

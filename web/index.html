@@ -74,6 +74,14 @@
             </div>
           </div>
           <div class="field">
+            <span class="label" id="glue-label">Glue compression</span>
+            <div class="chips" role="group" aria-labelledby="glue-label" data-setting="glue">
+              <button type="button" class="chip chip-short" data-value="0"><span class="chip-value">Off</span><span class="chip-sub">None</span></button>
+              <button type="button" class="chip chip-short" data-value="1"><span class="chip-value">Gentle</span><span class="chip-sub">2:1</span></button>
+              <button type="button" class="chip chip-short" data-value="2"><span class="chip-value">Firm</span><span class="chip-sub">3:1</span></button>
+            </div>
+          </div>
+          <div class="field">
             <span class="label" id="tone-label">Tone reference · optional</span>
             <div class="ref-row">
               <button type="button" class="btn btn-ghost btn-field" id="ref-add">
@@ -103,7 +111,7 @@
           </div>
           <div class="step">
             <span class="step-title">02 · Master</span>
-            <p>Gain to your target, then a look-ahead limiter that keeps peaks between samples under the ceiling too.</p>
+            <p>Gentle glue compression, gain to your target, then a limiter that keeps peaks between samples under the ceiling too.</p>
           </div>
           <div class="step">
             <span class="step-title">03 · Compare</span>
@@ -143,6 +151,7 @@
             <li data-stage="decode"><span class="stage-name"><span class="stage-icon"></span>Decoded</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="measure"><span class="stage-name"><span class="stage-icon"></span>Measured</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="tone" hidden><span class="stage-name"><span class="stage-icon"></span>Tone match</span><span class="mono small muted" data-detail></span></li>
+            <li data-stage="glue"><span class="stage-name"><span class="stage-icon"></span>Glue compression</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="limit"><span class="stage-name"><span class="stage-icon"></span>Gain and limiting</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="verify"><span class="stage-name"><span class="stage-icon"></span>Verify true peak</span><span class="mono small muted" data-detail></span></li>
           </ol>
@@ -210,6 +219,7 @@
             </div>
             <div class="totals">
               <div><span class="label">Gain</span><span class="mono total" id="gain-value"></span></div>
+              <div><span class="label">Glue (average)</span><span class="mono total" id="glue-value"></span></div>
               <div><span class="label">Most limiting</span><span class="mono total" id="limit-value"></span></div>
             </div>
           </section>
@@ -249,6 +259,12 @@
               <button type="button" class="chip chip-mono chip-sm" data-value="-11"><span class="chip-value">−11</span></button>
               <button type="button" class="chip chip-mono chip-sm" data-value="-9"><span class="chip-value">−9</span></button>
               <span class="muted small">LUFS</span>
+            </div>
+            <div class="chips" role="group" aria-label="Glue compression" data-setting="glue">
+              <button type="button" class="chip chip-mono chip-sm" data-value="0"><span class="chip-value">Off</span></button>
+              <button type="button" class="chip chip-mono chip-sm" data-value="1"><span class="chip-value">Gentle</span></button>
+              <button type="button" class="chip chip-mono chip-sm" data-value="2"><span class="chip-value">Firm</span></button>
+              <span class="muted small">glue</span>
             </div>
             <button type="button" class="btn btn-outline" id="again">Master again</button>
           </section>

@@ -10,6 +10,8 @@ export interface ToWorker {
   reference?: { left: Float32Array; right: Float32Array; sampleRate: number };
   /** 0–1: how strongly to match the reference's tone. */
   toneStrength: number;
+  /** Glue compression: 0 off, 1 gentle, 2 firm. */
+  glue: number;
 }
 
 export interface Measured {
@@ -24,6 +26,9 @@ export interface Report {
   output: Measured;
   gainDb: number;
   maxGainReductionDb: number;
+  /** Glue compression: average and largest gain reduction, in dB. */
+  glueAverageDb: number;
+  glueMaxDb: number;
   /** Tone-matching EQ in dB per band (empty without a reference). */
   eqMid: number[];
   eqSide: number[];

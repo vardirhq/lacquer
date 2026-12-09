@@ -13,7 +13,8 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [x] Corrective EQ toward a target curve (linear-phase, capped at ±6 dB, no sub-bass boosts)
 - [ ] Genre target curves built from statistics of commercial masters (statistics only, no audio stored)
 - [x] Reference-track mode (match a track you upload), with subtle/full strength and an EQ chart in the results
-- [ ] Glue compression (single band, then multiband)
+- [x] Glue compression: stereo-linked, soft knee, bass-filtered detector, threshold set from the track's own levels (off / gentle 2:1 / firm 3:1)
+- [ ] Multiband compression
 - [ ] Mono low end below about 120 Hz; optional stereo width
 - [ ] TPDF dither for 16-bit export
 - [x] Run the engine in a Web Worker, with per-pass progress, so the page never freezes

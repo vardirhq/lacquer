@@ -93,6 +93,7 @@ main { width: 100%; max-width: 1200px; margin: 0 auto; padding: 40px 32px 32px; 
 .chip-value { font: 16px var(--mono); }
 .chip-sub { font-size: 12px; color: var(--muted); }
 .chip-mono { min-width: 0; padding: 8px 16px; }
+.chip-short { min-width: 88px; }
 .chip-sm { min-height: 44px; padding: 0 12px; }
 .chip-sm .chip-value { font-size: 14px; }
 .chip[aria-pressed="true"] { border-color: var(--master); background: var(--master-tint); color: var(--master); }
@@ -181,8 +182,8 @@ main { width: 100%; max-width: 1200px; margin: 0 auto; padding: 40px 32px 32px; 
 .meter-value { width: 56px; text-align: right; font: 15px var(--mono); }
 .meter-value.original { color: var(--original); }
 .meter-value.master { color: var(--master); }
-.totals { display: flex; gap: 12px; border-top: 1px solid var(--line); padding-top: 18px; }
-.totals > div { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.totals { display: flex; flex-wrap: wrap; gap: 16px 12px; border-top: 1px solid var(--line); padding-top: 18px; }
+.totals > div { flex: 1 1 120px; display: flex; flex-direction: column; gap: 4px; }
 .total { font-size: 18px; }
 
 .summary { flex: 999 1 600px; border-radius: 18px; padding: 24px 28px; display: flex; flex-direction: column; gap: 12px; }

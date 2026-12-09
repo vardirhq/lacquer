@@ -2,6 +2,7 @@
 
 pub mod analysis;
 pub mod chain;
+pub mod compressor;
 pub mod limiter;
 pub mod oversample;
 pub mod spectrum;
