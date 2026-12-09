@@ -5,6 +5,7 @@ use wasm_bindgen::prelude::*;
 use crate::analysis::{self, Measurement};
 use crate::chain::{self, MasterSettings, Reference};
 use crate::compressor::Glue;
+use crate::profile::{self, Style};
 use crate::spectrum::BAND_CENTERS;
 
 #[wasm_bindgen]
@@ -30,6 +31,69 @@ impl From<Measurement> for Analysis {
 #[wasm_bindgen]
 pub fn analyze(left: &[f32], right: &[f32], sample_rate: u32) -> Result<Analysis, JsError> {
     analysis::measure(left, right, sample_rate).map(Into::into).map_err(|e| JsError::new(&e))
+}
+
+/// What auto mode heard in a mix, and the settings it suggests.
+#[wasm_bindgen]
+pub struct Listening {
+    #[wasm_bindgen(readonly)]
+    pub loudness: Analysis,
+    /// Detected style: 0 acoustic, 1 pop, 2 rock, 3 beat-driven.
+    #[wasm_bindgen(readonly)]
+    pub style: u8,
+    #[wasm_bindgen(readonly)]
+    pub plr_db: f64,
+    #[wasm_bindgen(readonly)]
+    pub tilt_db_per_octave: f64,
+    #[wasm_bindgen(readonly)]
+    pub sub_db: f64,
+    #[wasm_bindgen(readonly)]
+    pub air_db: f64,
+    #[wasm_bindgen(readonly)]
+    pub pulse: f64,
+    #[wasm_bindgen(readonly)]
+    pub width_db: f64,
+    #[wasm_bindgen(readonly)]
+    pub bass_width_db: f64,
+    plans: Vec<f64>,
+}
+
+#[wasm_bindgen]
+impl Listening {
+    /// Suggested settings for each style, 5 numbers per style (by style
+    /// index): target LUFS, glue (0–2), mono bass Hz, and the low and high
+    /// end of the style's usual tonal tilt in dB per octave.
+    pub fn plans(&self) -> Vec<f64> {
+        self.plans.clone()
+    }
+}
+
+/// Listens to a mix: measures it, describes it and picks a style.
+#[wasm_bindgen]
+pub fn listen(left: &[f32], right: &[f32], sample_rate: u32) -> Result<Listening, JsError> {
+    let f = profile::features(left, right, sample_rate).map_err(|e| JsError::new(&e))?;
+    if !f.loudness.integrated_lufs.is_finite() {
+        return Err(JsError::new("the file is silent or too short to measure"));
+    }
+    let mut plans = Vec::with_capacity(20);
+    for i in 0..4 {
+        let style = Style::from_index(i);
+        let p = profile::plan(style, &f);
+        let (lo, hi) = style.tilt_range();
+        plans.extend([p.target_lufs, p.glue as u8 as f64, p.mono_bass_hz, lo, hi]);
+    }
+    Ok(Listening {
+        loudness: f.loudness.into(),
+        style: profile::detect(&f) as u8,
+        plr_db: f.plr_db,
+        tilt_db_per_octave: f.tilt_db_per_octave,
+        sub_db: f.sub_db,
+        air_db: f.air_db,
+        pulse: f.pulse,
+        width_db: f.width_db,
+        bass_width_db: f.bass_width_db,
+        plans,
+    })
 }
 
 #[wasm_bindgen]
@@ -69,8 +133,8 @@ impl MasterResult {
     pub fn right(&self) -> Vec<f32> {
         self.right.clone()
     }
-    /// Tone-matching EQ on the mid signal, dB per band of `eq_band_centers()`.
-    /// Empty when no reference was used.
+    /// EQ on the mid signal (tone matching or auto tone), dB per band of
+    /// `eq_band_centers()`. Empty when the tone was left as is.
     pub fn eq_mid(&self) -> Vec<f64> {
         self.eq_mid.clone()
     }
@@ -95,7 +159,9 @@ pub fn max_passes() -> u32 {
 /// Masters a stereo signal. With a reference track (both channels given),
 /// the mix's tonal balance is first moved toward it by `tone_strength`
 /// (0–1). `glue` is 0 (off), 1 (gentle) or 2 (firm). Below `mono_bass_hz`
-/// the master is made mono (0 = off). `on_pass`, if given, is called with the pass number (from 1, at
+/// the master is made mono (0 = off). Without a reference, `auto_tone` (a
+/// style index, or -1 for off) corrects a tonal tilt unusual for that style.
+/// `on_pass`, if given, is called with the pass number (from 1, at
 /// most `max_passes()`) as each render pass starts.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
@@ -111,9 +177,17 @@ pub fn master(
     tone_strength: f64,
     glue: u8,
     mono_bass_hz: f64,
+    auto_tone: i32,
     on_pass: Option<js_sys::Function>,
 ) -> Result<MasterResult, JsError> {
-    let mut s = MasterSettings { target_lufs, tone_strength, glue: Glue::from_index(glue), mono_bass_hz: (mono_bass_hz > 0.0).then_some(mono_bass_hz), ..Default::default() };
+    let mut s = MasterSettings {
+        target_lufs,
+        tone_strength,
+        glue: Glue::from_index(glue),
+        mono_bass_hz: (mono_bass_hz > 0.0).then_some(mono_bass_hz),
+        auto_tone: (auto_tone >= 0).then(|| Style::from_index(auto_tone as u8)),
+        ..Default::default()
+    };
     s.limiter.ceiling_db = ceiling_db;
     let reference = match (&reference_left, &reference_right) {
         (Some(l), Some(r)) => Some(Reference { left: l, right: r, sample_rate: reference_rate }),

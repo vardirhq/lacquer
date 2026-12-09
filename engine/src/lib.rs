@@ -5,6 +5,7 @@ pub mod chain;
 pub mod compressor;
 pub mod limiter;
 pub mod oversample;
+pub mod profile;
 pub mod spectrum;
 pub mod stereo;
 pub mod eq;

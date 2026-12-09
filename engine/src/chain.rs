@@ -6,6 +6,7 @@ use crate::analysis::{from_db, measure, to_db, Measurement};
 use crate::compressor::{compress, Glue, GlueReport};
 use crate::eq::{self, Curve};
 use crate::limiter::{limit, LimiterSettings};
+use crate::profile::{self, Style};
 use crate::spectrum;
 use crate::stereo::{mono_low_end, BassReport};
 
@@ -19,6 +20,9 @@ pub struct MasterSettings {
     pub glue: Glue,
     /// Make everything below this frequency mono. `None` leaves the bass as is.
     pub mono_bass_hz: Option<f64>,
+    /// Without a reference: correct the mix's tonal tilt if it is far from
+    /// what is usual for this style. `None` leaves the tone as is.
+    pub auto_tone: Option<Style>,
 }
 
 /// A finished track whose tonal balance the mix should move toward.
@@ -31,7 +35,7 @@ pub struct Reference<'a> {
 
 impl Default for MasterSettings {
     fn default() -> Self {
-        Self { target_lufs: -14.0, limiter: LimiterSettings::default(), tone_strength: 1.0, glue: Glue::Gentle, mono_bass_hz: Some(120.0) }
+        Self { target_lufs: -14.0, limiter: LimiterSettings::default(), tone_strength: 1.0, glue: Glue::Gentle, mono_bass_hz: Some(120.0), auto_tone: None }
     }
 }
 
@@ -42,7 +46,7 @@ pub struct Report {
     pub output: Measurement,
     pub gain_db: f64,
     pub max_gain_reduction_db: f64,
-    /// The tone-matching EQ applied, if a reference was given.
+    /// The EQ applied: tone matching to a reference, or the automatic EQ.
     pub eq: Option<Curve>,
     pub glue: GlueReport,
     /// Mono low end, if it was on.
@@ -96,6 +100,19 @@ pub fn master_with_progress(
             eq_curve = Some(curve);
             eq::apply(left, right, sample_rate, &curve)
         }
+        None => match s.auto_tone {
+            Some(style) => {
+                let tilt = profile::tilt(&spectrum::balance(left, right, sample_rate).mid);
+                let curve = profile::tone_curve(style, tilt);
+                eq_curve = Some(curve);
+                if curve.mid.iter().any(|g| *g != 0.0) {
+                    eq::apply(left, right, sample_rate, &curve)
+                } else {
+                    (left.to_vec(), right.to_vec())
+                }
+            }
+            None => (left.to_vec(), right.to_vec()),
+        },
         _ => (left.to_vec(), right.to_vec()),
     };
 
@@ -276,6 +293,26 @@ mod tests {
         assert!(bass.width_before_db > -6.0, "{bass:?}");
         assert!(off.bass.is_none());
         assert!((on.output.integrated_lufs - -14.0).abs() < 0.3 && on.output.true_peak_dbtp <= -1.0, "{on:?}");
+    }
+
+    #[test]
+    fn auto_tone_brightens_a_dull_mix() {
+        let sr = 48_000;
+        // Noise through two one-pole low-passes: very dark.
+        let dark: Vec<f32> = {
+            let (mut a, mut b) = (0.0f32, 0.0f32);
+            noise(sr as usize * 4, 0.5, 21).into_iter().map(|v| { a += 0.08 * (v - a); b += 0.08 * (a - b); b * 3.0 }).collect()
+        };
+        let tilt_of = |l: &[f32]| crate::profile::tilt(&spectrum::balance(l, l, sr).mid);
+        let before = tilt_of(&dark);
+        let m = master(&dark, &dark, sr, MasterSettings { auto_tone: Some(Style::Rock), ..Default::default() }).unwrap();
+        let eq = m.report.eq.expect("auto EQ reported");
+        assert!(eq.mid[27] > 2.0, "{:?}", eq.mid);
+        assert!(tilt_of(&m.left) > before + 1.0, "{before} -> {}", tilt_of(&m.left));
+        assert!((m.report.output.integrated_lufs - -14.0).abs() < 0.3 && m.report.output.true_peak_dbtp <= -1.0);
+
+        // Without auto tone, no EQ.
+        assert!(master(&dark, &dark, sr, MasterSettings::default()).unwrap().report.eq.is_none());
     }
 
     #[test]

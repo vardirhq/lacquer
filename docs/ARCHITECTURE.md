@@ -3,11 +3,11 @@
 Lacquer is a static website. The browser decodes the audio file, a Rust engine compiled to WebAssembly renders the master offline, and the page plays both versions for comparison and exports a WAV.
 
 ```
-file ──► decode (Web Audio) ──► engine.master() ──► A/B player ──► WAV export
-                                   │
-                                   ├─ analysis: BS.1770 loudness, true peak, LRA (ebur128)
-                                   └─ chain: tone match (optional) ─► mono low end ─► glue compression ─► gain to target ─► limiter
-                                                                                                                 └ planned ┘
+file ──► decode (Web Audio) ──► engine.listen() ──► engine.master() ──► A/B player ──► WAV export
+                                   │                      │                  ▲
+                                   │                      │                  └─ Adjust panel re-masters with new settings
+                                   ├─ profile: features ─► style ─► plan (settings)
+                                   └─ chain: tone (auto EQ or reference) ─► mono low end ─► glue ─► gain to target ─► limiter
 ```
 
 ## Engine (`engine/`)
@@ -19,7 +19,8 @@ file ──► decode (Web Audio) ──► engine.master() ──► A/B player
 - `eq.rs` turns the difference between a mix's and a reference's balance into a gentle EQ curve (levelled, smoothed, capped at ±6 dB, no boosts below 30 Hz) and applies it to mid and side as a linear-phase FIR filter.
 - `stereo.rs` makes the low end mono: it low-passes the side signal with a Butterworth filter run forward and backward (zero phase, mirrored edges) and subtracts that from the side, so the mid, and with it the mono sum, is untouched. Bass that is already mono is left alone.
 - `compressor.rs` is the glue compressor: a feed-forward, soft-knee design with a smooth attack/release detector, stereo-linked, listening through a 90 Hz high-pass so bass doesn't make the mix pump. Its threshold sits a few dB below the track's louder passages, so the same setting suits quiet and loud mixes.
-- `chain.rs` optionally applies tone matching first, then mono low end, then glue compression, then applies gain toward the loudness target, limits, then measures loudness and true peak with the BS.1770 meter. It corrects the gain and, if true peaks slipped over, lowers the limiter's internal ceiling, for up to six passes. A result is only accepted if its measured true peak is at or under the ceiling.
+- `profile.rs` listens to a mix: loudness and peak-to-loudness ratio, tonal tilt (dB per octave, 100 Hz–10 kHz), sub-bass and air shares, beat strength and tempo (autocorrelation of spectral flux), and stereo and bass width. From these it picks one of four broad styles, the settings that suit it, and an automatic EQ that tilts the mix back only if it falls outside the style's usual range. Rules and ranges were calibrated on 54 freely licensed releases; `examples/features.rs` prints the features of a track for that kind of work.
+- `chain.rs` optionally applies tone matching or auto tone first, then mono low end, then glue compression, then applies gain toward the loudness target, limits, then measures loudness and true peak with the BS.1770 meter. It corrects the gain and, if true peaks slipped over, lowers the limiter's internal ceiling, for up to six passes. A result is only accepted if its measured true peak is at or under the ceiling.
 - `wasm.rs` holds the JavaScript bindings. Everything else is plain Rust and tested natively with `cargo test`.
 
 ## Web (`web/`)

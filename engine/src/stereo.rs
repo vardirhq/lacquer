@@ -70,22 +70,41 @@ fn energy(x: &[f64]) -> f64 {
     x.iter().map(|v| v * v).sum()
 }
 
-/// Makes everything below `crossover_hz` mono, in place.
-pub fn mono_low_end(left: &mut [f32], right: &mut [f32], sample_rate: u32, crossover_hz: f64) -> BassReport {
+fn low_bands(left: &[f32], right: &[f32], sample_rate: u32, crossover_hz: f64) -> (Vec<f64>, Vec<f64>) {
     let n = left.len().min(right.len());
     let mid: Vec<f32> = (0..n).map(|i| 0.5 * (left[i] + right[i])).collect();
     let side: Vec<f32> = (0..n).map(|i| 0.5 * (left[i] - right[i])).collect();
-    let side_low = zero_phase_lowpass(&side, sample_rate, crossover_hz);
-    let mid_low = zero_phase_lowpass(&mid, sample_rate, crossover_hz);
-    let width_before_db = to_db((energy(&side_low) / energy(&mid_low).max(1e-30)).sqrt());
+    (
+        zero_phase_lowpass(&mid, sample_rate, crossover_hz),
+        zero_phase_lowpass(&side, sample_rate, crossover_hz),
+    )
+}
+
+fn width_db(mid_low: &[f64], side_low: &[f64]) -> f64 {
+    to_db((energy(side_low) / energy(mid_low).max(1e-30)).sqrt())
+}
+
+/// Level of the side signal below `crossover_hz` relative to the mid signal
+/// below it, in dB (the `width_before_db` that [`mono_low_end`] reports).
+pub fn bass_width_db(left: &[f32], right: &[f32], sample_rate: u32, crossover_hz: f64) -> f64 {
+    let (mid_low, side_low) = low_bands(left, right, sample_rate, crossover_hz);
+    width_db(&mid_low, &side_low)
+}
+
+/// Makes everything below `crossover_hz` mono, in place.
+pub fn mono_low_end(left: &mut [f32], right: &mut [f32], sample_rate: u32, crossover_hz: f64) -> BassReport {
+    let n = left.len().min(right.len());
+    let (mid_low, side_low) = low_bands(left, right, sample_rate, crossover_hz);
+    let width_before_db = width_db(&mid_low, &side_low);
     let report = BassReport { crossover_hz, width_before_db };
     if width_before_db < ALREADY_MONO_DB {
         return report;
     }
     for i in 0..n {
-        let s = side[i] as f64 - side_low[i];
-        left[i] = (mid[i] as f64 + s) as f32;
-        right[i] = (mid[i] as f64 - s) as f32;
+        let (l, r) = (left[i] as f64, right[i] as f64);
+        let (mid, side) = (0.5 * (l + r), 0.5 * (l - r) - side_low[i]);
+        left[i] = (mid + side) as f32;
+        right[i] = (mid - side) as f32;
     }
     report
 }

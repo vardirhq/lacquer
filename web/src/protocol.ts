@@ -1,19 +1,61 @@
-/** Messages between the page and the engine worker. */
+/** Messages between the page and the engine worker, and the settings model. */
+
+export const STYLES = ["acoustic", "pop", "rock", "beat"] as const;
+export type StyleIndex = 0 | 1 | 2 | 3;
+
+/** Tone: 0 leaves it as is, 1 is the automatic EQ, 2 matches the reference. */
+export type ToneMode = 0 | 1 | 2;
+
+export interface Settings {
+  style: StyleIndex;
+  target: number;
+  ceiling: number;
+  tone: ToneMode;
+  /** Glue compression: 0 off, 1 gentle, 2 firm. */
+  glue: number;
+  /** Make the master mono below this frequency in Hz; 0 = off. */
+  bass: number;
+}
+
+/** Suggested settings and usual tonal tilt for one style. */
+export interface Plan {
+  target: number;
+  glue: number;
+  bass: number;
+  tiltLow: number;
+  tiltHigh: number;
+}
+
+/** What auto mode heard in the mix. */
+export interface Listening {
+  style: StyleIndex;
+  plrDb: number;
+  tiltDbPerOctave: number;
+  subDb: number;
+  airDb: number;
+  pulse: number;
+  widthDb: number;
+  bassWidthDb: number;
+  /** Indexed by style. */
+  plans: Plan[];
+}
+
+/** The settings auto mode picks for a style. */
+export function autoSettings(l: Listening, style: StyleIndex, hasReference: boolean): Settings {
+  const p = l.plans[style];
+  return { style, target: p.target, ceiling: -1, tone: hasReference ? 2 : 1, glue: p.glue, bass: p.bass };
+}
 
 export interface ToWorker {
   left: Float32Array;
   right: Float32Array;
   sampleRate: number;
-  targetLufs: number;
-  ceilingDb: number;
+  /** Listen first and master with the detected style's settings. */
+  auto: boolean;
+  /** Used as given when `auto` is false. */
+  settings: Settings;
   /** A finished track whose tonal balance the mix should move toward. */
   reference?: { left: Float32Array; right: Float32Array; sampleRate: number };
-  /** 0–1: how strongly to match the reference's tone. */
-  toneStrength: number;
-  /** Glue compression: 0 off, 1 gentle, 2 firm. */
-  glue: number;
-  /** Make the master mono below this frequency in Hz; 0 = off. */
-  monoBassHz: number;
 }
 
 export interface Measured {
@@ -34,7 +76,7 @@ export interface Report {
   /** Mono low end: crossover (0 = off) and the bass's width before, in dB. */
   bassCrossoverHz: number;
   bassWidthBeforeDb: number;
-  /** Tone-matching EQ in dB per band (empty without a reference). */
+  /** EQ in dB per band, from tone matching or auto tone (empty if none). */
   eqMid: number[];
   eqSide: number[];
   /** Band centre frequencies in Hz. */
@@ -43,6 +85,7 @@ export interface Report {
 
 export type FromWorker =
   | { type: "measured"; input: Measured; maxPasses: number }
+  | { type: "listened"; listening: Listening; settings: Settings }
   | { type: "pass"; pass: number }
-  | { type: "done"; left: Float32Array; right: Float32Array; report: Report; seconds: number }
+  | { type: "done"; left: Float32Array; right: Float32Array; report: Report; settings: Settings; seconds: number }
   | { type: "error"; message: string };

@@ -128,6 +128,14 @@ export class Player {
     this.buffers.set(version, b);
   }
 
+  /** Swaps in new audio for a version, keeping the playback position. */
+  replace(version: Version, audio: Stereo): void {
+    const live = this.playing && this.current === version;
+    if (live) this.pause();
+    this.load(version, audio);
+    if (live) this.play();
+  }
+
   setGainDb(version: Version, db: number): void {
     this.gains.set(version, 10 ** (db / 20));
     if (this.gainNode && this.current === version) this.gainNode.gain.value = this.gains.get(version)!;

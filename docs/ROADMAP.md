@@ -11,8 +11,11 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [x] True-peak limiting: 4× oversampled peak detection, verified with a BS.1770 meter after rendering
 - [x] Spectral analysis: long-term average spectrum, smoothed to 1/3 octave, mid and side separately
 - [x] Corrective EQ toward a target curve (linear-phase, capped at ±6 dB, no sub-bass boosts)
+- [x] Auto mode: listen to the mix (dynamics, tonal tilt, sub bass, beat strength, width), pick one of four broad styles (acoustic, pop, rock, beat-driven) and that style's settings; adjust everything afterwards with live re-mastering
+- [x] Auto tone: tilt the mix back toward its style's usual range only when it falls outside it (ranges measured on 54 freely licensed releases)
+- [ ] Finer genre detection (a trained classifier; needs a model with a GPL-compatible licence)
 - [ ] Genre target curves built from statistics of commercial masters (statistics only, no audio stored)
-- [x] Reference-track mode (match a track you upload), with subtle/full strength and an EQ chart in the results
+- [x] Reference-track mode (match a track you upload), with an EQ chart in the results
 - [x] Glue compression: stereo-linked, soft knee, bass-filtered detector, threshold set from the track's own levels (off / gentle 2:1 / firm 3:1)
 - [ ] Multiband compression
 - [x] Mono low end: side signal below 80 or 120 Hz removed with a zero-phase filter, so the mono sum is untouched (off / 80 Hz / 120 Hz)
@@ -20,7 +23,9 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [ ] TPDF dither for 16-bit export
 - [x] Run the engine in a Web Worker, with per-pass progress, so the page never freezes
 - [x] Studio-hardware design: empty, mastering and results screens, waveform with seeking, level meters, plain-language summary
-- [ ] Intensity slider and a plain-language report of every change
+- [x] Plain-language report of what Lacquer heard and every change it made
+- [x] Motion: staged reveals, spinning record, meters that count up, waveform that morphs on re-master, EQ curve that draws in (all off with reduced motion)
+- [ ] Intensity slider
 - [ ] Decode non-WAV files at their native sample rate
 
 ## Stage 2: comparison setup (runs alongside stage 1)

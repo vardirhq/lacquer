@@ -33,9 +33,9 @@
 
     <main>
       <!-- 1 · Empty -->
-      <div id="view-empty" class="view">
+      <div id="view-empty" class="view enter">
         <section class="dropzone" id="drop">
-          <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
+          <svg class="record" width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
             <circle cx="66" cy="66" r="64" fill="#1C1E21" stroke="#2E3135" stroke-width="2" />
             <circle cx="66" cy="66" r="54" fill="none" stroke="#2A2D30" />
             <circle cx="66" cy="66" r="46" fill="none" stroke="#2A2D30" />
@@ -43,10 +43,13 @@
             <circle cx="66" cy="66" r="30" fill="none" stroke="#2A2D30" />
             <circle cx="66" cy="66" r="20" fill="#FF6A3D" />
             <circle cx="66" cy="66" r="3" fill="#101112" />
-            <path d="M66 2a64 64 0 0 1 55 31" fill="none" stroke="#FF6A3D" stroke-width="2" stroke-linecap="round" opacity=".7" />
+            <g class="record-spin">
+              <path d="M66 2a64 64 0 0 1 55 31" fill="none" stroke="#FF6A3D" stroke-width="2" stroke-linecap="round" opacity=".7" />
+              <path d="M66 20a46 46 0 0 1 40 23" fill="none" stroke="#FF6A3D" stroke-width="1" stroke-linecap="round" opacity=".35" />
+            </g>
           </svg>
           <h1>Drop a mix. Get a master.</h1>
-          <p class="lede">WAV, FLAC or MP3. Lacquer measures it, brings it to your loudness target and keeps true peaks under the ceiling, all inside this browser tab.</p>
+          <p class="lede">WAV, FLAC or MP3. Lacquer listens, works out what kind of track it is and masters it to suit. Change anything afterwards. It all happens inside this browser tab.</p>
           <div class="drop-actions">
             <button type="button" class="btn btn-primary btn-lg" id="choose">Choose a file</button>
             <span class="muted small">or drag it anywhere on this page</span>
@@ -55,75 +58,38 @@
           <p class="error" id="empty-error" role="alert" hidden></p>
         </section>
 
-        <section class="panel rack">
-          <div class="field">
-            <span class="label" id="target-label">Loudness target</span>
-            <div class="chips" role="group" aria-labelledby="target-label" data-setting="target">
-              <button type="button" class="chip" data-value="-16"><span class="chip-value">−16</span><span class="chip-sub">Podcast</span></button>
-              <button type="button" class="chip" data-value="-14"><span class="chip-value">−14</span><span class="chip-sub">Streaming</span></button>
-              <button type="button" class="chip" data-value="-11"><span class="chip-value">−11</span><span class="chip-sub">Loud</span></button>
-              <button type="button" class="chip" data-value="-9"><span class="chip-value">−9</span><span class="chip-sub">Club</span></button>
-            </div>
-          </div>
-          <div class="field">
-            <span class="label" id="ceiling-label">True-peak ceiling</span>
-            <div class="chips" role="group" aria-labelledby="ceiling-label" data-setting="ceiling">
-              <button type="button" class="chip chip-mono" data-value="-2"><span class="chip-value">−2.0</span></button>
-              <button type="button" class="chip chip-mono" data-value="-1"><span class="chip-value">−1.0</span></button>
-              <button type="button" class="chip chip-mono" data-value="-0.3"><span class="chip-value">−0.3</span></button>
-            </div>
-          </div>
-          <div class="field">
-            <span class="label" id="glue-label">Glue compression</span>
-            <div class="chips" role="group" aria-labelledby="glue-label" data-setting="glue">
-              <button type="button" class="chip chip-short" data-value="0"><span class="chip-value">Off</span><span class="chip-sub">None</span></button>
-              <button type="button" class="chip chip-short" data-value="1"><span class="chip-value">Gentle</span><span class="chip-sub">2:1</span></button>
-              <button type="button" class="chip chip-short" data-value="2"><span class="chip-value">Firm</span><span class="chip-sub">3:1</span></button>
-            </div>
-          </div>
-          <div class="field">
-            <span class="label" id="bass-label">Mono low end</span>
-            <div class="chips" role="group" aria-labelledby="bass-label" data-setting="bass">
-              <button type="button" class="chip chip-short" data-value="0"><span class="chip-value">Off</span><span class="chip-sub">As mixed</span></button>
-              <button type="button" class="chip chip-short" data-value="80"><span class="chip-value">80 Hz</span><span class="chip-sub">Sub only</span></button>
-              <button type="button" class="chip chip-short" data-value="120"><span class="chip-value">120 Hz</span><span class="chip-sub">Kick &amp; bass</span></button>
-            </div>
-          </div>
-          <div class="field">
+        <section class="panel refbar">
+          <div class="refbar-text">
             <span class="label" id="tone-label">Tone reference · optional</span>
-            <div class="ref-row">
-              <button type="button" class="btn btn-ghost btn-field" id="ref-add">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
-                Add a reference track
-              </button>
-              <div class="ref-loaded" id="ref-loaded" hidden>
-                <span class="ref-name" id="ref-name"></span>
-                <button type="button" class="ref-remove" id="ref-remove" aria-label="Remove reference track">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" /></svg>
-                </button>
-              </div>
-              <div class="chips" role="group" aria-labelledby="tone-label" data-setting="tone" id="tone-chips" hidden>
-                <button type="button" class="chip chip-mono" data-value="0.5"><span class="chip-value">Subtle</span></button>
-                <button type="button" class="chip chip-mono" data-value="1"><span class="chip-value">Full</span></button>
-              </div>
-            </div>
-            <input type="file" id="ref-file" accept="audio/*,.wav,.flac,.mp3" hidden />
+            <p class="muted small">Have a finished song whose sound you love? Lacquer will EQ your mix toward its tonal balance.</p>
           </div>
-          <p class="muted small rack-note" id="rack-note">A reference is a finished song whose sound you like. Lacquer gently EQs your mix toward its tonal balance.</p>
+          <div class="ref-row">
+            <button type="button" class="btn btn-ghost btn-field" id="ref-add">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+              Add a reference track
+            </button>
+            <div class="ref-loaded" id="ref-loaded" hidden>
+              <span class="ref-name" id="ref-name"></span>
+              <button type="button" class="ref-remove" id="ref-remove" aria-label="Remove reference track">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" /></svg>
+              </button>
+            </div>
+          </div>
+          <input type="file" id="ref-file" accept="audio/*,.wav,.flac,.mp3" hidden />
         </section>
 
         <section class="steps">
           <div class="step step-active">
-            <span class="step-title">01 · Measure</span>
-            <p>Loudness, true peak and dynamics, measured to ITU-R BS.1770, the standard streaming services use.</p>
+            <span class="step-title">01 · Listen</span>
+            <p>Loudness, dynamics, tone, beat and low end, measured to ITU-R BS.1770, the standard streaming services use. From these, Lacquer picks a style.</p>
           </div>
           <div class="step">
             <span class="step-title">02 · Master</span>
-            <p>Gentle glue compression, gain to your target, then a limiter that keeps peaks between samples under the ceiling too.</p>
+            <p>Tone, mono low end, glue compression, gain to a loudness that suits the style, and a limiter that keeps even the peaks between samples under the ceiling.</p>
           </div>
           <div class="step">
-            <span class="step-title">03 · Compare</span>
-            <p>Switch between original and master at matched loudness, so the louder version can't fool your ears.</p>
+            <span class="step-title">03 · Adjust</span>
+            <p>Compare with the original at matched loudness, so louder can't fool your ears. Change any setting and the master updates.</p>
           </div>
         </section>
       </div>
@@ -154,16 +120,19 @@
           <div class="wave wave-processing" id="proc-wave" aria-hidden="true">
             <div class="wave-bars wave-dim"></div>
             <div class="wave-bars wave-lit"></div>
+            <span class="wave-edge"></span>
           </div>
           <ol class="stages">
             <li data-stage="decode"><span class="stage-name"><span class="stage-icon"></span>Decoded</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="measure"><span class="stage-name"><span class="stage-icon"></span>Measured</span><span class="mono small muted" data-detail></span></li>
-            <li data-stage="tone" hidden><span class="stage-name"><span class="stage-icon"></span>Tone match</span><span class="mono small muted" data-detail></span></li>
+            <li data-stage="listen"><span class="stage-name"><span class="stage-icon"></span>Listened</span><span class="mono small muted" data-detail></span></li>
+            <li data-stage="tone" hidden><span class="stage-name"><span class="stage-icon"></span>Tone</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="bass"><span class="stage-name"><span class="stage-icon"></span>Mono low end</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="glue"><span class="stage-name"><span class="stage-icon"></span>Glue compression</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="limit"><span class="stage-name"><span class="stage-icon"></span>Gain and limiting</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="verify"><span class="stage-name"><span class="stage-icon"></span>Verify true peak</span><span class="mono small muted" data-detail></span></li>
           </ol>
+          <ul class="traits" id="proc-traits" aria-label="What Lacquer heard"></ul>
         </section>
         <p class="muted small">A four-minute song takes about 8 seconds. Your file stays on this device the whole time.</p>
       </div>
@@ -193,6 +162,7 @@
             <div class="player-head">
               <h1 class="h-section" tabindex="-1" id="results-title">Your master is ready</h1>
               <div class="segmented" role="group" aria-label="Compare versions">
+                <span class="seg-thumb" aria-hidden="true"></span>
                 <button type="button" id="ab-original" aria-pressed="false">Original</button>
                 <button type="button" id="ab-master" aria-pressed="true">Master</button>
               </div>
@@ -202,6 +172,7 @@
               <div class="wave-bars wave-lit"></div>
               <span class="playhead"></span>
               <span class="wave-label" id="wave-label">Master</span>
+              <span class="wave-scan" aria-hidden="true"></span>
             </div>
             <div class="transport">
               <button type="button" class="play" id="play" aria-label="Play">
@@ -234,10 +205,81 @@
           </section>
         </div>
 
+
+        <div class="split">
+          <section class="panel summary">
+            <h2 class="h-panel">What Lacquer heard</h2>
+            <p class="heard" id="heard"></p>
+            <ul class="traits" id="traits" aria-label="Traits"></ul>
+            <h2 class="h-panel">What it did</h2>
+            <ul class="did" id="summary"></ul>
+          </section>
+          <section class="panel adjust" id="adjust" aria-labelledby="adjust-label">
+            <div class="adjust-head">
+              <h2 class="h-panel" id="adjust-label">Adjust</h2>
+              <button type="button" class="linkish" id="reset-auto" disabled>Back to auto</button>
+            </div>
+            <div class="adjust-row">
+              <span class="label" id="style-label">Style</span>
+              <div class="chips" role="group" aria-labelledby="style-label" data-setting="style">
+                <button type="button" class="chip chip-sm" data-value="0"><span class="chip-value">Acoustic</span></button>
+                <button type="button" class="chip chip-sm" data-value="1"><span class="chip-value">Pop</span></button>
+                <button type="button" class="chip chip-sm" data-value="2"><span class="chip-value">Rock</span></button>
+                <button type="button" class="chip chip-sm" data-value="3"><span class="chip-value">Beat</span></button>
+              </div>
+            </div>
+            <div class="adjust-row">
+              <span class="label" id="target-label">Loudness · LUFS</span>
+              <div class="chips" role="group" aria-labelledby="target-label" data-setting="target">
+                <button type="button" class="chip chip-sm" data-value="-16"><span class="chip-value">−16</span></button>
+                <button type="button" class="chip chip-sm" data-value="-14"><span class="chip-value">−14</span></button>
+                <button type="button" class="chip chip-sm" data-value="-11"><span class="chip-value">−11</span></button>
+                <button type="button" class="chip chip-sm" data-value="-9"><span class="chip-value">−9</span></button>
+              </div>
+            </div>
+            <div class="adjust-row">
+              <span class="label" id="tone-set-label">Tone</span>
+              <div class="chips" role="group" aria-labelledby="tone-set-label" data-setting="tone">
+                <button type="button" class="chip chip-sm" data-value="0"><span class="chip-value">As mixed</span></button>
+                <button type="button" class="chip chip-sm" data-value="1"><span class="chip-value">Auto</span></button>
+                <button type="button" class="chip chip-sm" data-value="2"><span class="chip-value" id="tone-ref-chip">Reference…</span></button>
+              </div>
+            </div>
+            <div class="adjust-row">
+              <span class="label" id="glue-label">Glue</span>
+              <div class="chips" role="group" aria-labelledby="glue-label" data-setting="glue">
+                <button type="button" class="chip chip-sm" data-value="0"><span class="chip-value">Off</span></button>
+                <button type="button" class="chip chip-sm" data-value="1"><span class="chip-value">Gentle</span></button>
+                <button type="button" class="chip chip-sm" data-value="2"><span class="chip-value">Firm</span></button>
+              </div>
+            </div>
+            <div class="adjust-row">
+              <span class="label" id="bass-label">Mono bass · Hz</span>
+              <div class="chips" role="group" aria-labelledby="bass-label" data-setting="bass">
+                <button type="button" class="chip chip-sm" data-value="0"><span class="chip-value">Off</span></button>
+                <button type="button" class="chip chip-sm" data-value="80"><span class="chip-value">80</span></button>
+                <button type="button" class="chip chip-sm" data-value="120"><span class="chip-value">120</span></button>
+              </div>
+            </div>
+            <div class="adjust-row">
+              <span class="label" id="ceiling-label">Ceiling · dBTP</span>
+              <div class="chips" role="group" aria-labelledby="ceiling-label" data-setting="ceiling">
+                <button type="button" class="chip chip-sm" data-value="-2"><span class="chip-value">−2.0</span></button>
+                <button type="button" class="chip chip-sm" data-value="-1"><span class="chip-value">−1.0</span></button>
+                <button type="button" class="chip chip-sm" data-value="-0.3"><span class="chip-value">−0.3</span></button>
+              </div>
+            </div>
+            <div class="adjust-foot">
+              <div class="mini-progress" id="mini-progress" aria-hidden="true"><span></span></div>
+              <p class="muted small" id="adjust-status" aria-live="polite"><span class="auto-dot" aria-hidden="true"></span>Marks Lacquer's pick. Changes update the master.</p>
+            </div>
+          </section>
+        </div>
+
         <section class="panel tone" id="tone-panel" hidden>
           <div class="tone-head">
             <div>
-              <h2 class="h-panel">Tone match</h2>
+              <h2 class="h-panel" id="tone-heading">Tone</h2>
               <p class="muted small" id="tone-caption"></p>
             </div>
             <div class="legend" id="tone-legend">
@@ -254,36 +296,6 @@
             <div class="table-wrap"><table id="tone-table"></table></div>
           </details>
         </section>
-
-        <div class="split">
-          <section class="panel summary">
-            <h2 class="h-panel">What Lacquer did</h2>
-            <ul id="summary"></ul>
-          </section>
-          <section class="panel retry">
-            <h2 class="h-panel" id="retry-label">Try other settings</h2>
-            <div class="chips" role="group" aria-labelledby="retry-label" data-setting="target">
-              <button type="button" class="chip chip-mono chip-sm" data-value="-16"><span class="chip-value">−16</span></button>
-              <button type="button" class="chip chip-mono chip-sm" data-value="-14"><span class="chip-value">−14</span></button>
-              <button type="button" class="chip chip-mono chip-sm" data-value="-11"><span class="chip-value">−11</span></button>
-              <button type="button" class="chip chip-mono chip-sm" data-value="-9"><span class="chip-value">−9</span></button>
-              <span class="muted small">LUFS</span>
-            </div>
-            <div class="chips" role="group" aria-label="Glue compression" data-setting="glue">
-              <button type="button" class="chip chip-mono chip-sm" data-value="0"><span class="chip-value">Off</span></button>
-              <button type="button" class="chip chip-mono chip-sm" data-value="1"><span class="chip-value">Gentle</span></button>
-              <button type="button" class="chip chip-mono chip-sm" data-value="2"><span class="chip-value">Firm</span></button>
-              <span class="muted small">glue</span>
-            </div>
-            <div class="chips" role="group" aria-label="Mono low end" data-setting="bass">
-              <button type="button" class="chip chip-mono chip-sm" data-value="0"><span class="chip-value">Off</span></button>
-              <button type="button" class="chip chip-mono chip-sm" data-value="80"><span class="chip-value">80</span></button>
-              <button type="button" class="chip chip-mono chip-sm" data-value="120"><span class="chip-value">120</span></button>
-              <span class="muted small">Hz mono bass</span>
-            </div>
-            <button type="button" class="btn btn-outline" id="again">Master again</button>
-          </section>
-        </div>
       </div>
     </main>
 

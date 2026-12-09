@@ -64,7 +64,7 @@ export function drawToneChart(svg: SVGSVGElement, tip: HTMLElement, freqs: numbe
   const ends: { y: number; name: string }[] = [];
   for (const s of series) {
     const d = s.values.map((v, i) => `${i ? "L" : "M"}${x(freqs[i]).toFixed(1)},${y(v).toFixed(1)}`).join("");
-    svg.append(el("path", { d, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    svg.append(el("path", { d, class: "series", pathLength: 1, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
     ends.push({ y: y(s.values[s.values.length - 1]), name: s.name });
   }
   if (series.length > 1) {
