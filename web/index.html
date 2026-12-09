@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lacquer</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Lacquer</h1>
+        <p class="tagline">Free, open-source mastering that runs in your browser. Your music never leaves your machine.</p>
+      </header>
+
+      <section class="card">
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="audio/*" hidden />
+          <span id="drop-text">Choose or drop an audio file (WAV recommended)</span>
+        </label>
+      </section>
+
+      <section class="card" id="settings" hidden>
+        <div class="row">
+          <label>Loudness target
+            <select id="target">
+              <option value="-14" selected>−14 LUFS · streaming</option>
+              <option value="-11">−11 LUFS · loud</option>
+              <option value="-9">−9 LUFS · club</option>
+              <option value="-16">−16 LUFS · podcast / dynamic</option>
+            </select>
+          </label>
+          <label>Ceiling
+            <select id="ceiling">
+              <option value="-1" selected>−1.0 dBFS</option>
+              <option value="-0.3">−0.3 dBFS</option>
+              <option value="-2">−2.0 dBFS</option>
+            </select>
+          </label>
+          <button id="master" class="primary">Master</button>
+        </div>
+        <p class="status" id="status"></p>
+      </section>
+
+      <section class="card" id="results" hidden>
+        <table>
+          <thead><tr><th></th><th>Original</th><th>Master</th></tr></thead>
+          <tbody id="report"></tbody>
+        </table>
+        <div class="row">
+          <button id="play">Play</button>
+          <div class="ab" role="group" aria-label="Compare">
+            <button id="ab-original" aria-pressed="false">Original</button>
+            <button id="ab-master" aria-pressed="true">Master</button>
+          </div>
+          <label class="check"><input type="checkbox" id="match" checked /> Match loudness when comparing</label>
+          <button id="download" class="primary">Download WAV</button>
+        </div>
+      </section>
+
+      <footer>
+        Early prototype: loudness and limiting only. EQ, compression and stereo processing are next.
+        <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a>
+      </footer>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

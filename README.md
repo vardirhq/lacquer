@@ -1,1 +1,44 @@
-# lacquer
+# Lacquer
+
+**Free, open-source mastering that runs in your browser. Your music never leaves your machine.**
+
+Lacquer aims to be a free alternative to automatic mastering services such as eMastered and LANDR. All processing happens locally in WebAssembly: there is no upload, no account and no server.
+
+> **Status: early prototype.** Today Lacquer measures loudness (ITU-R BS.1770), brings the track to a loudness target and limits peaks. EQ matching, compression and stereo processing are next. See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Principles
+
+- **Private:** audio is processed on your device and never uploaded.
+- **Transparent:** Lacquer reports what it changed, in numbers.
+- **Honest comparisons:** before/after playback is loudness-matched by default, because louder always sounds better.
+- **Measured against the best:** quality is judged by blind, loudness-matched listening tests against commercial services.
+
+## Project layout
+
+```
+engine/   Rust audio engine (analysis, processing chain), compiled to WebAssembly
+web/      TypeScript + Vite front end
+docs/     Architecture and roadmap
+```
+
+## Development
+
+Requirements: Rust (stable) with the `wasm32-unknown-unknown` target, [wasm-pack](https://rustwasm.github.io/wasm-pack/), and Node.js 20+.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-pack
+
+# Engine tests
+cd engine && cargo test
+
+# Web app (builds the engine to WebAssembly first)
+cd web
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # static site in web/dist
+```
+
+## License
+
+[GPL-3.0-or-later](LICENSE). GPL lets Lacquer reuse well-tested open-source audio code (for example from LSP Plugins and x42) and keeps every future version free.

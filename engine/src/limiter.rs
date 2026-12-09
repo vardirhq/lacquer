@@ -1,0 +1,137 @@
+//! Offline look-ahead peak limiter.
+//!
+//! Because Lacquer renders whole files, the limiter can look forward freely
+//! and adds no latency. The gain curve is built in three passes:
+//!
+//! 1. required gain per sample so the linked stereo peak stays under the ceiling;
+//! 2. a forward minimum over the look-ahead window followed by a moving
+//!    average of the same length. Every averaged value at sample `i` comes from
+//!    windows that all contain `i`, so the result never exceeds the required
+//!    gain at `i`: no overs, and the gain ramps down smoothly before a peak;
+//! 3. a release stage that only slows gain *increases*, which keeps the
+//!    guarantee from step 2.
+//!
+//! This limits sample peaks. True-peak (inter-sample) limiting needs
+//! oversampled detection and is on the roadmap.
+
+use std::collections::VecDeque;
+
+#[derive(Debug, Clone, Copy)]
+pub struct LimiterSettings {
+    /// Output ceiling in dBFS.
+    pub ceiling_db: f64,
+    /// Look-ahead (and attack) time in milliseconds.
+    pub lookahead_ms: f64,
+    /// Release time constant in milliseconds.
+    pub release_ms: f64,
+}
+
+impl Default for LimiterSettings {
+    fn default() -> Self {
+        Self { ceiling_db: -1.0, lookahead_ms: 5.0, release_ms: 80.0 }
+    }
+}
+
+/// Applies the limiter in place. Returns the maximum gain reduction in dB
+/// (a positive number, 0.0 when nothing was limited).
+pub fn limit(left: &mut [f32], right: &mut [f32], sample_rate: u32, s: LimiterSettings) -> f64 {
+    let n = left.len().min(right.len());
+    if n == 0 {
+        return 0.0;
+    }
+    let ceiling = crate::analysis::from_db(s.ceiling_db) as f32;
+    let la = ((s.lookahead_ms / 1000.0 * sample_rate as f64).round() as usize).max(1);
+
+    // 1. Required gain.
+    let required: Vec<f32> = (0..n)
+        .map(|i| {
+            let peak = left[i].abs().max(right[i].abs());
+            if peak > ceiling { ceiling / peak } else { 1.0 }
+        })
+        .collect();
+
+    // 2a. Forward minimum: fwd[j] = min(required[j ..= j+la-1]).
+    let mut fwd = vec![1.0f32; n];
+    let mut dq: VecDeque<usize> = VecDeque::new();
+    for i in (0..n).rev() {
+        while let Some(&back) = dq.back() {
+            if required[back] >= required[i] { dq.pop_back(); } else { break; }
+        }
+        dq.push_back(i);
+        while let Some(&front) = dq.front() {
+            if front >= i + la { dq.pop_front(); } else { break; }
+        }
+        fwd[i] = required[*dq.front().unwrap()];
+    }
+
+    // 2b. Backward moving average over la samples (missing samples before the
+    //     start count as unity gain, which is >= any fwd value, so the bound
+    //     still holds because we take the min with fwd[i] itself below).
+    let mut smoothed = vec![1.0f32; n];
+    let mut sum = 0.0f64;
+    for i in 0..n {
+        sum += fwd[i] as f64;
+        if i >= la { sum -= fwd[i - la] as f64; }
+        let count = (i + 1).min(la) as f64;
+        let avg = (sum / count) as f32;
+        // Early samples average fewer than la values; their windows still all
+        // contain i, so the bound holds. min() guards float rounding.
+        smoothed[i] = avg.min(fwd[i].max(required[i]));
+    }
+
+    // 3. Release.
+    let release_coef = (-1.0 / (s.release_ms / 1000.0 * sample_rate as f64)).exp() as f32;
+    let mut g = 1.0f32;
+    let mut min_gain = 1.0f32;
+    for i in 0..n {
+        let target = smoothed[i];
+        g = if target < g { target } else { target + (g - target) * release_coef };
+        // Never exceed what this sample needs (float safety).
+        let gi = g.min(required[i]);
+        left[i] *= gi;
+        right[i] *= gi;
+        min_gain = min_gain.min(gi);
+    }
+
+    -crate::analysis::to_db(min_gain as f64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_signals::sine;
+
+    #[test]
+    fn never_exceeds_ceiling() {
+        let mut l = sine(100.0, 2.0, 48_000, 2.0);
+        let mut r = sine(150.0, 1.5, 48_000, 2.0);
+        // Add sharp transients.
+        for k in (0..l.len()).step_by(9_000) { l[k] = 4.0; r[k] = -3.5; }
+        let gr = limit(&mut l, &mut r, 48_000, LimiterSettings::default());
+        let ceiling = crate::analysis::from_db(-1.0) as f32;
+        let peak = l.iter().chain(r.iter()).fold(0.0f32, |m, x| m.max(x.abs()));
+        assert!(peak <= ceiling * 1.000_01, "peak {peak} ceiling {ceiling}");
+        assert!(gr > 10.0, "gain reduction {gr}");
+    }
+
+    #[test]
+    fn quiet_signal_is_untouched() {
+        let orig = sine(440.0, 0.25, 48_000, 1.0);
+        let (mut l, mut r) = (orig.clone(), orig.clone());
+        let gr = limit(&mut l, &mut r, 48_000, LimiterSettings::default());
+        assert_eq!(gr, 0.0);
+        assert_eq!(l, orig);
+    }
+
+    #[test]
+    fn gain_ramps_down_before_a_peak() {
+        let mut l = vec![0.5f32; 4_800];
+        l[2_400] = 2.0;
+        let mut r = l.clone();
+        limit(&mut l, &mut r, 48_000, LimiterSettings::default());
+        // Look-ahead of 5 ms = 240 samples: the sample just before the peak
+        // is already attenuated, one well before the window is not.
+        assert!(l[2_399] < 0.5);
+        assert!((l[2_000] - 0.5).abs() < 1e-6);
+    }
+}

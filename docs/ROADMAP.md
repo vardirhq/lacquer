@@ -1,0 +1,36 @@
+# Roadmap
+
+The goal is to come close to eMastered's quality. Progress is measured with blind, loudness-matched listening tests, not by feature count.
+
+## Stage 1: rule-based engine
+
+- [x] Loudness and peak measurement (BS.1770 / EBU R128)
+- [x] Gain to loudness target
+- [x] Offline look-ahead limiter (sample peak)
+- [x] Web app: load, master, loudness-matched A/B, 24-bit WAV export
+- [ ] **True-peak limiting.** Oversampled (4×) peak detection. Today inter-sample peaks can still exceed the ceiling.
+- [ ] Spectral analysis: long-term average spectrum, smoothed to 1/3 octave, mid and side separately
+- [ ] Corrective EQ toward a target curve, with boosts and cuts capped at about ±4–6 dB
+- [ ] Genre target curves built from statistics of commercial masters (statistics only, no audio stored)
+- [ ] Reference-track mode (match a track you upload)
+- [ ] Glue compression (single band, then multiband)
+- [ ] Mono low end below about 120 Hz; optional stereo width
+- [ ] TPDF dither for 16-bit export
+- [ ] Run the engine in a Web Worker so the page never freezes
+- [ ] Intensity slider and a plain-language report of every change
+- [ ] Decode non-WAV files at their native sample rate
+
+## Stage 2: comparison setup (runs alongside stage 1)
+
+- [ ] A set of about 30 unmastered mixes across genres (e.g. from the Cambridge Music Technology multitrack library)
+- [ ] The same mixes mastered by eMastered, BandLab and Matchering
+- [ ] A blind, loudness-matched listening test page (MUSHRA-style) and a results log
+
+## Stage 3: learned decisions
+
+- [ ] Train a model to predict EQ and compression settings (in the style of DeepAFx-ST), using "un-mastered" commercial-style tracks as training pairs
+- [ ] Run the model in the browser (ONNX Runtime Web)
+
+## Stage 4: close the gap
+
+- [ ] Fix whatever loses the listening tests: specific genres, harsh vocals, muddy low end, very loud EDM

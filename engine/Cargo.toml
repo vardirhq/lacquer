@@ -1,0 +1,22 @@
+[package]
+name = "lacquer-engine"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Audio analysis and mastering engine for Lacquer"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ebur128 = "0.1"
+wasm-bindgen = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = true
+
+# wasm-opt only shrinks the output; re-enable once it's available in your build environment.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false
