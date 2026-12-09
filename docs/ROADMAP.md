@@ -16,7 +16,8 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [ ] Glue compression (single band, then multiband)
 - [ ] Mono low end below about 120 Hz; optional stereo width
 - [ ] TPDF dither for 16-bit export
-- [ ] Run the engine in a Web Worker so the page never freezes (a 4-minute song currently takes about 8 s)
+- [x] Run the engine in a Web Worker, with per-pass progress, so the page never freezes
+- [x] Studio-hardware design: empty, mastering and results screens, waveform with seeking, level meters, plain-language summary
 - [ ] Intensity slider and a plain-language report of every change
 - [ ] Decode non-WAV files at their native sample rate
 

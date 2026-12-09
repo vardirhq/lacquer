@@ -56,6 +56,14 @@ impl MasterResult {
     }
 }
 
+/// The most render passes `master` makes.
+#[wasm_bindgen]
+pub fn max_passes() -> u32 {
+    chain::MAX_PASSES as u32
+}
+
+/// Masters a stereo signal. `on_pass`, if given, is called with the pass
+/// number (from 1, at most `max_passes()`) as each render pass starts.
 #[wasm_bindgen]
 pub fn master(
     left: &[f32],
@@ -63,10 +71,16 @@ pub fn master(
     sample_rate: u32,
     target_lufs: f64,
     ceiling_db: f64,
+    on_pass: Option<js_sys::Function>,
 ) -> Result<MasterResult, JsError> {
     let mut s = MasterSettings { target_lufs, ..Default::default() };
     s.limiter.ceiling_db = ceiling_db;
-    let m = chain::master(left, right, sample_rate, s).map_err(|e| JsError::new(&e))?;
+    let mut report = |pass: usize| {
+        if let Some(f) = &on_pass {
+            let _ = f.call1(&JsValue::NULL, &JsValue::from(pass as u32));
+        }
+    };
+    let m = chain::master_with_progress(left, right, sample_rate, s, &mut report).map_err(|e| JsError::new(&e))?;
     Ok(MasterResult {
         left: m.left,
         right: m.right,

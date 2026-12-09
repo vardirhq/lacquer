@@ -20,8 +20,10 @@ file ──► decode (Web Audio) ──► engine.master() ──► A/B player
 
 ## Web (`web/`)
 
-- `audio.ts` handles decoding (at the WAV file's own sample rate when possible), 24-bit WAV export, and a player that switches between versions at the same position.
-- `main.ts` holds the UI.
+- `worker.ts` runs the engine in a Web Worker, so the page stays responsive. It reports the input measurement, each render pass, and the finished master. `protocol.ts` defines those messages.
+- `audio.ts` handles decoding (at the WAV file's own sample rate when possible), waveform levels, 24-bit WAV export, and a player that switches between versions at the same position and supports seeking.
+- `main.ts` drives the three screens: empty (drop a file, pick settings), mastering (live progress) and results (A/B with loudness matching, meters, summary, download).
+- `style.css` holds the "studio hardware" look. Gold always means the original and orange the master. Fonts are bundled (Fontsource), so nothing is fetched from third parties.
 
 ## Design rules
 

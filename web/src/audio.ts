@@ -6,6 +6,12 @@ export interface Stereo {
   sampleRate: number;
 }
 
+export interface Decoded extends Stereo {
+  channels: number;
+  /** False when the browser resampled the file to another rate. */
+  nativeRate: boolean;
+}
+
 /**
  * Reads the sample rate from a WAV header, so the file can be decoded at its
  * own rate. Browsers otherwise resample to the audio device's rate.
@@ -24,14 +30,34 @@ function wavSampleRate(bytes: ArrayBuffer): number | undefined {
   return undefined;
 }
 
-export async function decode(file: File): Promise<Stereo> {
+export async function decode(file: File): Promise<Decoded> {
   const bytes = await file.arrayBuffer();
   const rate = wavSampleRate(bytes);
   const ctx = new OfflineAudioContext(2, 1, rate ?? 48_000);
   const buf = await ctx.decodeAudioData(bytes);
   const left = buf.getChannelData(0).slice();
   const right = buf.numberOfChannels > 1 ? buf.getChannelData(1).slice() : left.slice();
-  return { left, right, sampleRate: buf.sampleRate };
+  return { left, right, sampleRate: buf.sampleRate, channels: buf.numberOfChannels, nativeRate: rate !== undefined };
+}
+
+/**
+ * Level per bar, 0–1, for drawing a waveform. Uses RMS (average energy)
+ * rather than the peak, so the shape of the music and the effect of
+ * mastering stay visible even when every bar contains a drum hit.
+ */
+export function levels({ left, right }: Stereo, bars: number): number[] {
+  const out: number[] = [];
+  const per = Math.max(1, Math.floor(left.length / bars));
+  for (let b = 0; b < bars; b++) {
+    let sum = 0;
+    const start = b * per;
+    const end = Math.min(left.length, start + per);
+    for (let i = start; i < end; i++) sum += left[i] * left[i] + right[i] * right[i];
+    const rms = Math.sqrt(sum / (2 * Math.max(1, end - start)));
+    // A full-scale sine has an RMS of 0.707; scale so loud masters nearly fill the height.
+    out.push(Math.min(1, rms * 2));
+  }
+  return out;
 }
 
 /** 24-bit PCM WAV. */
@@ -75,6 +101,23 @@ export class Player {
 
   get playing(): boolean {
     return this.source !== undefined;
+  }
+
+  get duration(): number {
+    return this.buffers.get(this.current)?.duration ?? 0;
+  }
+
+  /** Current playback position in seconds. */
+  get position(): number {
+    if (this.source && this.ctx) return Math.min(this.duration, this.ctx.currentTime - this.startedAt);
+    return this.offset;
+  }
+
+  seek(seconds: number): void {
+    const wasPlaying = this.playing;
+    this.pause();
+    this.offset = Math.max(0, Math.min(seconds, this.duration));
+    if (wasPlaying) this.play();
   }
 
   load(version: Version, audio: Stereo): void {

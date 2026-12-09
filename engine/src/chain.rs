@@ -35,11 +35,23 @@ pub struct Mastered {
 
 /// Limiting lowers loudness and the limiter's true-peak control has a small
 /// margin, so the chain renders, measures and corrects over a few passes.
-const MAX_PASSES: usize = 6;
+pub const MAX_PASSES: usize = 6;
 /// How close to the loudness target is close enough, in LU.
 const LOUDNESS_TOLERANCE: f64 = 0.1;
 
 pub fn master(left: &[f32], right: &[f32], sample_rate: u32, s: MasterSettings) -> Result<Mastered, String> {
+    master_with_progress(left, right, sample_rate, s, &mut |_| {})
+}
+
+/// Like [`master`], calling `on_pass` with the pass number (from 1) as each
+/// render pass starts, so a UI can show progress.
+pub fn master_with_progress(
+    left: &[f32],
+    right: &[f32],
+    sample_rate: u32,
+    s: MasterSettings,
+    on_pass: &mut dyn FnMut(usize),
+) -> Result<Mastered, String> {
     let input = measure(left, right, sample_rate)?;
     if !input.integrated_lufs.is_finite() {
         return Err("the file is silent or too short to measure".into());
@@ -51,7 +63,8 @@ pub fn master(left: &[f32], right: &[f32], sample_rate: u32, s: MasterSettings) 
     let mut limiter_ceiling = ceiling;
     let mut best: Option<Mastered> = None;
 
-    for _ in 0..MAX_PASSES {
+    for pass in 1..=MAX_PASSES {
+        on_pass(pass);
         let g = from_db(gain_db) as f32;
         let mut l: Vec<f32> = left.iter().map(|x| x * g).collect();
         let mut r: Vec<f32> = right.iter().map(|x| x * g).collect();
@@ -140,6 +153,15 @@ mod tests {
             assert!(m.report.output.true_peak_dbtp <= ceiling, "ceiling {ceiling}: {:?}", m.report);
             assert!((m.report.output.integrated_lufs - -14.0).abs() < 0.3, "{:?}", m.report);
         }
+    }
+
+    #[test]
+    fn reports_each_pass() {
+        let l = noise(48_000 * 3, 0.05, 5);
+        let mut passes = Vec::new();
+        master_with_progress(&l, &l, 48_000, MasterSettings::default(), &mut |p| passes.push(p)).unwrap();
+        assert!(!passes.is_empty() && passes.len() <= MAX_PASSES);
+        assert_eq!(passes, (1..=passes.len()).collect::<Vec<_>>());
     }
 
     #[test]

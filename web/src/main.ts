@@ -1,148 +1,421 @@
-import init, { master, type MasterResult } from "./wasm/engine.js";
-import { decode, encodeWav, Player, type Stereo, type Version } from "./audio";
+import "./style.css";
+import { decode, encodeWav, levels, Player, type Decoded, type Stereo, type Version } from "./audio";
+import type { FromWorker, Report, ToWorker } from "./protocol";
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const all = <T extends HTMLElement = HTMLElement>(sel: string) => [...document.querySelectorAll<T>(sel)];
 
-const drop = $<HTMLLabelElement>("drop");
-const fileInput = $<HTMLInputElement>("file");
-const dropText = $("drop-text");
-const settings = $("settings");
-const statusEl = $("status");
-const results = $("results");
-const report = $("report");
-const masterBtn = $<HTMLButtonElement>("master");
-const playBtn = $<HTMLButtonElement>("play");
-const abOriginal = $<HTMLButtonElement>("ab-original");
-const abMaster = $<HTMLButtonElement>("ab-master");
-const match = $<HTMLInputElement>("match");
-const downloadBtn = $<HTMLButtonElement>("download");
+// ---------- State ----------
 
-const player = new Player();
-player.onEnded = () => (playBtn.textContent = "Play");
+const settings = { target: -14, ceiling: -1 };
 
 let fileName = "";
-let original: Stereo | undefined;
+let original: Decoded | undefined;
 let mastered: Stereo | undefined;
-let loudnessDiffDb = 0;
+let report: Report | undefined;
+let masteredWith = { ...settings };
+let worker: Worker | undefined;
+const player = new Player();
 
-const ready = init();
+// ---------- Formatting ----------
 
-function setStatus(text: string, error = false): void {
-  statusEl.textContent = text;
-  statusEl.classList.toggle("error", error);
+/** Signed number with a real minus sign. */
+function num(x: number, digits = 1, plus = false): string {
+  if (!Number.isFinite(x)) return "–";
+  const s = Math.abs(x).toFixed(digits);
+  if (Number(s) === 0) return s;
+  return x < 0 ? `−${s}` : plus ? `+${s}` : s;
+}
+const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const khz = (rate: number) => `${+(rate / 1000).toFixed(1)} kHz`;
+
+// ---------- Views ----------
+
+type View = "empty" | "processing" | "results";
+function show(view: View): void {
+  for (const v of ["empty", "processing", "results"] as View[]) $(`view-${v}`).hidden = v !== view;
+  if (view === "processing") $("proc-title").focus();
+  if (view === "results") {
+    $("results-title").focus();
+    startTicker();
+  }
+}
+
+function bind(name: string, text: string): void {
+  for (const el of all(`[data-bind="${name}"]`)) el.textContent = text;
+}
+
+// ---------- Settings chips ----------
+
+function syncChips(): void {
+  for (const group of all(".chips[data-setting]")) {
+    const key = group.dataset.setting as keyof typeof settings;
+    for (const chip of group.querySelectorAll<HTMLButtonElement>(".chip")) {
+      chip.setAttribute("aria-pressed", String(Number(chip.dataset.value) === settings[key]));
+    }
+  }
+}
+for (const group of all(".chips[data-setting]")) {
+  group.addEventListener("click", (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLButtonElement>(".chip");
+    if (!chip) return;
+    settings[group.dataset.setting as keyof typeof settings] = Number(chip.dataset.value);
+    syncChips();
+  });
+}
+syncChips();
+
+// ---------- Loading ----------
+
+const emptyError = $("empty-error");
+function showEmptyError(text: string): void {
+  emptyError.textContent = text;
+  emptyError.hidden = false;
 }
 
 async function loadFile(file: File): Promise<void> {
+  if (!$("view-processing").hidden) return;
+  emptyError.hidden = true;
   player.reset();
-  results.hidden = true;
-  mastered = undefined;
-  fileName = file.name.replace(/\.[^.]+$/, "");
-  dropText.textContent = file.name;
-  settings.hidden = false;
-  setStatus("Decoding…");
+  setPlaying(false);
   try {
     original = await decode(file);
-    player.load("original", original);
-    const seconds = original.left.length / original.sampleRate;
-    setStatus(`${formatTime(seconds)} · ${original.sampleRate} Hz. Ready to master.`);
-  } catch (e) {
-    original = undefined;
-    setStatus(`Could not decode this file: ${(e as Error).message}`, true);
+  } catch {
+    show("empty");
+    showEmptyError(`Couldn't read “${file.name}”. Try a WAV, FLAC or MP3 file.`);
+    return;
   }
+  fileName = file.name;
+  const seconds = original.left.length / original.sampleRate;
+  bind("file-name", file.name);
+  bind("file-meta", `${time(seconds)} · ${khz(original.sampleRate)} · ${original.channels > 1 ? "stereo" : "mono"}`);
+  startMastering();
 }
 
-async function runMaster(): Promise<void> {
-  if (!original) return;
-  masterBtn.disabled = true;
-  setStatus("Mastering…");
-  // Let the status paint before the (synchronous) engine call.
-  await new Promise((r) => setTimeout(r, 20));
-  try {
-    await ready;
-    const started = performance.now();
-    const r = master(
-      original.left,
-      original.right,
-      original.sampleRate,
-      Number($<HTMLSelectElement>("target").value),
-      Number($<HTMLSelectElement>("ceiling").value),
+$("choose").addEventListener("click", () => $<HTMLInputElement>("file").click());
+$<HTMLInputElement>("file").addEventListener("change", (e) => {
+  const input = e.target as HTMLInputElement;
+  if (input.files?.[0]) void loadFile(input.files[0]);
+  input.value = "";
+});
+
+// Drop anywhere on the page.
+const overlay = $("drag-overlay");
+let dragDepth = 0;
+const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? false;
+document.addEventListener("dragenter", (e) => {
+  if (!hasFiles(e)) return;
+  dragDepth++;
+  overlay.hidden = false;
+});
+document.addEventListener("dragleave", () => {
+  if (--dragDepth <= 0) {
+    dragDepth = 0;
+    overlay.hidden = true;
+  }
+});
+document.addEventListener("dragover", (e) => {
+  if (hasFiles(e)) e.preventDefault();
+});
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dragDepth = 0;
+  overlay.hidden = true;
+  const file = e.dataTransfer?.files[0];
+  if (file) void loadFile(file);
+});
+
+// ---------- Waveforms ----------
+
+function drawWave(wave: HTMLElement, data: Stereo): void {
+  const width = wave.clientWidth || 800;
+  const count = Math.max(40, Math.min(200, Math.floor((width - 32) / 5)));
+  const heights = levels(data, count);
+  for (const layer of wave.querySelectorAll<HTMLElement>(".wave-bars")) {
+    layer.replaceChildren(
+      ...heights.map((p) => {
+        const bar = document.createElement("span");
+        bar.style.height = `${Math.max(2, p * 88).toFixed(1)}%`;
+        return bar;
+      }),
     );
-    mastered = { left: r.left(), right: r.right(), sampleRate: original.sampleRate };
-    loudnessDiffDb = r.output.integrated_lufs - r.input.integrated_lufs;
-    showReport(r);
-    r.free();
-    player.reset();
-    player.load("master", mastered);
-    applyMatch();
-    playBtn.textContent = "Play";
-    results.hidden = false;
-    setStatus(`Done in ${((performance.now() - started) / 1000).toFixed(1)} s.`);
-  } catch (e) {
-    setStatus(`Mastering failed: ${(e as Error).message}`, true);
-  } finally {
-    masterBtn.disabled = false;
   }
 }
 
-function showReport(r: MasterResult): void {
-  const f = (x: number, unit: string) => (Number.isFinite(x) ? `${x.toFixed(1)} ${unit}` : "–");
-  const rows: [string, string, string][] = [
-    ["Integrated loudness", f(r.input.integrated_lufs, "LUFS"), f(r.output.integrated_lufs, "LUFS")],
-    ["True peak", f(r.input.true_peak_dbtp, "dBTP"), f(r.output.true_peak_dbtp, "dBTP")],
-    ["Loudness range", f(r.input.loudness_range_lu, "LU"), f(r.output.loudness_range_lu, "LU")],
-    ["Gain applied", "", f(r.gain_db, "dB")],
-    ["Peak limiting", "", f(-r.max_gain_reduction_db, "dB")],
-  ];
-  report.replaceChildren(
-    ...rows.map((cells) => {
-      const tr = document.createElement("tr");
-      for (const c of cells) {
-        const td = document.createElement("td");
-        td.textContent = c;
-        tr.append(td);
-      }
-      return tr;
+function setWaveProgress(wave: HTMLElement, fraction: number): void {
+  const f = Math.max(0, Math.min(1, fraction));
+  wave.querySelector<HTMLElement>(".wave-lit")!.style.clipPath = `inset(0 ${(100 - f * 100).toFixed(2)}% 0 0)`;
+  const head = wave.querySelector<HTMLElement>(".playhead");
+  if (head) head.style.left = `calc(16px + (100% - 32px) * ${f.toFixed(4)})`;
+}
+
+// ---------- Mastering ----------
+
+const SEGMENTS = 40;
+const progress = $("progress");
+progress.replaceChildren(...Array.from({ length: SEGMENTS }, () => document.createElement("span")));
+
+function setProgress(fraction: number): void {
+  const lit = Math.round(fraction * SEGMENTS);
+  progress.querySelectorAll("span").forEach((s, i) => s.classList.toggle("on", i < lit));
+  progress.setAttribute("aria-valuenow", String(Math.round(fraction * 100)));
+  setWaveProgress($("proc-wave"), fraction);
+}
+
+function stage(name: string, state: "waiting" | "active" | "done", detail: string): void {
+  const li = document.querySelector<HTMLElement>(`[data-stage="${name}"]`)!;
+  li.classList.toggle("active", state === "active");
+  li.classList.toggle("done", state === "done");
+  li.querySelector("[data-detail]")!.textContent = detail;
+}
+
+function failed(message: string): void {
+  worker?.terminate();
+  worker = undefined;
+  show("empty");
+  showEmptyError(`Mastering failed: ${message}`);
+}
+
+function startMastering(): void {
+  if (!original) return;
+  masteredWith = { ...settings };
+  show("processing");
+  $("proc-settings").textContent = `Target ${num(settings.target, 0)} LUFS · Ceiling ${num(settings.ceiling)} dBTP`;
+  $("proc-status").textContent = "Measuring loudness and peaks…";
+  drawWave($("proc-wave"), original);
+  setProgress(0.1);
+  stage("decode", "done", original.nativeRate ? `${khz(original.sampleRate)}, kept as is` : `Resampled to ${khz(original.sampleRate)}`);
+  stage("measure", "active", "Loudness and true peak");
+  stage("limit", "waiting", "Waiting");
+  stage("verify", "waiting", "After each pass");
+
+  worker?.terminate();
+  worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+  let maxPasses = 6;
+  worker.onmessage = (e: MessageEvent<FromWorker>) => {
+    const msg = e.data;
+    switch (msg.type) {
+      case "measured":
+        maxPasses = msg.maxPasses;
+        stage("measure", "done", `${num(msg.input.integratedLufs)} LUFS · ${num(msg.input.truePeakDbtp, 1, true)} dBTP`);
+        setProgress(0.25);
+        break;
+      case "pass":
+        stage("limit", "active", `Pass ${msg.pass} of up to ${maxPasses}`);
+        stage("verify", msg.pass > 1 ? "active" : "waiting", msg.pass > 1 ? "Tightening the ceiling" : "After each pass");
+        $("proc-status").textContent = `Pass ${msg.pass} of up to ${maxPasses}: limiting, then checking true peaks.`;
+        setProgress(0.25 + 0.7 * (1 - 0.5 ** msg.pass));
+        break;
+      case "done":
+        worker?.terminate();
+        worker = undefined;
+        setProgress(1);
+        finish(msg.left, msg.right, msg.report, msg.seconds);
+        break;
+      case "error":
+        failed(msg.message);
+        break;
+    }
+  };
+  worker.onerror = (e) => failed(e.message || "the engine stopped unexpectedly");
+  // Copies, so the original stays available for playback.
+  const job: ToWorker = {
+    left: original.left.slice(),
+    right: original.right.slice(),
+    sampleRate: original.sampleRate,
+    targetLufs: settings.target,
+    ceilingDb: settings.ceiling,
+  };
+  worker.postMessage(job, [job.left.buffer, job.right.buffer]);
+}
+
+$("cancel").addEventListener("click", () => {
+  worker?.terminate();
+  worker = undefined;
+  show("empty");
+  $("choose").focus();
+});
+
+// ---------- Results ----------
+
+function leds(el: HTMLElement, value: number, min: number, max: number): void {
+  const n = 24;
+  const lit = Number.isFinite(value) ? Math.round(((value - min) / (max - min)) * n) : 0;
+  el.replaceChildren(
+    ...Array.from({ length: n }, (_, i) => {
+      const s = document.createElement("span");
+      if (i < lit) s.className = "on";
+      return s;
     }),
   );
 }
 
-/** Louder always sounds better, so compare at equal loudness by default. */
-function applyMatch(): void {
-  player.setGainDb("master", match.checked ? -loudnessDiffDb : 0);
+function finish(left: Float32Array, right: Float32Array, r: Report, seconds: number): void {
+  if (!original) return;
+  mastered = { left, right, sampleRate: original.sampleRate };
+  report = r;
+  player.reset();
+  player.load("original", original);
+  player.load("master", mastered);
+
+  const duration = original.left.length / original.sampleRate;
+  bind("file-meta-done", `${time(duration)} · ${khz(original.sampleRate)} · ${original.channels > 1 ? "stereo" : "mono"} · mastered in ${seconds.toFixed(1)} s`);
+  $("time-total").textContent = time(duration);
+
+  leds($("loud-original"), r.input.integratedLufs, -36, 0);
+  leds($("loud-master"), r.output.integratedLufs, -36, 0);
+  leds($("peak-original"), r.input.truePeakDbtp, -12, 3);
+  leds($("peak-master"), r.output.truePeakDbtp, -12, 3);
+  $("loud-original-value").textContent = num(r.input.integratedLufs);
+  $("loud-master-value").textContent = num(r.output.integratedLufs);
+  $("peak-original-value").textContent = num(r.input.truePeakDbtp, 1, true);
+  $("peak-master-value").textContent = num(r.output.truePeakDbtp, 1, true);
+  $("gain-value").textContent = `${num(r.gainDb, 1, true)} dB`;
+  $("limit-value").textContent = r.maxGainReductionDb > 0.05 ? `${num(r.maxGainReductionDb)} dB` : "None";
+
+  const target = masteredWith.target;
+  const lines = [
+    `${r.gainDb >= 0 ? "Raised" : "Lowered"} the level by ${num(Math.abs(r.gainDb))} dB to reach your ${num(target, 0)} LUFS target.`,
+    r.maxGainReductionDb > 0.05
+      ? `Held every peak, including those between samples, at or under ${num(masteredWith.ceiling)} dBTP. The loudest hits were turned down by up to ${num(r.maxGainReductionDb)} dB.`
+      : `Peaks stayed under ${num(masteredWith.ceiling)} dBTP without any limiting.`,
+  ];
+  if (Math.abs(r.output.integratedLufs - target) > 0.3) {
+    lines.push(`Reached ${num(r.output.integratedLufs)} LUFS rather than ${num(target, 0)}, to keep peaks under the ceiling.`);
+  }
+  lines.push("Left tone and stereo width untouched. EQ and compression are coming next.");
+  $("summary").replaceChildren(
+    ...lines.map((t) => {
+      const li = document.createElement("li");
+      li.textContent = t;
+      return li;
+    }),
+  );
+
+  show("results");
+  select("master");
+  setWaveProgress($("wave"), 0);
 }
 
+// A/B and loudness matching
+
+const matchBtn = $("match");
 function select(version: Version): void {
   player.switchTo(version);
-  abOriginal.setAttribute("aria-pressed", String(version === "original"));
-  abMaster.setAttribute("aria-pressed", String(version === "master"));
+  $("ab-original").setAttribute("aria-pressed", String(version === "original"));
+  $("ab-master").setAttribute("aria-pressed", String(version === "master"));
+  $("wave").classList.toggle("is-original", version === "original");
+  $("wave-label").textContent = version === "master" ? "Master" : "Original";
+  const data = version === "master" ? mastered : original;
+  if (data) drawWave($("wave"), data);
+  applyMatch();
 }
 
-function formatTime(s: number): string {
-  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+function applyMatch(): void {
+  if (!report) return;
+  const match = matchBtn.getAttribute("aria-pressed") === "true";
+  const diff = report.output.integratedLufs - report.input.integratedLufs;
+  player.setGainDb("master", match ? -diff : 0);
+  const amount = `${num(Math.abs(diff))} dB`;
+  let note = "Levels are not matched, so the louder version will tend to sound better.";
+  if (match) {
+    note =
+      player.current === "master"
+        ? `Master playing ${amount} ${diff >= 0 ? "quieter" : "louder"}, at the same loudness as the original.`
+        : `Original playing at its own level. The master is turned ${diff >= 0 ? "down" : "up"} ${amount} to match it.`;
+  }
+  $("match-note").textContent = note;
 }
 
-fileInput.addEventListener("change", () => fileInput.files?.[0] && loadFile(fileInput.files[0]));
-drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
-drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-drop.addEventListener("drop", (e) => {
-  e.preventDefault();
-  drop.classList.remove("over");
-  const file = e.dataTransfer?.files[0];
-  if (file) void loadFile(file);
+$("ab-original").addEventListener("click", () => select("original"));
+$("ab-master").addEventListener("click", () => select("master"));
+matchBtn.addEventListener("click", () => {
+  matchBtn.setAttribute("aria-pressed", String(matchBtn.getAttribute("aria-pressed") !== "true"));
+  applyMatch();
 });
-masterBtn.addEventListener("click", () => void runMaster());
+
+// Transport
+
+const playBtn = $("play");
+function setPlaying(on: boolean): void {
+  playBtn.classList.toggle("playing", on);
+  playBtn.setAttribute("aria-label", on ? "Pause" : "Play");
+}
+player.onEnded = () => setPlaying(false);
 playBtn.addEventListener("click", () => {
-  if (player.playing) { player.pause(); playBtn.textContent = "Play"; }
-  else { player.play(); playBtn.textContent = "Pause"; }
+  if (player.playing) player.pause();
+  else player.play();
+  setPlaying(player.playing);
 });
-abOriginal.addEventListener("click", () => select("original"));
-abMaster.addEventListener("click", () => select("master"));
-match.addEventListener("change", applyMatch);
-downloadBtn.addEventListener("click", () => {
+
+const wave = $("wave");
+wave.addEventListener("pointerdown", (e) => {
+  const rect = wave.getBoundingClientRect();
+  player.seek(((e.clientX - rect.left - 16) / (rect.width - 32)) * player.duration);
+});
+wave.addEventListener("keydown", (e) => {
+  const moves: Record<string, number> = {
+    ArrowLeft: player.position - 5,
+    ArrowRight: player.position + 5,
+    Home: 0,
+    End: player.duration,
+  };
+  if (e.key in moves) {
+    e.preventDefault();
+    player.seek(moves[e.key]);
+  }
+});
+
+let ticking = false;
+function startTicker(): void {
+  if (ticking) return;
+  ticking = true;
+  const tick = () => {
+    if ($("view-results").hidden) {
+      ticking = false;
+      return;
+    }
+    const d = player.duration;
+    const f = d > 0 ? player.position / d : 0;
+    setWaveProgress(wave, f);
+    wave.setAttribute("aria-valuenow", String(Math.round(f * 100)));
+    wave.setAttribute("aria-valuetext", `${time(player.position)} of ${time(d)}`);
+    $("time-now").textContent = time(player.position);
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(() => {
+    const data = player.current === "master" ? mastered : original;
+    if (data && !$("view-results").hidden) drawWave(wave, data);
+  }, 150);
+});
+
+// Actions
+
+$("download").addEventListener("click", () => {
   if (!mastered) return;
   const a = document.createElement("a");
   a.href = URL.createObjectURL(encodeWav(mastered));
-  a.download = `${fileName} (Lacquer master).wav`;
+  a.download = `${fileName.replace(/\.[^.]+$/, "")} (Lacquer master).wav`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+});
+
+$("another").addEventListener("click", () => {
+  player.reset();
+  setPlaying(false);
+  original = mastered = report = undefined;
+  show("empty");
+  $("choose").focus();
+});
+
+$("again").addEventListener("click", () => {
+  player.reset();
+  setPlaying(false);
+  startMastering();
 });
