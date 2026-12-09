@@ -15,7 +15,8 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [x] Reference-track mode (match a track you upload), with subtle/full strength and an EQ chart in the results
 - [x] Glue compression: stereo-linked, soft knee, bass-filtered detector, threshold set from the track's own levels (off / gentle 2:1 / firm 3:1)
 - [ ] Multiband compression
-- [ ] Mono low end below about 120 Hz; optional stereo width
+- [x] Mono low end: side signal below 80 or 120 Hz removed with a zero-phase filter, so the mono sum is untouched (off / 80 Hz / 120 Hz)
+- [ ] Optional stereo width
 - [ ] TPDF dither for 16-bit export
 - [x] Run the engine in a Web Worker, with per-pass progress, so the page never freezes
 - [x] Studio-hardware design: empty, mastering and results screens, waveform with seeking, level meters, plain-language summary

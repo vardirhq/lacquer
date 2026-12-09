@@ -20,7 +20,7 @@ function plain(a: Analysis): Measured {
 }
 
 self.onmessage = async (e: MessageEvent<ToWorker>) => {
-  const { left, right, sampleRate, targetLufs, ceilingDb, reference, toneStrength, glue } = e.data;
+  const { left, right, sampleRate, targetLufs, ceilingDb, reference, toneStrength, glue, monoBassHz } = e.data;
   try {
     await ready;
     const started = performance.now();
@@ -36,6 +36,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
       reference?.sampleRate ?? 0,
       toneStrength,
       glue,
+      monoBassHz,
       (pass: number) => post({ type: "pass", pass }),
     );
     const outLeft = r.left();
@@ -51,6 +52,8 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
         maxGainReductionDb: r.max_gain_reduction_db,
         glueAverageDb: r.glue_average_db,
         glueMaxDb: r.glue_max_db,
+        bassCrossoverHz: r.bass_crossover_hz,
+        bassWidthBeforeDb: r.bass_width_before_db,
         eqMid: Array.from(r.eq_mid()),
         eqSide: Array.from(r.eq_side()),
         bandCenters: Array.from(eq_band_centers()),

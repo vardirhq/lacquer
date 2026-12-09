@@ -49,6 +49,12 @@ pub struct MasterResult {
     pub glue_average_db: f64,
     #[wasm_bindgen(readonly)]
     pub glue_max_db: f64,
+    /// Mono low end: crossover in Hz (0 when off), and how wide the bass was
+    /// before, as side-to-mid level below the crossover in dB.
+    #[wasm_bindgen(readonly)]
+    pub bass_crossover_hz: f64,
+    #[wasm_bindgen(readonly)]
+    pub bass_width_before_db: f64,
     eq_mid: Vec<f64>,
     eq_side: Vec<f64>,
 }
@@ -88,7 +94,8 @@ pub fn max_passes() -> u32 {
 
 /// Masters a stereo signal. With a reference track (both channels given),
 /// the mix's tonal balance is first moved toward it by `tone_strength`
-/// (0–1). `glue` is 0 (off), 1 (gentle) or 2 (firm). `on_pass`, if given, is called with the pass number (from 1, at
+/// (0–1). `glue` is 0 (off), 1 (gentle) or 2 (firm). Below `mono_bass_hz`
+/// the master is made mono (0 = off). `on_pass`, if given, is called with the pass number (from 1, at
 /// most `max_passes()`) as each render pass starts.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
@@ -103,9 +110,10 @@ pub fn master(
     reference_rate: u32,
     tone_strength: f64,
     glue: u8,
+    mono_bass_hz: f64,
     on_pass: Option<js_sys::Function>,
 ) -> Result<MasterResult, JsError> {
-    let mut s = MasterSettings { target_lufs, tone_strength, glue: Glue::from_index(glue), ..Default::default() };
+    let mut s = MasterSettings { target_lufs, tone_strength, glue: Glue::from_index(glue), mono_bass_hz: (mono_bass_hz > 0.0).then_some(mono_bass_hz), ..Default::default() };
     s.limiter.ceiling_db = ceiling_db;
     let reference = match (&reference_left, &reference_right) {
         (Some(l), Some(r)) => Some(Reference { left: l, right: r, sample_rate: reference_rate }),
@@ -126,6 +134,8 @@ pub fn master(
         max_gain_reduction_db: m.report.max_gain_reduction_db,
         glue_average_db: m.report.glue.average_db,
         glue_max_db: m.report.glue.max_db,
+        bass_crossover_hz: m.report.bass.map_or(0.0, |b| b.crossover_hz),
+        bass_width_before_db: m.report.bass.map_or(f64::NEG_INFINITY, |b| b.width_before_db),
         eq_mid: m.report.eq.map(|c| c.mid.to_vec()).unwrap_or_default(),
         eq_side: m.report.eq.map(|c| c.side.to_vec()).unwrap_or_default(),
     })

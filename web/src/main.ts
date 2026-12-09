@@ -8,7 +8,7 @@ const all = <T extends HTMLElement = HTMLElement>(sel: string) => [...document.q
 
 // ---------- State ----------
 
-const settings = { target: -14, ceiling: -1, tone: 1, glue: 1 };
+const settings = { target: -14, ceiling: -1, tone: 1, glue: 1, bass: 120 };
 const GLUE = [
   { name: "off", ratio: "" },
   { name: "gentle", ratio: "2:1" },
@@ -226,6 +226,8 @@ function startMastering(): void {
   stage("measure", "active", "Loudness and true peak");
   document.querySelector<HTMLElement>('[data-stage="tone"]')!.hidden = !reference;
   stage("tone", "waiting", "Waiting");
+  document.querySelector<HTMLElement>('[data-stage="bass"]')!.hidden = settings.bass === 0;
+  stage("bass", "waiting", "Waiting");
   document.querySelector<HTMLElement>('[data-stage="glue"]')!.hidden = settings.glue === 0;
   stage("glue", "waiting", "Waiting");
   stage("limit", "waiting", "Waiting");
@@ -240,13 +242,16 @@ function startMastering(): void {
       case "measured":
         maxPasses = msg.maxPasses;
         stage("measure", "done", `${num(msg.input.integratedLufs)} LUFS · ${num(msg.input.truePeakDbtp, 1, true)} dBTP`);
+        // Show the first step that will run as active.
         if (reference) stage("tone", "active", `Toward ${reference.name}`);
-        else stage("glue", "active", "Evening out loud passages");
+        else if (settings.bass) stage("bass", "active", `Below ${settings.bass} Hz`);
+        else if (settings.glue) stage("glue", "active", "Evening out loud passages");
         setProgress(0.25);
         break;
       case "pass":
         if (reference && msg.pass === 1) stage("tone", "done", settings.tone < 1 ? "Subtle EQ applied" : "EQ applied");
         if (msg.pass === 1) {
+          stage("bass", "done", `Mono below ${settings.bass} Hz`);
           const g = GLUE[settings.glue];
           stage("glue", "done", `${g.name[0].toUpperCase()}${g.name.slice(1)}, ${g.ratio}`);
         }
@@ -276,6 +281,7 @@ function startMastering(): void {
     ceilingDb: settings.ceiling,
     toneStrength: settings.tone,
     glue: settings.glue,
+    monoBassHz: settings.bass,
     reference: reference && {
       left: reference.left.slice(),
       right: reference.right.slice(),
@@ -332,31 +338,27 @@ function finish(left: Float32Array, right: Float32Array, r: Report, seconds: num
   $("glue-value").textContent = masteredWith.glue === 0 ? "Off" : `${num(r.glueAverageDb)} dB`;
   $("limit-value").textContent = r.maxGainReductionDb > 0.05 ? `${num(r.maxGainReductionDb)} dB` : "None";
 
+  // One line per step, in the order the chain runs them.
   const target = masteredWith.target;
-  const lines = [
-    `${r.gainDb >= 0 ? "Raised" : "Lowered"} the level by ${num(Math.abs(r.gainDb))} dB to reach your ${num(target, 0)} LUFS target.`,
-    r.maxGainReductionDb > 0.05
-      ? `Held every peak, including those between samples, at or under ${num(masteredWith.ceiling)} dBTP. The loudest hits were turned down by up to ${num(r.maxGainReductionDb)} dB.`
-      : `Peaks stayed under ${num(masteredWith.ceiling)} dBTP without any limiting.`,
-  ];
-  if (Math.abs(r.output.integratedLufs - target) > 0.3) {
-    lines.push(`Reached ${num(r.output.integratedLufs)} LUFS rather than ${num(target, 0)}, to keep peaks under the ceiling.`);
-  }
+  const lines: string[] = [];
+  lines.push(r.eqMid.length ? toneSummary(r) : "Tone left as is. Add a reference track to match a song's tone.");
+  lines.push(bassSummary(r));
   const glue = GLUE[masteredWith.glue];
-  lines.splice(
-    0,
-    0,
+  lines.push(
     masteredWith.glue === 0
       ? "No glue compression: it was set to off."
       : r.glueMaxDb < 0.1
         ? `Glue compression (${glue.name}, ${glue.ratio}) found nothing to even out.`
         : `Glued the mix with ${glue.name} compression (${glue.ratio}): about ${num(r.glueAverageDb)} dB on average, and up to ${num(r.glueMaxDb)} dB on the loudest passages.`,
   );
-  if (r.eqMid.length) {
-    lines.push(toneSummary(r));
-    lines.push("Stereo width untouched.");
-  } else {
-    lines.push("Left tone and stereo width untouched. Add a reference track to match a song's tone.");
+  lines.push(`${r.gainDb >= 0 ? "Raised" : "Lowered"} the level by ${num(Math.abs(r.gainDb))} dB to reach your ${num(target, 0)} LUFS target.`);
+  lines.push(
+    r.maxGainReductionDb > 0.05
+      ? `Held every peak, including those between samples, at or under ${num(masteredWith.ceiling)} dBTP. The loudest hits were turned down by up to ${num(r.maxGainReductionDb)} dB.`
+      : `Peaks stayed under ${num(masteredWith.ceiling)} dBTP without any limiting.`,
+  );
+  if (Math.abs(r.output.integratedLufs - target) > 0.3) {
+    lines.push(`Reached ${num(r.output.integratedLufs)} LUFS rather than ${num(target, 0)}, to keep peaks under the ceiling.`);
   }
   $("summary").replaceChildren(
     ...lines.map((t) => {
@@ -370,6 +372,22 @@ function finish(left: Float32Array, right: Float32Array, r: Report, seconds: num
   select("master");
   setWaveProgress($("wave"), 0);
   showTone(r);
+}
+
+// Mono low end
+
+function bassSummary(r: Report): string {
+  if (!r.bassCrossoverHz) return "Bass stereo width left as is: mono low end was off.";
+  const hz = `${r.bassCrossoverHz} Hz`;
+  if (r.bassWidthBeforeDb < -40) return `The bass below ${hz} was already mono, so nothing changed there.`;
+  const w = r.bassWidthBeforeDb;
+  const before =
+    w > 0.5
+      ? `its stereo part was ${num(w, 0)} dB louder than its centre`
+      : w >= -0.5
+        ? "its stereo part was as loud as its centre"
+        : `its stereo part sat ${num(Math.abs(w), 0)} dB below its centre`;
+  return `Made everything below ${hz} mono. Before, ${before}.`;
 }
 
 // Tone match

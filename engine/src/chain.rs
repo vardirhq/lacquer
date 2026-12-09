@@ -1,12 +1,13 @@
-//! The mastering chain: optional tone matching to a reference track, glue
-//! compression, then gain to a loudness target and the true-peak limiter.
-//! Stereo processing will slot in before the limiter (see docs/ROADMAP.md).
+//! The mastering chain: optional tone matching to a reference track, mono
+//! low end, glue compression, then gain to a loudness target and the
+//! true-peak limiter.
 
 use crate::analysis::{from_db, measure, to_db, Measurement};
 use crate::compressor::{compress, Glue, GlueReport};
 use crate::eq::{self, Curve};
 use crate::limiter::{limit, LimiterSettings};
 use crate::spectrum;
+use crate::stereo::{mono_low_end, BassReport};
 
 #[derive(Debug, Clone, Copy)]
 pub struct MasterSettings {
@@ -16,6 +17,8 @@ pub struct MasterSettings {
     /// How strongly to match a reference's tonal balance (0–1).
     pub tone_strength: f64,
     pub glue: Glue,
+    /// Make everything below this frequency mono. `None` leaves the bass as is.
+    pub mono_bass_hz: Option<f64>,
 }
 
 /// A finished track whose tonal balance the mix should move toward.
@@ -28,7 +31,7 @@ pub struct Reference<'a> {
 
 impl Default for MasterSettings {
     fn default() -> Self {
-        Self { target_lufs: -14.0, limiter: LimiterSettings::default(), tone_strength: 1.0, glue: Glue::Gentle }
+        Self { target_lufs: -14.0, limiter: LimiterSettings::default(), tone_strength: 1.0, glue: Glue::Gentle, mono_bass_hz: Some(120.0) }
     }
 }
 
@@ -42,6 +45,8 @@ pub struct Report {
     /// The tone-matching EQ applied, if a reference was given.
     pub eq: Option<Curve>,
     pub glue: GlueReport,
+    /// Mono low end, if it was on.
+    pub bass: Option<BassReport>,
 }
 
 pub struct Mastered {
@@ -97,6 +102,7 @@ pub fn master_with_progress(
     // Glue compression. Its threshold follows the track's own levels, so it
     // runs once here, before the gain and limiting passes.
     let (mut left, mut right) = (left, right);
+    let bass = s.mono_bass_hz.map(|hz| mono_low_end(&mut left, &mut right, sample_rate, hz));
     let glue = compress(&mut left, &mut right, sample_rate, s.glue);
     let (left, right) = (left.as_slice(), right.as_slice());
     let start = measure(left, right, sample_rate)?;
@@ -127,7 +133,7 @@ pub fn master_with_progress(
             best = Some(Mastered {
                 left: l,
                 right: r,
-                report: Report { input, output, gain_db, max_gain_reduction_db: gr, eq: eq_curve, glue },
+                report: Report { input, output, gain_db, max_gain_reduction_db: gr, eq: eq_curve, glue, bass },
             });
         }
         if done {
@@ -152,7 +158,7 @@ pub fn master_with_progress(
             Ok(Mastered {
                 left: l,
                 right: r,
-                report: Report { input, output, gain_db: to_db(cut as f64), max_gain_reduction_db: 0.0, eq: eq_curve, glue },
+                report: Report { input, output, gain_db: to_db(cut as f64), max_gain_reduction_db: 0.0, eq: eq_curve, glue, bass },
             })
         }
     }
@@ -251,6 +257,25 @@ mod tests {
         }
         // Compression narrows the loudness range.
         assert!(firm.output.loudness_range_lu < off.output.loudness_range_lu, "{off:?} {firm:?}");
+    }
+
+    #[test]
+    fn mono_bass_setting_narrows_only_the_low_end() {
+        let sr = 48_000;
+        let n = sr as usize * 4;
+        // Wide bass (uncorrelated noise, low-passed) on top of a mono mix.
+        let lp = |x: Vec<f32>| { let mut y = 0.0f32; x.into_iter().map(|v| { y += 0.01 * (v - y); y * 4.0 }).collect::<Vec<_>>() };
+        let (bl, br) = (lp(noise(n, 0.3, 11)), lp(noise(n, 0.3, 12)));
+        let mid = noise(n, 0.05, 13);
+        let l: Vec<f32> = mid.iter().zip(&bl).map(|(m, b)| m + b).collect();
+        let r: Vec<f32> = mid.iter().zip(&br).map(|(m, b)| m + b).collect();
+        let on = master(&l, &r, sr, MasterSettings::default()).unwrap().report;
+        let off = master(&l, &r, sr, MasterSettings { mono_bass_hz: None, ..Default::default() }).unwrap().report;
+        let bass = on.bass.expect("bass report");
+        assert_eq!(bass.crossover_hz, 120.0);
+        assert!(bass.width_before_db > -6.0, "{bass:?}");
+        assert!(off.bass.is_none());
+        assert!((on.output.integrated_lufs - -14.0).abs() < 0.3 && on.output.true_peak_dbtp <= -1.0, "{on:?}");
     }
 
     #[test]

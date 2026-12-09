@@ -12,6 +12,8 @@ export interface ToWorker {
   toneStrength: number;
   /** Glue compression: 0 off, 1 gentle, 2 firm. */
   glue: number;
+  /** Make the master mono below this frequency in Hz; 0 = off. */
+  monoBassHz: number;
 }
 
 export interface Measured {
@@ -29,6 +31,9 @@ export interface Report {
   /** Glue compression: average and largest gain reduction, in dB. */
   glueAverageDb: number;
   glueMaxDb: number;
+  /** Mono low end: crossover (0 = off) and the bass's width before, in dB. */
+  bassCrossoverHz: number;
+  bassWidthBeforeDb: number;
   /** Tone-matching EQ in dB per band (empty without a reference). */
   eqMid: number[];
   eqSide: number[];
