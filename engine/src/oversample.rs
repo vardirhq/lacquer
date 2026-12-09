@@ -30,7 +30,8 @@ fn phases() -> Phases {
             let u = t - k; // distance from the interpolation point
             let sinc = if u == 0.0 { 1.0 } else { (std::f64::consts::PI * u).sin() / (std::f64::consts::PI * u) };
             // Blackman window over |u| < HALF.
-            let w = 0.42 + 0.5 * (std::f64::consts::PI * u / HALF as f64).cos()
+            let w = 0.42
+                + 0.5 * (std::f64::consts::PI * u / HALF as f64).cos()
                 + 0.08 * (2.0 * std::f64::consts::PI * u / HALF as f64).cos();
             *tap = (sinc * w) as f32;
             sum += sinc * w;
@@ -96,13 +97,21 @@ fn sliding_abs_max(x: &[f32], before: usize, after: usize) -> Vec<f32> {
         let hi = (i + after).min(n.saturating_sub(1));
         while next <= hi && next < n {
             while let Some(&b) = dq.back() {
-                if x[b].abs() <= x[next].abs() { dq.pop_back(); } else { break; }
+                if x[b].abs() <= x[next].abs() {
+                    dq.pop_back();
+                } else {
+                    break;
+                }
             }
             dq.push_back(next);
             next += 1;
         }
         while let Some(&f) = dq.front() {
-            if f + before < i { dq.pop_front(); } else { break; }
+            if f + before < i {
+                dq.pop_front();
+            } else {
+                break;
+            }
         }
         *o = dq.front().map_or(0.0, |&f| x[f].abs());
     }
@@ -117,9 +126,8 @@ mod tests {
     fn finds_the_peak_of_a_sine_sampled_off_its_crest() {
         // fs/4 sine with a 45° phase offset: every sample sits at ±0.7071,
         // but the true peak is 1.0.
-        let x: Vec<f32> = (0..400)
-            .map(|i| (std::f32::consts::FRAC_PI_2 * i as f32 + std::f32::consts::FRAC_PI_4).sin())
-            .collect();
+        let x: Vec<f32> =
+            (0..400).map(|i| (std::f32::consts::FRAC_PI_2 * i as f32 + std::f32::consts::FRAC_PI_4).sin()).collect();
         let sample_peak = x.iter().fold(0.0f32, |m, v| m.max(v.abs()));
         assert!((sample_peak - std::f32::consts::FRAC_1_SQRT_2).abs() < 1e-3);
         let p = peaks_around_samples(&x, 0.0);

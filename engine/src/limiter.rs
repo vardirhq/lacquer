@@ -38,6 +38,23 @@ impl Default for LimiterSettings {
 
 /// Applies the limiter in place. Returns the maximum gain reduction in dB
 /// (a positive number, 0.0 when nothing was limited).
+/// `out[j] = min(x[j ..= j + window - 1])`, in linear time (monotonic deque).
+fn forward_min(x: &[f32], window: usize) -> Vec<f32> {
+    let mut out = vec![1.0f32; x.len()];
+    let mut dq: VecDeque<usize> = VecDeque::new();
+    for i in (0..x.len()).rev() {
+        while dq.back().is_some_and(|&back| x[back] >= x[i]) {
+            dq.pop_back();
+        }
+        dq.push_back(i);
+        while dq.front().is_some_and(|&front| front >= i + window) {
+            dq.pop_front();
+        }
+        out[i] = x[dq[0]];
+    }
+    out
+}
+
 pub fn limit(left: &mut [f32], right: &mut [f32], sample_rate: u32, s: LimiterSettings) -> f64 {
     let n = left.len().min(right.len());
     if n == 0 {
@@ -52,23 +69,16 @@ pub fn limit(left: &mut [f32], right: &mut [f32], sample_rate: u32, s: LimiterSe
     let required: Vec<f32> = (0..n)
         .map(|i| {
             let peak = peaks_l[i].max(peaks_r[i]);
-            if peak > ceiling { ceiling / peak } else { 1.0 }
+            if peak > ceiling {
+                ceiling / peak
+            } else {
+                1.0
+            }
         })
         .collect();
 
-    // 2a. Forward minimum: fwd[j] = min(required[j ..= j+la-1]).
-    let mut fwd = vec![1.0f32; n];
-    let mut dq: VecDeque<usize> = VecDeque::new();
-    for i in (0..n).rev() {
-        while let Some(&back) = dq.back() {
-            if required[back] >= required[i] { dq.pop_back(); } else { break; }
-        }
-        dq.push_back(i);
-        while let Some(&front) = dq.front() {
-            if front >= i + la { dq.pop_front(); } else { break; }
-        }
-        fwd[i] = required[*dq.front().unwrap()];
-    }
+    // 2a. Forward minimum over the look-ahead window.
+    let fwd = forward_min(&required, la);
 
     // 2b. Backward moving average over la samples (missing samples before the
     //     start count as unity gain, which is >= any fwd value, so the bound
@@ -77,7 +87,9 @@ pub fn limit(left: &mut [f32], right: &mut [f32], sample_rate: u32, s: LimiterSe
     let mut sum = 0.0f64;
     for i in 0..n {
         sum += fwd[i] as f64;
-        if i >= la { sum -= fwd[i - la] as f64; }
+        if i >= la {
+            sum -= fwd[i - la] as f64;
+        }
         let count = (i + 1).min(la) as f64;
         let avg = (sum / count) as f32;
         // Early samples average fewer than la values; their windows still all
@@ -112,7 +124,10 @@ mod tests {
         let mut l = sine(100.0, 2.0, 48_000, 2.0);
         let mut r = sine(150.0, 1.5, 48_000, 2.0);
         // Add sharp transients.
-        for k in (0..l.len()).step_by(9_000) { l[k] = 4.0; r[k] = -3.5; }
+        for k in (0..l.len()).step_by(9_000) {
+            l[k] = 4.0;
+            r[k] = -3.5;
+        }
         let gr = limit(&mut l, &mut r, 48_000, LimiterSettings::default());
         let ceiling = crate::analysis::from_db(-1.0) as f32;
         let peak = l.iter().chain(r.iter()).fold(0.0f32, |m, x| m.max(x.abs()));

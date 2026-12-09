@@ -74,10 +74,7 @@ fn low_bands(left: &[f32], right: &[f32], sample_rate: u32, crossover_hz: f64) -
     let n = left.len().min(right.len());
     let mid: Vec<f32> = (0..n).map(|i| 0.5 * (left[i] + right[i])).collect();
     let side: Vec<f32> = (0..n).map(|i| 0.5 * (left[i] - right[i])).collect();
-    (
-        zero_phase_lowpass(&mid, sample_rate, crossover_hz),
-        zero_phase_lowpass(&side, sample_rate, crossover_hz),
-    )
+    (zero_phase_lowpass(&mid, sample_rate, crossover_hz), zero_phase_lowpass(&side, sample_rate, crossover_hz))
 }
 
 fn width_db(mid_low: &[f64], side_low: &[f64]) -> f64 {

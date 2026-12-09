@@ -25,10 +25,13 @@ file ──► decode (Web Audio) ──► engine.listen() ──► engine.mas
 
 ## Web (`web/`)
 
-- `worker.ts` runs the engine in a Web Worker, so the page stays responsive. It reports the input measurement, each render pass, and the finished master. `protocol.ts` defines those messages.
-- `audio.ts` handles decoding (at the WAV file's own sample rate when possible), waveform levels, 24-bit WAV export, and a player that switches between versions at the same position and supports seeking.
-- `main.ts` drives the three screens: empty (drop a file, pick settings), mastering (live progress) and results (A/B with loudness matching, meters, summary, download).
-- `style.css` holds the "studio hardware" look. Gold always means the original and orange the master. Fonts are bundled (Fontsource), so nothing is fetched from third parties.
+- `engine/worker.ts` runs the engine in a Web Worker, so the page stays responsive. For a new file it listens first, reports what it heard and the settings it picked, then masters; for an adjustment it masters with the settings given. `engine/protocol.ts` defines the messages and the settings model; `engine/run.ts` starts and replaces jobs.
+- `lib/audio.ts` decodes (at the WAV file's own sample rate when possible), computes waveform levels, writes 24-bit WAV, and plays both versions at the same position, swapping in a new master without stopping.
+- `state.ts` holds the app's state: the file, the reference, what Lacquer heard, the settings and the current master.
+- `ui/` has one module per screen or panel: `load` and `reference` (getting audio in), `processing` (the first master, with live stages), `results` (meters and download), `heard` and `summary` (the plain-language report), `tone` and `chart` (the EQ panel), `adjust` (changing settings re-masters in place, debounced), `playback` (A/B, loudness matching, transport) and `wave` (waveforms).
+- `styles/` holds the "studio hardware" look, split into base, components, views and motion. Gold always means the original and orange the master. Fonts are bundled (Fontsource), so nothing is fetched from third parties.
+
+See [CODE_STYLE.md](CODE_STYLE.md) for the rules that keep this tidy.
 
 ## Design rules
 

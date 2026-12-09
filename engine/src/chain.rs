@@ -5,6 +5,7 @@
 use crate::analysis::{from_db, measure, to_db, Measurement};
 use crate::compressor::{compress, Glue, GlueReport};
 use crate::eq::{self, Curve};
+use crate::features;
 use crate::limiter::{limit, LimiterSettings};
 use crate::profile::{self, Style};
 use crate::spectrum;
@@ -35,7 +36,14 @@ pub struct Reference<'a> {
 
 impl Default for MasterSettings {
     fn default() -> Self {
-        Self { target_lufs: -14.0, limiter: LimiterSettings::default(), tone_strength: 1.0, glue: Glue::Gentle, mono_bass_hz: Some(120.0), auto_tone: None }
+        Self {
+            target_lufs: -14.0,
+            limiter: LimiterSettings::default(),
+            tone_strength: 1.0,
+            glue: Glue::Gentle,
+            mono_bass_hz: Some(120.0),
+            auto_tone: None,
+        }
     }
 }
 
@@ -84,101 +92,120 @@ pub fn master_with_progress(
     if !input.integrated_lufs.is_finite() {
         return Err("the file is silent or too short to measure".into());
     }
+    let (mut left, mut right, eq) = tone(left, right, sample_rate, &s, reference)?;
+    let bass = s.mono_bass_hz.map(|hz| mono_low_end(&mut left, &mut right, sample_rate, hz));
+    // Glue's threshold follows the track's own levels, so it runs once,
+    // before the gain and limiting passes.
+    let glue = compress(&mut left, &mut right, sample_rate, s.glue);
+    let r = match loudness_passes(&left, &right, sample_rate, &s, on_pass)? {
+        Some(r) => r,
+        None => gain_cut(&left, &right, sample_rate, s.limiter.ceiling_db)?,
+    };
+    Ok(Mastered {
+        report: Report {
+            input,
+            output: r.output,
+            gain_db: r.gain_db,
+            max_gain_reduction_db: r.gain_reduction_db,
+            eq,
+            glue,
+            bass,
+        },
+        left: r.left,
+        right: r.right,
+    })
+}
 
-    // Tone matching happens first; loudness is measured again afterwards.
-    let mut eq_curve = None;
-    let (left, right) = match reference {
-        Some(r) if s.tone_strength > 0.0 => {
+type Toned = (Vec<f32>, Vec<f32>, Option<Curve>);
+
+/// The tone stage: matching to a reference if one is given, otherwise the
+/// automatic EQ if it is on. Returns the EQ curve it used.
+fn tone(
+    left: &[f32],
+    right: &[f32],
+    sample_rate: u32,
+    s: &MasterSettings,
+    reference: Option<Reference>,
+) -> Result<Toned, String> {
+    let curve = match (reference, s.auto_tone) {
+        (Some(r), _) if s.tone_strength > 0.0 => {
             if measure(r.left, r.right, r.sample_rate)?.integrated_lufs.is_infinite() {
                 return Err("the reference track is silent".into());
             }
-            let curve = eq::match_curve(
-                &spectrum::balance(left, right, sample_rate),
-                &spectrum::balance(r.left, r.right, r.sample_rate),
-                s.tone_strength,
-            );
-            eq_curve = Some(curve);
-            eq::apply(left, right, sample_rate, &curve)
+            let mix = spectrum::balance(left, right, sample_rate);
+            Some(eq::match_curve(&mix, &spectrum::balance(r.left, r.right, r.sample_rate), s.tone_strength))
         }
-        None => match s.auto_tone {
-            Some(style) => {
-                let tilt = profile::tilt(&spectrum::balance(left, right, sample_rate).mid);
-                let curve = profile::tone_curve(style, tilt);
-                eq_curve = Some(curve);
-                if curve.mid.iter().any(|g| *g != 0.0) {
-                    eq::apply(left, right, sample_rate, &curve)
-                } else {
-                    (left.to_vec(), right.to_vec())
-                }
-            }
-            None => (left.to_vec(), right.to_vec()),
-        },
-        _ => (left.to_vec(), right.to_vec()),
+        (None, Some(style)) => {
+            Some(profile::tone_curve(style, features::tilt(&spectrum::balance(left, right, sample_rate).mid)))
+        }
+        _ => None,
     };
+    Ok(match curve {
+        Some(c) if c.mid.iter().chain(&c.side).any(|g| *g != 0.0) => {
+            let (l, r) = eq::apply(left, right, sample_rate, &c);
+            (l, r, curve)
+        }
+        _ => (left.to_vec(), right.to_vec(), curve),
+    })
+}
 
-    // Glue compression. Its threshold follows the track's own levels, so it
-    // runs once here, before the gain and limiting passes.
-    let (mut left, mut right) = (left, right);
-    let bass = s.mono_bass_hz.map(|hz| mono_low_end(&mut left, &mut right, sample_rate, hz));
-    let glue = compress(&mut left, &mut right, sample_rate, s.glue);
-    let (left, right) = (left.as_slice(), right.as_slice());
-    let start = measure(left, right, sample_rate)?;
+/// One rendered candidate from the gain and limiting passes.
+struct Rendered {
+    left: Vec<f32>,
+    right: Vec<f32>,
+    output: Measurement,
+    gain_db: f64,
+    gain_reduction_db: f64,
+}
 
+/// Applies gain toward the target and limits, measuring after each pass and
+/// correcting the gain and the limiter's internal ceiling. Returns the last
+/// pass whose true peak respects the ceiling.
+fn loudness_passes(
+    left: &[f32],
+    right: &[f32],
+    sample_rate: u32,
+    s: &MasterSettings,
+    on_pass: &mut dyn FnMut(usize),
+) -> Result<Option<Rendered>, String> {
     let ceiling = s.limiter.ceiling_db;
-    let mut gain_db = s.target_lufs - start.integrated_lufs;
-    // The ceiling handed to the limiter; lowered if true peaks slip over.
+    let mut gain_db = s.target_lufs - measure(left, right, sample_rate)?.integrated_lufs;
     let mut limiter_ceiling = ceiling;
-    let mut best: Option<Mastered> = None;
-
+    let mut best = None;
     for pass in 1..=MAX_PASSES {
         on_pass(pass);
         let g = from_db(gain_db) as f32;
         let mut l: Vec<f32> = left.iter().map(|x| x * g).collect();
         let mut r: Vec<f32> = right.iter().map(|x| x * g).collect();
-        let limiter = LimiterSettings { ceiling_db: limiter_ceiling, ..s.limiter };
-        let gr = limit(&mut l, &mut r, sample_rate, limiter);
+        let gain_reduction_db =
+            limit(&mut l, &mut r, sample_rate, LimiterSettings { ceiling_db: limiter_ceiling, ..s.limiter });
         let output = measure(&l, &r, sample_rate)?;
-
         let loudness_error = s.target_lufs - output.integrated_lufs;
         let peak_excess = output.true_peak_dbtp - ceiling;
-        let peaks_ok = peak_excess <= 0.0;
-        let done = peaks_ok && loudness_error.abs() < LOUDNESS_TOLERANCE;
-
-        // Keep the best result that respects the ceiling, in case the
-        // loudness target cannot be reached exactly.
-        if peaks_ok {
-            best = Some(Mastered {
-                left: l,
-                right: r,
-                report: Report { input, output, gain_db, max_gain_reduction_db: gr, eq: eq_curve, glue, bass },
-            });
-        }
-        if done {
-            break;
-        }
-        if !peaks_ok {
+        if peak_excess <= 0.0 {
+            // Keep it, in case the loudness target can't be reached exactly.
+            best = Some(Rendered { left: l, right: r, output, gain_db, gain_reduction_db });
+            if loudness_error.abs() < LOUDNESS_TOLERANCE {
+                break;
+            }
+        } else {
             // Overshoot by a little more than measured, to converge quickly.
             limiter_ceiling -= peak_excess + 0.02;
         }
         gain_db += loudness_error;
     }
+    Ok(best)
+}
 
-    match best {
-        Some(m) => Ok(m),
-        // Practically unreachable; fall back to a plain gain cut.
-        None => {
-            let output_peak = start.true_peak_dbtp;
-            let cut = from_db((ceiling - output_peak).min(0.0) - 0.1) as f32;
-            let l: Vec<f32> = left.iter().map(|x| x * cut).collect();
-            let r: Vec<f32> = right.iter().map(|x| x * cut).collect();
-            let output = measure(&l, &r, sample_rate)?;
-            Ok(Mastered {
-                left: l,
-                right: r,
-                report: Report { input, output, gain_db: to_db(cut as f64), max_gain_reduction_db: 0.0, eq: eq_curve, glue, bass },
-            })
-        }
-    }
+/// Fallback if no pass met the ceiling (practically unreachable): a plain
+/// gain cut below the ceiling.
+fn gain_cut(left: &[f32], right: &[f32], sample_rate: u32, ceiling: f64) -> Result<Rendered, String> {
+    let peak = measure(left, right, sample_rate)?.true_peak_dbtp;
+    let cut = from_db((ceiling - peak).min(0.0) - 0.1) as f32;
+    let l: Vec<f32> = left.iter().map(|x| x * cut).collect();
+    let r: Vec<f32> = right.iter().map(|x| x * cut).collect();
+    let output = measure(&l, &r, sample_rate)?;
+    Ok(Rendered { left: l, right: r, output, gain_db: to_db(cut as f64), gain_reduction_db: 0.0 })
 }
 
 #[cfg(test)]
@@ -206,7 +233,9 @@ mod tests {
         let make = |nz: &[f32]| -> Vec<f32> {
             (0..n)
                 .map(|i| {
-                    if i % 11_025 < 50 { 0.9 } else {
+                    if i % 11_025 < 50 {
+                        0.9
+                    } else {
                         nz[i] + 0.1 * (2.0 * std::f32::consts::PI * 110.0 * i as f32 / sr as f32).sin()
                     }
                 })
@@ -236,9 +265,16 @@ mod tests {
         let sr = 48_000;
         let bright = noise(sr as usize * 6, 0.2, 2);
         let mut y = 0.0f32;
-        let dark: Vec<f32> = noise(sr as usize * 6, 0.2, 3).iter().map(|&v| { y += 0.15 * (v - y); y }).collect();
+        let dark: Vec<f32> = noise(sr as usize * 6, 0.2, 3)
+            .iter()
+            .map(|&v| {
+                y += 0.15 * (v - y);
+                y
+            })
+            .collect();
         let reference = Reference { left: &bright, right: &bright, sample_rate: sr };
-        let m = master_with_progress(&dark, &dark, sr, MasterSettings::default(), Some(reference), &mut |_| {}).unwrap();
+        let m =
+            master_with_progress(&dark, &dark, sr, MasterSettings::default(), Some(reference), &mut |_| {}).unwrap();
         let curve = m.report.eq.expect("an EQ curve");
         assert!(curve.mid[26] > curve.mid[11], "8 kHz boosted relative to 250 Hz: {:?}", curve.mid);
         assert!((m.report.output.integrated_lufs - -14.0).abs() < 0.3, "{:?}", m.report);
@@ -281,7 +317,15 @@ mod tests {
         let sr = 48_000;
         let n = sr as usize * 4;
         // Wide bass (uncorrelated noise, low-passed) on top of a mono mix.
-        let lp = |x: Vec<f32>| { let mut y = 0.0f32; x.into_iter().map(|v| { y += 0.01 * (v - y); y * 4.0 }).collect::<Vec<_>>() };
+        let lp = |x: Vec<f32>| {
+            let mut y = 0.0f32;
+            x.into_iter()
+                .map(|v| {
+                    y += 0.01 * (v - y);
+                    y * 4.0
+                })
+                .collect::<Vec<_>>()
+        };
         let (bl, br) = (lp(noise(n, 0.3, 11)), lp(noise(n, 0.3, 12)));
         let mid = noise(n, 0.05, 13);
         let l: Vec<f32> = mid.iter().zip(&bl).map(|(m, b)| m + b).collect();
@@ -301,11 +345,19 @@ mod tests {
         // Noise through two one-pole low-passes: very dark.
         let dark: Vec<f32> = {
             let (mut a, mut b) = (0.0f32, 0.0f32);
-            noise(sr as usize * 4, 0.5, 21).into_iter().map(|v| { a += 0.08 * (v - a); b += 0.08 * (a - b); b * 3.0 }).collect()
+            noise(sr as usize * 4, 0.5, 21)
+                .into_iter()
+                .map(|v| {
+                    a += 0.08 * (v - a);
+                    b += 0.08 * (a - b);
+                    b * 3.0
+                })
+                .collect()
         };
-        let tilt_of = |l: &[f32]| crate::profile::tilt(&spectrum::balance(l, l, sr).mid);
+        let tilt_of = |l: &[f32]| crate::features::tilt(&spectrum::balance(l, l, sr).mid);
         let before = tilt_of(&dark);
-        let m = master(&dark, &dark, sr, MasterSettings { auto_tone: Some(Style::Rock), ..Default::default() }).unwrap();
+        let m =
+            master(&dark, &dark, sr, MasterSettings { auto_tone: Some(Style::Rock), ..Default::default() }).unwrap();
         let eq = m.report.eq.expect("auto EQ reported");
         assert!(eq.mid[27] > 2.0, "{:?}", eq.mid);
         assert!(tilt_of(&m.left) > before + 1.0, "{before} -> {}", tilt_of(&m.left));

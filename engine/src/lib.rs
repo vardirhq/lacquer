@@ -1,23 +1,24 @@
 //! Lacquer's audio engine. Pure Rust, compiled to WebAssembly for the browser.
 
+#![warn(clippy::too_many_lines)]
+
 pub mod analysis;
 pub mod chain;
 pub mod compressor;
+pub mod eq;
+pub mod features;
 pub mod limiter;
 pub mod oversample;
 pub mod profile;
 pub mod spectrum;
 pub mod stereo;
-pub mod eq;
 mod wasm;
 
 #[cfg(test)]
 pub(crate) mod test_signals {
     pub fn sine(freq: f32, amp: f32, sr: u32, seconds: f32) -> Vec<f32> {
         let n = (sr as f32 * seconds) as usize;
-        (0..n)
-            .map(|i| amp * (2.0 * std::f32::consts::PI * freq * i as f32 / sr as f32).sin())
-            .collect()
+        (0..n).map(|i| amp * (2.0 * std::f32::consts::PI * freq * i as f32 / sr as f32).sin()).collect()
     }
 
     /// Deterministic white noise (xorshift) so tests are repeatable.

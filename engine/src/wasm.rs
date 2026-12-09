@@ -5,6 +5,7 @@ use wasm_bindgen::prelude::*;
 use crate::analysis::{self, Measurement};
 use crate::chain::{self, MasterSettings, Reference};
 use crate::compressor::Glue;
+use crate::features;
 use crate::profile::{self, Style};
 use crate::spectrum::BAND_CENTERS;
 
@@ -71,7 +72,7 @@ impl Listening {
 /// Listens to a mix: measures it, describes it and picks a style.
 #[wasm_bindgen]
 pub fn listen(left: &[f32], right: &[f32], sample_rate: u32) -> Result<Listening, JsError> {
-    let f = profile::features(left, right, sample_rate).map_err(|e| JsError::new(&e))?;
+    let f = features::features(left, right, sample_rate).map_err(|e| JsError::new(&e))?;
     if !f.loudness.integrated_lufs.is_finite() {
         return Err(JsError::new("the file is silent or too short to measure"));
     }
@@ -198,7 +199,8 @@ pub fn master(
             let _ = f.call1(&JsValue::NULL, &JsValue::from(pass as u32));
         }
     };
-    let m = chain::master_with_progress(left, right, sample_rate, s, reference, &mut report).map_err(|e| JsError::new(&e))?;
+    let m = chain::master_with_progress(left, right, sample_rate, s, reference, &mut report)
+        .map_err(|e| JsError::new(&e))?;
     Ok(MasterResult {
         left: m.left,
         right: m.right,

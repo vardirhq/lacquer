@@ -19,15 +19,9 @@ pub fn measure(left: &[f32], right: &[f32], sample_rate: u32) -> Result<Measurem
     if left.len() != right.len() {
         return Err("left and right channels have different lengths".into());
     }
-    let mut meter = EbuR128::new(
-        2,
-        sample_rate,
-        Mode::I | Mode::LRA | Mode::TRUE_PEAK | Mode::SAMPLE_PEAK,
-    )
-    .map_err(|e| format!("cannot create loudness meter: {e:?}"))?;
-    meter
-        .add_frames_planar_f32(&[left, right])
-        .map_err(|e| format!("cannot measure audio: {e:?}"))?;
+    let mut meter = EbuR128::new(2, sample_rate, Mode::I | Mode::LRA | Mode::TRUE_PEAK | Mode::SAMPLE_PEAK)
+        .map_err(|e| format!("cannot create loudness meter: {e:?}"))?;
+    meter.add_frames_planar_f32(&[left, right]).map_err(|e| format!("cannot measure audio: {e:?}"))?;
 
     let integrated_lufs = meter.loudness_global().unwrap_or(f64::NEG_INFINITY);
     let loudness_range_lu = meter.loudness_range().unwrap_or(0.0);

@@ -1,0 +1,121 @@
+/** The results screen: file details, meters and the written report. */
+
+import type { FromWorker, Report, Settings } from "../engine/protocol";
+import { encodeWav } from "../lib/audio";
+import { $, bind, countTo } from "../lib/dom";
+import { khz, num, time } from "../lib/format";
+import { app, player } from "../state";
+import { showHeard } from "./heard";
+import { applyMatch, select } from "./playback";
+import { showSummary } from "./summary";
+import { showTone } from "./tone";
+import { show } from "./views";
+import { drawWave, setWaveProgress } from "./wave";
+
+type Done = Extract<FromWorker, { type: "done" }>;
+
+const LED_COUNT = 24;
+/** Meter scales: [min, max] for loudness (LUFS) and true peak (dBTP). */
+const LOUDNESS_SCALE = [-36, 0] as const;
+const PEAK_SCALE = [-12, 3] as const;
+
+function leds(el: HTMLElement, value: number, [min, max]: readonly [number, number]): void {
+  if (el.children.length !== LED_COUNT) {
+    el.replaceChildren(
+      ...Array.from({ length: LED_COUNT }, (_, i) => {
+        const s = document.createElement("span");
+        s.style.setProperty("--i", String(i));
+        return s;
+      }),
+    );
+  }
+  const lit = Number.isFinite(value) ? Math.round(((value - min) / (max - min)) * LED_COUNT) : 0;
+  [...el.children].forEach((s, i) => s.classList.toggle("on", i < lit));
+}
+
+/** Shows `value` counting up, or `fallback` text when there is no value. */
+function total(id: string, value: number | undefined, format: (v: number) => string, fallback: string): void {
+  const el = $(id);
+  if (value === undefined) {
+    el.textContent = fallback;
+    delete el.dataset.value;
+  } else countTo(el, value, format);
+}
+
+/** A fresh file's meters count up from the bottom of their scales. */
+function resetMeters(): void {
+  const floors: Record<string, number> = {
+    "loud-original-value": LOUDNESS_SCALE[0],
+    "loud-master-value": LOUDNESS_SCALE[0],
+    "peak-original-value": PEAK_SCALE[0],
+    "peak-master-value": PEAK_SCALE[0],
+    "gain-value": 0,
+    "glue-value": 0,
+    "limit-value": 0,
+  };
+  for (const [id, v] of Object.entries(floors)) $(id).dataset.value = String(v);
+}
+
+function showMeters(r: Report, s: Settings): void {
+  leds($("loud-original"), r.input.integratedLufs, LOUDNESS_SCALE);
+  leds($("loud-master"), r.output.integratedLufs, LOUDNESS_SCALE);
+  leds($("peak-original"), r.input.truePeakDbtp, PEAK_SCALE);
+  leds($("peak-master"), r.output.truePeakDbtp, PEAK_SCALE);
+  countTo($("loud-original-value"), r.input.integratedLufs, (v) => num(v));
+  countTo($("loud-master-value"), r.output.integratedLufs, (v) => num(v));
+  countTo($("peak-original-value"), r.input.truePeakDbtp, (v) => num(v, 1, true));
+  countTo($("peak-master-value"), r.output.truePeakDbtp, (v) => num(v, 1, true));
+  countTo($("gain-value"), r.gainDb, (v) => `${num(v, 1, true)} dB`);
+  total("glue-value", s.glue ? r.glueAverageDb : undefined, (v) => `${num(v)} dB`, "Off");
+  total("limit-value", r.maxGainReductionDb > 0.05 ? r.maxGainReductionDb : undefined, (v) => `${num(v)} dB`, "None");
+}
+
+/**
+ * Shows a finished master. `inline` means it replaces the current master
+ * after an adjustment, rather than arriving from the processing screen.
+ */
+export function showResults(msg: Done, inline: boolean): void {
+  const { original, listening } = app;
+  if (!original || !listening) return;
+  app.mastered = { left: msg.left, right: msg.right, sampleRate: original.sampleRate };
+  app.report = msg.report;
+  app.masteredWith = msg.settings;
+  if (inline) player.replace("master", app.mastered);
+  else {
+    player.reset();
+    player.load("original", original);
+    player.load("master", app.mastered);
+    resetMeters();
+  }
+  const duration = original.left.length / original.sampleRate;
+  const channels = original.channels > 1 ? "stereo" : "mono";
+  bind(
+    "file-meta-done",
+    `${time(duration)} · ${khz(original.sampleRate)} · ${channels} · mastered in ${msg.seconds.toFixed(1)} s`,
+  );
+  $("time-total").textContent = time(duration);
+
+  if (!inline) show("results");
+  showMeters(msg.report, msg.settings);
+  showHeard(listening, msg.settings);
+  showSummary(msg.report, msg.settings);
+  showTone(msg.report, msg.settings);
+  if (!inline) {
+    select("master");
+    setWaveProgress($("wave"), 0);
+  } else {
+    if (player.current === "master") drawWave($("wave"), app.mastered);
+    applyMatch();
+  }
+}
+
+export function initResults(): void {
+  $("download").addEventListener("click", () => {
+    if (!app.mastered) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(encodeWav(app.mastered));
+    a.download = `${app.fileName.replace(/\.[^.]+$/, "")} (Lacquer master).wav`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  });
+}

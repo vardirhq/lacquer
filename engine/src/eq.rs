@@ -198,7 +198,12 @@ mod tests {
     /// Simple one-pole low-pass, to make a "darker" version of a signal.
     fn darker(x: &[f32]) -> Vec<f32> {
         let mut y = 0.0f32;
-        x.iter().map(|&v| { y += 0.15 * (v - y); y }).collect()
+        x.iter()
+            .map(|&v| {
+                y += 0.15 * (v - y);
+                y
+            })
+            .collect()
     }
 
     #[test]

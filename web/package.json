@@ -8,9 +8,13 @@
     "wasm": "wasm-pack build ../engine --target web --release --out-dir ../web/src/wasm --out-name engine",
     "dev": "npm run wasm && vite",
     "build": "npm run wasm && tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "lint": "tsc --noEmit && oxlint --deny-warnings && prettier --check \"src/**/*.ts\" && node ../scripts/check-size.mjs"
   },
   "devDependencies": {
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
   },

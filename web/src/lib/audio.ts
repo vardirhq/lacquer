@@ -19,7 +19,8 @@ export interface Decoded extends Stereo {
 function wavSampleRate(bytes: ArrayBuffer): number | undefined {
   const v = new DataView(bytes);
   if (bytes.byteLength < 28) return undefined;
-  const tag = (o: number) => String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
+  const tag = (o: number) =>
+    String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
   if (tag(0) !== "RIFF" || tag(8) !== "WAVE") return undefined;
   let o = 12;
   while (o + 8 <= bytes.byteLength) {
@@ -68,17 +69,27 @@ export function encodeWav({ left, right, sampleRate }: Stereo): Blob {
   const buf = new ArrayBuffer(44 + dataSize);
   const v = new DataView(buf);
   const str = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  str(0, "RIFF"); v.setUint32(4, 36 + dataSize, true); str(8, "WAVE");
-  str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
-  v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2 * bytesPerSample, true);
-  v.setUint16(32, 2 * bytesPerSample, true); v.setUint16(34, 24, true);
-  str(36, "data"); v.setUint32(40, dataSize, true);
+  str(0, "RIFF");
+  v.setUint32(4, 36 + dataSize, true);
+  str(8, "WAVE");
+  str(12, "fmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 2, true);
+  v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * 2 * bytesPerSample, true);
+  v.setUint16(32, 2 * bytesPerSample, true);
+  v.setUint16(34, 24, true);
+  str(36, "data");
+  v.setUint32(40, dataSize, true);
   let o = 44;
   for (let i = 0; i < frames; i++) {
     for (const ch of [left, right]) {
       const s = Math.max(-1, Math.min(1, ch[i]));
       const n = Math.round(s * 8_388_607);
-      v.setUint8(o, n & 0xff); v.setUint8(o + 1, (n >> 8) & 0xff); v.setUint8(o + 2, (n >> 16) & 0xff);
+      v.setUint8(o, n & 0xff);
+      v.setUint8(o + 1, (n >> 8) & 0xff);
+      v.setUint8(o + 2, (n >> 16) & 0xff);
       o += 3;
     }
   }
@@ -91,7 +102,10 @@ export type Version = "original" | "master";
 export class Player {
   private ctx: AudioContext | undefined;
   private buffers = new Map<Version, AudioBuffer>();
-  private gains = new Map<Version, number>([["original", 1], ["master", 1]]);
+  private gains = new Map<Version, number>([
+    ["original", 1],
+    ["master", 1],
+  ]);
   private source: AudioBufferSourceNode | undefined;
   private gainNode: GainNode | undefined;
   private startedAt = 0;
@@ -152,13 +166,12 @@ export class Player {
     gain.gain.value = this.gains.get(this.current)!;
     src.buffer = buffer;
     src.connect(gain).connect(ctx.destination);
-    src.onended = () => {
-      if (this.source === src) {
-        this.source = undefined;
-        this.offset = 0;
-        this.onEnded();
-      }
-    };
+    src.addEventListener("ended", () => {
+      if (this.source !== src) return;
+      this.source = undefined;
+      this.offset = 0;
+      this.onEnded();
+    });
     src.start(0, this.offset);
     this.startedAt = ctx.currentTime - this.offset;
     this.source = src;

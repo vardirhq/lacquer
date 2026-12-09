@@ -1,7 +1,7 @@
 //! Prints a track's features as one CSV line. Reads interleaved stereo f32
 //! (little-endian) at 44.1 kHz from a file, e.g. made with
 //! `ffmpeg -i song.mp3 -f f32le -ac 2 -ar 44100 song.raw`.
-use lacquer_engine::profile::features;
+use lacquer_engine::features::features;
 
 fn main() {
     let path = std::env::args().nth(1).expect("usage: features <file.raw> [label]");

@@ -13,13 +13,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-          components: clippy
+          components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: engine
-      - name: Engine tests
+      - name: Engine format, lint and tests
         working-directory: engine
-        run: cargo test && cargo clippy --all-targets -- -D warnings
+        run: cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
       - name: Install wasm-pack
         run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
       - uses: actions/setup-node@v4
@@ -27,6 +27,6 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: Build web app
+      - name: Build and lint web app
         working-directory: web
-        run: npm ci && npm run build
+        run: npm ci && npm run build && npm run lint

@@ -45,7 +45,9 @@ struct Params {
 fn params(g: Glue) -> Option<Params> {
     match g {
         Glue::Off => None,
-        Glue::Gentle => Some(Params { ratio: 2.0, below_loud_db: 2.0, knee_db: 6.0, attack_ms: 30.0, release_ms: 300.0 }),
+        Glue::Gentle => {
+            Some(Params { ratio: 2.0, below_loud_db: 2.0, knee_db: 6.0, attack_ms: 30.0, release_ms: 300.0 })
+        }
         Glue::Firm => Some(Params { ratio: 3.0, below_loud_db: 4.0, knee_db: 6.0, attack_ms: 20.0, release_ms: 200.0 }),
     }
 }
@@ -116,7 +118,8 @@ pub fn compress(left: &mut [f32], right: &mut [f32], sample_rate: u32, glue: Glu
 
     // Threshold from the peaks of short windows.
     let win = ((WINDOW_MS / 1000.0 * sample_rate as f64) as usize).max(1);
-    let window_peaks: Vec<f64> = detect.chunks(win).map(|c| to_db(c.iter().fold(0.0f32, |m, &v| m.max(v)) as f64)).collect();
+    let window_peaks: Vec<f64> =
+        detect.chunks(win).map(|c| to_db(c.iter().fold(0.0f32, |m, &v| m.max(v)) as f64)).collect();
     let mut audible: Vec<f64> = window_peaks.iter().copied().filter(|&d| d > SILENCE_DB).collect();
     if audible.is_empty() {
         return GlueReport::default();
@@ -154,9 +157,7 @@ mod tests {
 
     /// `loud_db` louder sections alternating with quiet ones, 1 s each.
     fn dynamic(freq: f32, quiet: f32, loud: f32, sections: usize) -> Vec<f32> {
-        (0..sections)
-            .flat_map(|k| sine(freq, if k % 2 == 0 { quiet } else { loud }, 48_000, 1.0))
-            .collect()
+        (0..sections).flat_map(|k| sine(freq, if k % 2 == 0 { quiet } else { loud }, 48_000, 1.0)).collect()
     }
 
     fn rms_db(x: &[f32]) -> f64 {

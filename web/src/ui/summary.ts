@@ -1,0 +1,96 @@
+/** "What it did": one plain-language line per step, in chain order. */
+
+import type { Report, Settings } from "../engine/protocol";
+import { $ } from "../lib/dom";
+import { lower, num } from "../lib/format";
+import { app, GLUE, STYLE_NAMES } from "../state";
+import { formatDb, formatHz } from "./chart";
+
+/** True when no EQ ran, or it changed nothing that matters. */
+export const eqIsFlat = (r: Report) => !r.eqMid.length || r.eqMid.every((v) => Math.abs(v) < 0.05);
+
+/** Index of the 10 kHz band in the engine's 1/3-octave bands. */
+const BAND_10K = 27;
+
+function autoToneLine(r: Report, s: Settings): string {
+  const style = lower(STYLE_NAMES[s.style]);
+  if (eqIsFlat(r)) return `Tone left as mixed: its balance already sits where ${style} masters usually do.`;
+  const max = formatDb(Math.max(...r.eqMid));
+  const min = formatDb(Math.min(...r.eqMid));
+  return r.eqMid[BAND_10K] > 0
+    ? `The mix was darker than most ${style} masters, so Lacquer tilted it brighter around 1 kHz: up to ${max} on top and ${min} at the bottom.`
+    : `The mix was brighter than most ${style} masters, so Lacquer tilted it warmer around 1 kHz: ${min} on top and up to ${max} at the bottom.`;
+}
+
+/** Describes the biggest boost and cut, naming every band within 0.5 dB of each. */
+function referenceLine(r: Report): string {
+  const name = `“${app.reference?.name ?? "the reference"}”`;
+  const v = r.eqMid;
+  const describe = (extreme: number, near: (x: number) => boolean) => {
+    const bands = v.map((x, i) => (near(x) ? i : -1)).filter((i) => i >= 0);
+    const lo = formatHz(r.bandCenters[bands[0]]);
+    const hi = formatHz(r.bandCenters[bands[bands.length - 1]]);
+    return `${formatDb(extreme)} ${lo === hi ? `around ${lo}` : `from ${lo} to ${hi}`}`;
+  };
+  const max = Math.max(...v);
+  const min = Math.min(...v);
+  const parts: string[] = [];
+  if (max >= 0.5) parts.push(`up to ${describe(max, (x) => x >= max - 0.5)}`);
+  if (min <= -0.5) parts.push(`up to ${describe(min, (x) => x <= min + 0.5)}`);
+  if (!parts.length)
+    return `Your mix's tone was already close to ${name}, so the EQ changed less than 0.5 dB anywhere.`;
+  return `Moved the tonal balance toward ${name}: ${parts.join(", and ")}.`;
+}
+
+function toneLine(r: Report, s: Settings): string {
+  if (s.tone === 0) return "Tone left as mixed.";
+  return s.tone === 1 ? autoToneLine(r, s) : referenceLine(r);
+}
+
+function bassLine(r: Report): string {
+  if (!r.bassCrossoverHz) return "Bass stereo width left as mixed.";
+  const hz = `${r.bassCrossoverHz} Hz`;
+  const w = r.bassWidthBeforeDb;
+  if (w < -40) return `The bass below ${hz} was already mono, so nothing changed there.`;
+  const before =
+    w > 0.5
+      ? `its stereo part was ${num(w, 0)} dB louder than its centre`
+      : w >= -0.5
+        ? "its stereo part was as loud as its centre"
+        : `its stereo part sat ${num(Math.abs(w), 0)} dB below its centre`;
+  return `Made everything below ${hz} mono. Before, ${before}.`;
+}
+
+function glueLine(r: Report, s: Settings): string {
+  const { name, ratio } = GLUE[s.glue];
+  if (s.glue === 0) return "No glue compression.";
+  if (r.glueMaxDb < 0.1) return `Glue compression (${name}, ${ratio}) found nothing to even out.`;
+  return `Glued the mix with ${name} compression (${ratio}): about ${num(r.glueAverageDb)} dB on average, and up to ${num(r.glueMaxDb)} dB on the loudest passages.`;
+}
+
+function levelLines(r: Report, s: Settings): string[] {
+  const lines = [
+    `${r.gainDb >= 0 ? "Raised" : "Lowered"} the level by ${num(Math.abs(r.gainDb))} dB to reach ${num(s.target, 0)} LUFS.`,
+    r.maxGainReductionDb > 0.05
+      ? `Held every peak, including those between samples, at or under ${num(s.ceiling)} dBTP. The loudest hits were turned down by up to ${num(r.maxGainReductionDb)} dB.`
+      : `Peaks stayed under ${num(s.ceiling)} dBTP without any limiting.`,
+  ];
+  if (Math.abs(r.output.integratedLufs - s.target) > 0.3) {
+    lines.push(
+      `Reached ${num(r.output.integratedLufs)} LUFS rather than ${num(s.target, 0)}, to keep peaks under the ceiling.`,
+    );
+  }
+  return lines;
+}
+
+export function showSummary(r: Report, s: Settings): void {
+  const lines = [toneLine(r, s), bassLine(r), glueLine(r, s), ...levelLines(r, s)];
+  $("summary").replaceChildren(
+    ...lines.map((t, i) => {
+      const li = document.createElement("li");
+      li.textContent = t;
+      li.style.setProperty("--i", String(i));
+      return li;
+    }),
+  );
+}

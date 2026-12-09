@@ -5,9 +5,8 @@ use rustfft::{num_complex::Complex, FftPlanner};
 
 /// Centre frequencies of the 31 ISO 1/3-octave bands, 20 Hz – 20 kHz.
 pub const BAND_CENTERS: [f64; 31] = [
-    20.0, 25.0, 31.5, 40.0, 50.0, 63.0, 80.0, 100.0, 125.0, 160.0, 200.0, 250.0, 315.0, 400.0, 500.0,
-    630.0, 800.0, 1000.0, 1250.0, 1600.0, 2000.0, 2500.0, 3150.0, 4000.0, 5000.0, 6300.0, 8000.0,
-    10000.0, 12500.0, 16000.0, 20000.0,
+    20.0, 25.0, 31.5, 40.0, 50.0, 63.0, 80.0, 100.0, 125.0, 160.0, 200.0, 250.0, 315.0, 400.0, 500.0, 630.0, 800.0,
+    1000.0, 1250.0, 1600.0, 2000.0, 2500.0, 3150.0, 4000.0, 5000.0, 6300.0, 8000.0, 10000.0, 12500.0, 16000.0, 20000.0,
 ];
 pub const BANDS: usize = BAND_CENTERS.len();
 
@@ -27,9 +26,8 @@ fn average_power(x: &[f32]) -> Vec<f64> {
         return acc;
     }
     let fft = FftPlanner::<f32>::new().plan_fft_forward(FFT_SIZE);
-    let window: Vec<f32> = (0..FFT_SIZE)
-        .map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / FFT_SIZE as f32).cos())
-        .collect();
+    let window: Vec<f32> =
+        (0..FFT_SIZE).map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / FFT_SIZE as f32).cos()).collect();
     let mut buf = vec![Complex::new(0.0f32, 0.0); FFT_SIZE];
     let mut frames = 0usize;
     let mut start = 0usize;
@@ -93,10 +91,7 @@ pub struct Balance {
 pub fn balance(left: &[f32], right: &[f32], sample_rate: u32) -> Balance {
     let mid: Vec<f32> = left.iter().zip(right).map(|(l, r)| 0.5 * (l + r)).collect();
     let side: Vec<f32> = left.iter().zip(right).map(|(l, r)| 0.5 * (l - r)).collect();
-    Balance {
-        mid: to_bands(&average_power(&mid), sample_rate),
-        side: to_bands(&average_power(&side), sample_rate),
-    }
+    Balance { mid: to_bands(&average_power(&mid), sample_rate), side: to_bands(&average_power(&side), sample_rate) }
 }
 
 #[cfg(test)]

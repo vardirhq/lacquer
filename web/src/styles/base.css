@@ -1,0 +1,70 @@
+/* Base: fonts, design tokens, reset, type, page frame and panels.
+   Look: "studio hardware". Gold always means the original, orange the master. */
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/space-grotesk/latin-500.css";
+@import "@fontsource/space-grotesk/latin-600.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/jetbrains-mono/latin-500.css";
+
+:root {
+  --bg: #101112;
+  --deep: #16181a;
+  --panel: #17191b;
+  --raised: #1d1f22;
+  --well: #121315;
+  --line: #26292c;
+  --line-strong: #3a3d41;
+  --fg: #e8e6e1;
+  --body: #b9bbbe;
+  --muted: #8e9196;
+  --master: #ff6a3d;
+  --master-dim: #5c3021;
+  --master-tint: #2a1a14;
+  --original: #f2b544;
+  --original-dim: #4a3d22;
+  --off: #26292c;
+  /* Chart series, validated for dark mode and colour-blind separation. */
+  --eq-mid: #f0582a;
+  --eq-side: #4f8fea;
+  --sans: "Inter", system-ui, sans-serif;
+  --display: "Space Grotesk", var(--sans);
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--fg); font: 15px/1.5 var(--sans); min-height: 100vh; display: flex; flex-direction: column; }
+a { color: var(--fg); }
+a:hover { color: var(--master); }
+button { font: inherit; cursor: pointer; color: inherit; }
+button:disabled { cursor: default; opacity: 0.5; }
+:focus-visible { outline: 2px solid var(--master); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.mono { font-family: var(--mono); }
+.label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.error { color: #ff8a80; margin: 0; }
+
+/* Top bar */
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 32px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 12px; color: var(--master); }
+.wordmark { font: 600 21px/1 var(--display); letter-spacing: -0.01em; color: var(--fg); }
+.badge { font: 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); border: 1px solid #33363a; border-radius: 6px; padding: 2px 7px; }
+.topbar-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; font-size: 14px; color: var(--muted); }
+.topbar-meta a { text-decoration: none; }
+.private { display: flex; align-items: center; gap: 8px; }
+
+main { width: 100%; max-width: 1200px; margin: 0 auto; padding: 40px 32px 32px; flex: 1; }
+.view { display: flex; flex-direction: column; gap: 24px; }
+.footer { max-width: 1200px; width: 100%; margin: 0 auto; padding: 0 32px 40px; }
+
+/* Panels */
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+.panel-deep { background: var(--deep); border-radius: 18px; }
+.h-section { margin: 0; font: 600 34px/1.15 var(--display); letter-spacing: -0.02em; outline: none; }
+.h-panel { margin: 0; font: 600 20px/1.3 var(--display); }

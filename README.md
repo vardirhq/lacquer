@@ -20,8 +20,11 @@ Lacquer aims to be a free alternative to automatic mastering services such as eM
 ```
 engine/   Rust audio engine (analysis, processing chain), compiled to WebAssembly
 web/      TypeScript + Vite front end
-docs/     Architecture and roadmap
+scripts/  Repository checks (file sizes)
+docs/     Architecture, roadmap and code style
 ```
+
+Contributions follow [docs/CODE_STYLE.md](docs/CODE_STYLE.md): small files and functions, a fixed folder layout, and formatting and lint checks that CI enforces.
 
 ## Development
 
@@ -31,14 +34,16 @@ Requirements: Rust (stable) with the `wasm32-unknown-unknown` target, [wasm-pack
 rustup target add wasm32-unknown-unknown
 cargo install wasm-pack
 
-# Engine tests
-cd engine && cargo test
+# Engine: format, lint, test
+cd engine && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 
 # Web app (builds the engine to WebAssembly first)
 cd web
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # static site in web/dist
+npm run lint     # types, oxlint, Prettier and file sizes
+npm run format   # apply Prettier
 ```
 
 ## License

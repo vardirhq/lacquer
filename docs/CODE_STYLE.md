@@ -1,0 +1,58 @@
+# Code style
+
+Rules for Lacquer's code. CI enforces the ones marked **(checked)**; the rest are for reviewers. If a rule gets in the way of clear code, change the rule here first rather than working around it.
+
+## Size
+
+- **Files: at most 300 lines (checked).** Rust files are counted up to their `#[cfg(test)]` module, so tests don't count. `index.html` may have 400. When a file nears the limit, split it by concern, not by cutting it in half.
+- **Functions: at most 60 lines (checked),** and aim for under 40. A long function usually hides named steps: pull them out and name them.
+- **Lines: at most 120 characters (checked)** by `rustfmt` and Prettier.
+- **At most 5 parameters per TypeScript function (checked).** Past that, pass an object. (The WebAssembly `master()` binding is the exception: wasm-bindgen can't take a struct from JavaScript cheaply.)
+
+## Organisation
+
+### Engine (`engine/src`)
+
+- One processing stage or concern per module: `limiter.rs` limits, `stereo.rs` handles stereo, and so on.
+- `chain.rs` only puts the stages in order and runs the gain and limiting passes. It doesn't do DSP itself.
+- `features.rs` measures; `profile.rs` decides (style, settings, auto EQ). Keep measuring and deciding apart.
+- `wasm.rs` only converts types for JavaScript. No DSP or decisions there.
+- Tunable numbers are named constants at the top of their module, with a comment saying what they mean and where the value came from.
+
+### Web (`web/src`)
+
+| Folder | Holds | May touch the DOM? |
+| --- | --- | --- |
+| `engine/` | The worker, the messages it sends (`protocol.ts`) and starting or stopping jobs (`run.ts`). The only code that talks to WebAssembly. | No |
+| `lib/` | Helpers with no knowledge of the page: audio decoding and playback, formatting, small DOM and motion utilities. | Only `dom.ts` |
+| `ui/` | One module per screen or panel. Each exports `initX()` to wire its listeners, and `showX()` functions to draw. | Yes |
+| `styles/` | `base.css` (tokens, type, frame), `components.css` (shared pieces), `views.css` (screen layouts), `motion.css` (all animation). | — |
+
+- `main.ts` only wires modules together.
+- App state lives in `state.ts`. Modules don't keep their own copies of it.
+- Avoid import cycles: `ui/views.ts` and `ui/reference.ts` sit low and import no other screens.
+- Text shown to users lives next to the code that shows it (`heard.ts`, `summary.ts`). Write it in plain language: say what Lacquer did and why, with numbers.
+
+### CSS
+
+- One rule per line, grouped under a comment per component. (Prettier isn't run on CSS for this reason.)
+- Colours come from the tokens in `base.css`. Gold means the original, orange the master, everywhere.
+- Every animation lives in `motion.css` and is switched off by `prefers-reduced-motion`.
+
+## Writing code
+
+- **Every file starts with a comment saying what it is for.** Comments explain why, not what.
+- **No warnings (checked):** `cargo clippy -D warnings` (including `too_many_lines`), `oxlint --deny-warnings`, and `tsc` in strict mode.
+- **Formatting is automatic (checked):** run `cargo fmt` and `npm run format` before committing.
+- **Name things for what they mean** (`LOUDNESS_TOLERANCE`, `fractionAt`), not for their type or how they work.
+- **Engine changes come with tests.** A new stage or decision needs a test that shows it working on a synthetic signal. Calibration against real music is welcome, but the music stays out of the repository.
+- **UI changes are checked in a browser,** at desktop and phone widths, with no console errors.
+
+## Before you commit
+
+```sh
+cd engine && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+cd ../web && npm run build && npm run lint
+```
+
+Update `README.md`, `docs/ARCHITECTURE.md` and `docs/ROADMAP.md` when a feature changes what they say.
