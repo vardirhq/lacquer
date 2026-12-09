@@ -1,5 +1,6 @@
 import "./style.css";
 import { decode, encodeWav, levels, Player, type Decoded, type Stereo, type Version } from "./audio";
+import { drawToneChart, formatDb, formatHz, type Series } from "./chart";
 import type { FromWorker, Report, ToWorker } from "./protocol";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -7,13 +8,14 @@ const all = <T extends HTMLElement = HTMLElement>(sel: string) => [...document.q
 
 // ---------- State ----------
 
-const settings = { target: -14, ceiling: -1 };
+const settings = { target: -14, ceiling: -1, tone: 1 };
 
 let fileName = "";
 let original: Decoded | undefined;
+let reference: (Decoded & { name: string }) | undefined;
 let mastered: Stereo | undefined;
 let report: Report | undefined;
-let masteredWith = { ...settings };
+let masteredWith = { ...settings, referenceName: "" };
 let worker: Worker | undefined;
 const player = new Player();
 
@@ -99,6 +101,37 @@ $<HTMLInputElement>("file").addEventListener("change", (e) => {
   input.value = "";
 });
 
+// Tone reference
+
+function showReference(): void {
+  $("ref-add").hidden = !!reference;
+  $("ref-loaded").hidden = !reference;
+  $("tone-chips").hidden = !reference;
+  $("ref-name").textContent = reference?.name ?? "";
+  $("ref-name").title = reference?.name ?? "";
+}
+$("ref-add").addEventListener("click", () => $<HTMLInputElement>("ref-file").click());
+$<HTMLInputElement>("ref-file").addEventListener("change", async (e) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  emptyError.hidden = true;
+  try {
+    reference = { ...(await decode(file)), name: file.name };
+  } catch {
+    showEmptyError(`Couldn't read the reference “${file.name}”. Try a WAV, FLAC or MP3 file.`);
+    return;
+  }
+  showReference();
+  $("ref-remove").focus();
+});
+$("ref-remove").addEventListener("click", () => {
+  reference = undefined;
+  showReference();
+  $("ref-add").focus();
+});
+
 // Drop anywhere on the page.
 const overlay = $("drag-overlay");
 let dragDepth = 0;
@@ -178,7 +211,7 @@ function failed(message: string): void {
 
 function startMastering(): void {
   if (!original) return;
-  masteredWith = { ...settings };
+  masteredWith = { ...settings, referenceName: reference?.name ?? "" };
   show("processing");
   $("proc-settings").textContent = `Target ${num(settings.target, 0)} LUFS · Ceiling ${num(settings.ceiling)} dBTP`;
   $("proc-status").textContent = "Measuring loudness and peaks…";
@@ -186,6 +219,8 @@ function startMastering(): void {
   setProgress(0.1);
   stage("decode", "done", original.nativeRate ? `${khz(original.sampleRate)}, kept as is` : `Resampled to ${khz(original.sampleRate)}`);
   stage("measure", "active", "Loudness and true peak");
+  document.querySelector<HTMLElement>('[data-stage="tone"]')!.hidden = !reference;
+  stage("tone", "waiting", "Waiting");
   stage("limit", "waiting", "Waiting");
   stage("verify", "waiting", "After each pass");
 
@@ -198,9 +233,11 @@ function startMastering(): void {
       case "measured":
         maxPasses = msg.maxPasses;
         stage("measure", "done", `${num(msg.input.integratedLufs)} LUFS · ${num(msg.input.truePeakDbtp, 1, true)} dBTP`);
+        if (reference) stage("tone", "active", `Toward ${reference.name}`);
         setProgress(0.25);
         break;
       case "pass":
+        if (reference && msg.pass === 1) stage("tone", "done", settings.tone < 1 ? "Subtle EQ applied" : "EQ applied");
         stage("limit", "active", `Pass ${msg.pass} of up to ${maxPasses}`);
         stage("verify", msg.pass > 1 ? "active" : "waiting", msg.pass > 1 ? "Tightening the ceiling" : "After each pass");
         $("proc-status").textContent = `Pass ${msg.pass} of up to ${maxPasses}: limiting, then checking true peaks.`;
@@ -225,8 +262,16 @@ function startMastering(): void {
     sampleRate: original.sampleRate,
     targetLufs: settings.target,
     ceilingDb: settings.ceiling,
+    toneStrength: settings.tone,
+    reference: reference && {
+      left: reference.left.slice(),
+      right: reference.right.slice(),
+      sampleRate: reference.sampleRate,
+    },
   };
-  worker.postMessage(job, [job.left.buffer, job.right.buffer]);
+  const transfer: Transferable[] = [job.left.buffer, job.right.buffer];
+  if (job.reference) transfer.push(job.reference.left.buffer, job.reference.right.buffer);
+  worker.postMessage(job, transfer);
 }
 
 $("cancel").addEventListener("click", () => {
@@ -283,7 +328,12 @@ function finish(left: Float32Array, right: Float32Array, r: Report, seconds: num
   if (Math.abs(r.output.integratedLufs - target) > 0.3) {
     lines.push(`Reached ${num(r.output.integratedLufs)} LUFS rather than ${num(target, 0)}, to keep peaks under the ceiling.`);
   }
-  lines.push("Left tone and stereo width untouched. EQ and compression are coming next.");
+  if (r.eqMid.length) {
+    lines.push(toneSummary(r));
+    lines.push("Stereo width untouched. Compression is coming next.");
+  } else {
+    lines.push("Left tone and stereo width untouched. Add a reference track to match a song's tone.");
+  }
   $("summary").replaceChildren(
     ...lines.map((t) => {
       const li = document.createElement("li");
@@ -295,6 +345,62 @@ function finish(left: Float32Array, right: Float32Array, r: Report, seconds: num
   show("results");
   select("master");
   setWaveProgress($("wave"), 0);
+  showTone(r);
+}
+
+// Tone match
+
+function toneSummary(r: Report): string {
+  const name = `“${masteredWith.referenceName}”`;
+  const v = r.eqMid;
+  // Describe the biggest boost and cut, naming the whole range of bands
+  // within 0.5 dB of each extreme.
+  const describe = (extreme: number, near: (x: number) => boolean) => {
+    const bands = v.map((x, i) => (near(x) ? i : -1)).filter((i) => i >= 0);
+    const lo = formatHz(r.bandCenters[bands[0]]);
+    const hi = formatHz(r.bandCenters[bands[bands.length - 1]]);
+    return `${formatDb(extreme)} ${lo === hi ? `around ${lo}` : `from ${lo} to ${hi}`}`;
+  };
+  const max = Math.max(...v);
+  const min = Math.min(...v);
+  const parts: string[] = [];
+  if (max >= 0.5) parts.push(`up to ${describe(max, (x) => x >= max - 0.5)}`);
+  if (min <= -0.5) parts.push(`up to ${describe(min, (x) => x <= min + 0.5)}`);
+  if (!parts.length) return `Your mix's tone was already close to ${name}, so the EQ changed less than 0.5 dB anywhere.`;
+  return `Moved the tonal balance toward ${name}: ${parts.join(", and ")}.`;
+}
+
+function toneSeries(r: Report): Series[] {
+  const series: Series[] = [{ name: "Mid", color: "#f0582a", values: r.eqMid }];
+  if (r.eqSide.some((v) => Math.abs(v) > 0.01)) series.push({ name: "Side", color: "#4f8fea", values: r.eqSide });
+  return series;
+}
+
+function showTone(r: Report): void {
+  const panel = $("tone-panel");
+  panel.hidden = !r.eqMid.length;
+  if (panel.hidden) return;
+  const strength = masteredWith.tone < 1 ? "subtle" : "full";
+  $("tone-caption").textContent = `The EQ that moved your mix toward “${masteredWith.referenceName}” (${strength} strength). Above the line is a boost, below is a cut.`;
+  const series = toneSeries(r);
+  $("legend-side").hidden = series.length < 2;
+  $("tone-legend").hidden = series.length < 2;
+  drawToneChart($<SVGSVGElement & HTMLElement>("tone-svg"), $("tone-tip"), r.bandCenters, series);
+
+  const table = $("tone-table");
+  const row = (cells: string[], head = false) => {
+    const tr = document.createElement("tr");
+    for (const c of cells) {
+      const td = document.createElement(head ? "th" : "td");
+      td.textContent = c;
+      tr.append(td);
+    }
+    return tr;
+  };
+  table.replaceChildren(
+    row(["Frequency", ...series.map((s) => s.name)], true),
+    ...r.bandCenters.map((f, i) => row([formatHz(f), ...series.map((s) => formatDb(s.values[i]))])),
+  );
 }
 
 // A/B and loudness matching
@@ -392,6 +498,7 @@ window.addEventListener("resize", () => {
   resizeTimer = window.setTimeout(() => {
     const data = player.current === "master" ? mastered : original;
     if (data && !$("view-results").hidden) drawWave(wave, data);
+    if (report && !$("tone-panel").hidden) showTone(report);
   }, 150);
 });
 

@@ -9,10 +9,10 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [x] Offline look-ahead limiter
 - [x] Web app: load, master, loudness-matched A/B, 24-bit WAV export
 - [x] True-peak limiting: 4× oversampled peak detection, verified with a BS.1770 meter after rendering
-- [ ] Spectral analysis: long-term average spectrum, smoothed to 1/3 octave, mid and side separately
-- [ ] Corrective EQ toward a target curve, with boosts and cuts capped at about ±4–6 dB
+- [x] Spectral analysis: long-term average spectrum, smoothed to 1/3 octave, mid and side separately
+- [x] Corrective EQ toward a target curve (linear-phase, capped at ±6 dB, no sub-bass boosts)
 - [ ] Genre target curves built from statistics of commercial masters (statistics only, no audio stored)
-- [ ] Reference-track mode (match a track you upload)
+- [x] Reference-track mode (match a track you upload), with subtle/full strength and an EQ chart in the results
 - [ ] Glue compression (single band, then multiband)
 - [ ] Mono low end below about 120 Hz; optional stereo width
 - [ ] TPDF dither for 16-bit export

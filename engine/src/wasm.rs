@@ -3,7 +3,8 @@
 use wasm_bindgen::prelude::*;
 
 use crate::analysis::{self, Measurement};
-use crate::chain::{self, MasterSettings};
+use crate::chain::{self, MasterSettings, Reference};
+use crate::spectrum::BAND_CENTERS;
 
 #[wasm_bindgen]
 #[derive(Clone, Copy)]
@@ -42,6 +43,8 @@ pub struct MasterResult {
     pub gain_db: f64,
     #[wasm_bindgen(readonly)]
     pub max_gain_reduction_db: f64,
+    eq_mid: Vec<f64>,
+    eq_side: Vec<f64>,
 }
 
 #[wasm_bindgen]
@@ -54,6 +57,21 @@ impl MasterResult {
     pub fn right(&self) -> Vec<f32> {
         self.right.clone()
     }
+    /// Tone-matching EQ on the mid signal, dB per band of `eq_band_centers()`.
+    /// Empty when no reference was used.
+    pub fn eq_mid(&self) -> Vec<f64> {
+        self.eq_mid.clone()
+    }
+    /// Tone-matching EQ on the side signal, as `eq_mid`.
+    pub fn eq_side(&self) -> Vec<f64> {
+        self.eq_side.clone()
+    }
+}
+
+/// Centre frequencies (Hz) of the bands the EQ curves are given in.
+#[wasm_bindgen]
+pub fn eq_band_centers() -> Vec<f64> {
+    BAND_CENTERS.to_vec()
 }
 
 /// The most render passes `master` makes.
@@ -62,25 +80,36 @@ pub fn max_passes() -> u32 {
     chain::MAX_PASSES as u32
 }
 
-/// Masters a stereo signal. `on_pass`, if given, is called with the pass
-/// number (from 1, at most `max_passes()`) as each render pass starts.
+/// Masters a stereo signal. With a reference track (both channels given),
+/// the mix's tonal balance is first moved toward it by `tone_strength`
+/// (0–1). `on_pass`, if given, is called with the pass number (from 1, at
+/// most `max_passes()`) as each render pass starts.
 #[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
 pub fn master(
     left: &[f32],
     right: &[f32],
     sample_rate: u32,
     target_lufs: f64,
     ceiling_db: f64,
+    reference_left: Option<Vec<f32>>,
+    reference_right: Option<Vec<f32>>,
+    reference_rate: u32,
+    tone_strength: f64,
     on_pass: Option<js_sys::Function>,
 ) -> Result<MasterResult, JsError> {
-    let mut s = MasterSettings { target_lufs, ..Default::default() };
+    let mut s = MasterSettings { target_lufs, tone_strength, ..Default::default() };
     s.limiter.ceiling_db = ceiling_db;
+    let reference = match (&reference_left, &reference_right) {
+        (Some(l), Some(r)) => Some(Reference { left: l, right: r, sample_rate: reference_rate }),
+        _ => None,
+    };
     let mut report = |pass: usize| {
         if let Some(f) = &on_pass {
             let _ = f.call1(&JsValue::NULL, &JsValue::from(pass as u32));
         }
     };
-    let m = chain::master_with_progress(left, right, sample_rate, s, &mut report).map_err(|e| JsError::new(&e))?;
+    let m = chain::master_with_progress(left, right, sample_rate, s, reference, &mut report).map_err(|e| JsError::new(&e))?;
     Ok(MasterResult {
         left: m.left,
         right: m.right,
@@ -88,5 +117,7 @@ pub fn master(
         output: m.report.output.into(),
         gain_db: m.report.gain_db,
         max_gain_reduction_db: m.report.max_gain_reduction_db,
+        eq_mid: m.report.eq.map(|c| c.mid.to_vec()).unwrap_or_default(),
+        eq_side: m.report.eq.map(|c| c.side.to_vec()).unwrap_or_default(),
     })
 }

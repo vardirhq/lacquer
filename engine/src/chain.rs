@@ -1,20 +1,32 @@
-//! The mastering chain. Today: gain to a loudness target, then the limiter.
-//! EQ matching, compression and stereo processing slot in before the limiter
-//! (see docs/ROADMAP.md).
+//! The mastering chain: optional tone matching to a reference track, then
+//! gain to a loudness target and the true-peak limiter. Compression and
+//! stereo processing will slot in before the limiter (see docs/ROADMAP.md).
 
 use crate::analysis::{from_db, measure, to_db, Measurement};
+use crate::eq::{self, Curve};
 use crate::limiter::{limit, LimiterSettings};
+use crate::spectrum;
 
 #[derive(Debug, Clone, Copy)]
 pub struct MasterSettings {
     /// Integrated loudness target in LUFS (-14 suits most streaming services).
     pub target_lufs: f64,
     pub limiter: LimiterSettings,
+    /// How strongly to match a reference's tonal balance (0–1).
+    pub tone_strength: f64,
+}
+
+/// A finished track whose tonal balance the mix should move toward.
+#[derive(Clone, Copy)]
+pub struct Reference<'a> {
+    pub left: &'a [f32],
+    pub right: &'a [f32],
+    pub sample_rate: u32,
 }
 
 impl Default for MasterSettings {
     fn default() -> Self {
-        Self { target_lufs: -14.0, limiter: LimiterSettings::default() }
+        Self { target_lufs: -14.0, limiter: LimiterSettings::default(), tone_strength: 1.0 }
     }
 }
 
@@ -25,6 +37,8 @@ pub struct Report {
     pub output: Measurement,
     pub gain_db: f64,
     pub max_gain_reduction_db: f64,
+    /// The tone-matching EQ applied, if a reference was given.
+    pub eq: Option<Curve>,
 }
 
 pub struct Mastered {
@@ -40,16 +54,18 @@ pub const MAX_PASSES: usize = 6;
 const LOUDNESS_TOLERANCE: f64 = 0.1;
 
 pub fn master(left: &[f32], right: &[f32], sample_rate: u32, s: MasterSettings) -> Result<Mastered, String> {
-    master_with_progress(left, right, sample_rate, s, &mut |_| {})
+    master_with_progress(left, right, sample_rate, s, None, &mut |_| {})
 }
 
-/// Like [`master`], calling `on_pass` with the pass number (from 1) as each
-/// render pass starts, so a UI can show progress.
+/// Like [`master`], with an optional tone reference, calling `on_pass` with
+/// the pass number (from 1) as each render pass starts, so a UI can show
+/// progress.
 pub fn master_with_progress(
     left: &[f32],
     right: &[f32],
     sample_rate: u32,
     s: MasterSettings,
+    reference: Option<Reference>,
     on_pass: &mut dyn FnMut(usize),
 ) -> Result<Mastered, String> {
     let input = measure(left, right, sample_rate)?;
@@ -57,8 +73,29 @@ pub fn master_with_progress(
         return Err("the file is silent or too short to measure".into());
     }
 
+    // Tone matching happens first; loudness is measured again afterwards.
+    let mut eq_curve = None;
+    let toned;
+    let (left, right) = match reference {
+        Some(r) if s.tone_strength > 0.0 => {
+            if measure(r.left, r.right, r.sample_rate)?.integrated_lufs.is_infinite() {
+                return Err("the reference track is silent".into());
+            }
+            let curve = eq::match_curve(
+                &spectrum::balance(left, right, sample_rate),
+                &spectrum::balance(r.left, r.right, r.sample_rate),
+                s.tone_strength,
+            );
+            toned = eq::apply(left, right, sample_rate, &curve);
+            eq_curve = Some(curve);
+            (toned.0.as_slice(), toned.1.as_slice())
+        }
+        _ => (left, right),
+    };
+    let start = measure(left, right, sample_rate)?;
+
     let ceiling = s.limiter.ceiling_db;
-    let mut gain_db = s.target_lufs - input.integrated_lufs;
+    let mut gain_db = s.target_lufs - start.integrated_lufs;
     // The ceiling handed to the limiter; lowered if true peaks slip over.
     let mut limiter_ceiling = ceiling;
     let mut best: Option<Mastered> = None;
@@ -83,7 +120,7 @@ pub fn master_with_progress(
             best = Some(Mastered {
                 left: l,
                 right: r,
-                report: Report { input, output, gain_db, max_gain_reduction_db: gr },
+                report: Report { input, output, gain_db, max_gain_reduction_db: gr, eq: eq_curve },
             });
         }
         if done {
@@ -100,7 +137,7 @@ pub fn master_with_progress(
         Some(m) => Ok(m),
         // Practically unreachable; fall back to a plain gain cut.
         None => {
-            let output_peak = input.true_peak_dbtp;
+            let output_peak = start.true_peak_dbtp;
             let cut = from_db((ceiling - output_peak).min(0.0) - 0.1) as f32;
             let l: Vec<f32> = left.iter().map(|x| x * cut).collect();
             let r: Vec<f32> = right.iter().map(|x| x * cut).collect();
@@ -108,7 +145,7 @@ pub fn master_with_progress(
             Ok(Mastered {
                 left: l,
                 right: r,
-                report: Report { input, output, gain_db: to_db(cut as f64), max_gain_reduction_db: 0.0 },
+                report: Report { input, output, gain_db: to_db(cut as f64), max_gain_reduction_db: 0.0, eq: eq_curve },
             })
         }
     }
@@ -159,9 +196,33 @@ mod tests {
     fn reports_each_pass() {
         let l = noise(48_000 * 3, 0.05, 5);
         let mut passes = Vec::new();
-        master_with_progress(&l, &l, 48_000, MasterSettings::default(), &mut |p| passes.push(p)).unwrap();
+        master_with_progress(&l, &l, 48_000, MasterSettings::default(), None, &mut |p| passes.push(p)).unwrap();
         assert!(!passes.is_empty() && passes.len() <= MAX_PASSES);
         assert_eq!(passes, (1..=passes.len()).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn reference_moves_tone_and_still_meets_targets() {
+        let sr = 48_000;
+        let bright = noise(sr as usize * 6, 0.2, 2);
+        let mut y = 0.0f32;
+        let dark: Vec<f32> = noise(sr as usize * 6, 0.2, 3).iter().map(|&v| { y += 0.15 * (v - y); y }).collect();
+        let reference = Reference { left: &bright, right: &bright, sample_rate: sr };
+        let m = master_with_progress(&dark, &dark, sr, MasterSettings::default(), Some(reference), &mut |_| {}).unwrap();
+        let curve = m.report.eq.expect("an EQ curve");
+        assert!(curve.mid[26] > curve.mid[11], "8 kHz boosted relative to 250 Hz: {:?}", curve.mid);
+        assert!((m.report.output.integrated_lufs - -14.0).abs() < 0.3, "{:?}", m.report);
+        assert!(m.report.output.true_peak_dbtp <= -1.0, "{:?}", m.report);
+        // No reference, no EQ.
+        assert!(master(&dark, &dark, sr, MasterSettings::default()).unwrap().report.eq.is_none());
+    }
+
+    #[test]
+    fn silent_reference_is_an_error() {
+        let l = noise(48_000 * 2, 0.1, 1);
+        let silent = vec![0.0f32; 48_000 * 2];
+        let r = Reference { left: &silent, right: &silent, sample_rate: 48_000 };
+        assert!(master_with_progress(&l, &l, 48_000, MasterSettings::default(), Some(r), &mut |_| {}).is_err());
     }
 
     #[test]

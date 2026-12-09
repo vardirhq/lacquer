@@ -4,6 +4,8 @@ pub mod analysis;
 pub mod chain;
 pub mod limiter;
 pub mod oversample;
+pub mod spectrum;
+pub mod eq;
 mod wasm;
 
 #[cfg(test)]

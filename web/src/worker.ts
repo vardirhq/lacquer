@@ -2,7 +2,7 @@
 // Runs the engine off the main thread, so the page stays responsive and can
 // show progress while a file is mastered.
 
-import init, { analyze, master, max_passes, type Analysis } from "./wasm/engine.js";
+import init, { analyze, eq_band_centers, master, max_passes, type Analysis } from "./wasm/engine.js";
 import type { FromWorker, Measured, ToWorker } from "./protocol";
 
 const ready = init();
@@ -20,12 +20,23 @@ function plain(a: Analysis): Measured {
 }
 
 self.onmessage = async (e: MessageEvent<ToWorker>) => {
-  const { left, right, sampleRate, targetLufs, ceilingDb } = e.data;
+  const { left, right, sampleRate, targetLufs, ceilingDb, reference, toneStrength } = e.data;
   try {
     await ready;
     const started = performance.now();
     post({ type: "measured", input: plain(analyze(left, right, sampleRate)), maxPasses: max_passes() });
-    const r = master(left, right, sampleRate, targetLufs, ceilingDb, (pass: number) => post({ type: "pass", pass }));
+    const r = master(
+      left,
+      right,
+      sampleRate,
+      targetLufs,
+      ceilingDb,
+      reference?.left,
+      reference?.right,
+      reference?.sampleRate ?? 0,
+      toneStrength,
+      (pass: number) => post({ type: "pass", pass }),
+    );
     const outLeft = r.left();
     const outRight = r.right();
     const done: FromWorker = {
@@ -37,6 +48,9 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
         output: plain(r.output),
         gainDb: r.gain_db,
         maxGainReductionDb: r.max_gain_reduction_db,
+        eqMid: Array.from(r.eq_mid()),
+        eqSide: Array.from(r.eq_side()),
+        bandCenters: Array.from(eq_band_centers()),
       },
       seconds: (performance.now() - started) / 1000,
     };

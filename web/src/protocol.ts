@@ -6,6 +6,10 @@ export interface ToWorker {
   sampleRate: number;
   targetLufs: number;
   ceilingDb: number;
+  /** A finished track whose tonal balance the mix should move toward. */
+  reference?: { left: Float32Array; right: Float32Array; sampleRate: number };
+  /** 0–1: how strongly to match the reference's tone. */
+  toneStrength: number;
 }
 
 export interface Measured {
@@ -20,6 +24,11 @@ export interface Report {
   output: Measured;
   gainDb: number;
   maxGainReductionDb: number;
+  /** Tone-matching EQ in dB per band (empty without a reference). */
+  eqMid: number[];
+  eqSide: number[];
+  /** Band centre frequencies in Hz. */
+  bandCenters: number[];
 }
 
 export type FromWorker =
