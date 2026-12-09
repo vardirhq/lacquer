@@ -2,7 +2,7 @@
 //! EQ matching, compression and stereo processing slot in before the limiter
 //! (see docs/ROADMAP.md).
 
-use crate::analysis::{from_db, measure, Measurement};
+use crate::analysis::{from_db, measure, to_db, Measurement};
 use crate::limiter::{limit, LimiterSettings};
 
 #[derive(Debug, Clone, Copy)]
@@ -33,8 +33,11 @@ pub struct Mastered {
     pub report: Report,
 }
 
-/// Limiting lowers loudness, so the gain is corrected over a few passes.
-const PASSES: usize = 3;
+/// Limiting lowers loudness and the limiter's true-peak control has a small
+/// margin, so the chain renders, measures and corrects over a few passes.
+const MAX_PASSES: usize = 6;
+/// How close to the loudness target is close enough, in LU.
+const LOUDNESS_TOLERANCE: f64 = 0.1;
 
 pub fn master(left: &[f32], right: &[f32], sample_rate: u32, s: MasterSettings) -> Result<Mastered, String> {
     let input = measure(left, right, sample_rate)?;
@@ -42,30 +45,60 @@ pub fn master(left: &[f32], right: &[f32], sample_rate: u32, s: MasterSettings) 
         return Err("the file is silent or too short to measure".into());
     }
 
+    let ceiling = s.limiter.ceiling_db;
     let mut gain_db = s.target_lufs - input.integrated_lufs;
-    let mut out = (left.to_vec(), right.to_vec());
-    let mut gr = 0.0;
-    let mut output = input;
+    // The ceiling handed to the limiter; lowered if true peaks slip over.
+    let mut limiter_ceiling = ceiling;
+    let mut best: Option<Mastered> = None;
 
-    for _ in 0..PASSES {
+    for _ in 0..MAX_PASSES {
         let g = from_db(gain_db) as f32;
         let mut l: Vec<f32> = left.iter().map(|x| x * g).collect();
         let mut r: Vec<f32> = right.iter().map(|x| x * g).collect();
-        gr = limit(&mut l, &mut r, sample_rate, s.limiter);
-        output = measure(&l, &r, sample_rate)?;
-        out = (l, r);
-        let error = s.target_lufs - output.integrated_lufs;
-        if error.abs() < 0.1 {
+        let limiter = LimiterSettings { ceiling_db: limiter_ceiling, ..s.limiter };
+        let gr = limit(&mut l, &mut r, sample_rate, limiter);
+        let output = measure(&l, &r, sample_rate)?;
+
+        let loudness_error = s.target_lufs - output.integrated_lufs;
+        let peak_excess = output.true_peak_dbtp - ceiling;
+        let peaks_ok = peak_excess <= 0.0;
+        let done = peaks_ok && loudness_error.abs() < LOUDNESS_TOLERANCE;
+
+        // Keep the best result that respects the ceiling, in case the
+        // loudness target cannot be reached exactly.
+        if peaks_ok {
+            best = Some(Mastered {
+                left: l,
+                right: r,
+                report: Report { input, output, gain_db, max_gain_reduction_db: gr },
+            });
+        }
+        if done {
             break;
         }
-        gain_db += error;
+        if !peaks_ok {
+            // Overshoot by a little more than measured, to converge quickly.
+            limiter_ceiling -= peak_excess + 0.02;
+        }
+        gain_db += loudness_error;
     }
 
-    Ok(Mastered {
-        left: out.0,
-        right: out.1,
-        report: Report { input, output, gain_db, max_gain_reduction_db: gr },
-    })
+    match best {
+        Some(m) => Ok(m),
+        // Practically unreachable; fall back to a plain gain cut.
+        None => {
+            let output_peak = input.true_peak_dbtp;
+            let cut = from_db((ceiling - output_peak).min(0.0) - 0.1) as f32;
+            let l: Vec<f32> = left.iter().map(|x| x * cut).collect();
+            let r: Vec<f32> = right.iter().map(|x| x * cut).collect();
+            let output = measure(&l, &r, sample_rate)?;
+            Ok(Mastered {
+                left: l,
+                right: r,
+                report: Report { input, output, gain_db: to_db(cut as f64), max_gain_reduction_db: 0.0 },
+            })
+        }
+    }
 }
 
 #[cfg(test)]
@@ -79,7 +112,34 @@ mod tests {
         let r = noise(48_000 * 6, 0.05, 2);
         let m = master(&l, &r, 48_000, MasterSettings::default()).unwrap();
         assert!((m.report.output.integrated_lufs - -14.0).abs() < 0.3, "{:?}", m.report);
-        assert!(m.report.output.sample_peak_dbfs <= -1.0 + 1e-3, "{:?}", m.report);
+        assert!(m.report.output.true_peak_dbtp <= -1.0, "{:?}", m.report);
+    }
+
+    /// The case that failed in the browser test: 44.1 kHz audio with
+    /// square-edged transients, whose true peaks sit well above the samples.
+    #[test]
+    fn transients_stay_under_the_true_peak_ceiling() {
+        let sr = 44_100;
+        let n = sr as usize * 8;
+        let noise_l = noise(n, 0.03, 3);
+        let noise_r = noise(n, 0.03, 4);
+        let make = |nz: &[f32]| -> Vec<f32> {
+            (0..n)
+                .map(|i| {
+                    if i % 11_025 < 50 { 0.9 } else {
+                        nz[i] + 0.1 * (2.0 * std::f32::consts::PI * 110.0 * i as f32 / sr as f32).sin()
+                    }
+                })
+                .collect()
+        };
+        let (l, r) = (make(&noise_l), make(&noise_r));
+        for ceiling in [-1.0, -0.3, -2.0] {
+            let mut s = MasterSettings::default();
+            s.limiter.ceiling_db = ceiling;
+            let m = master(&l, &r, sr, s).unwrap();
+            assert!(m.report.output.true_peak_dbtp <= ceiling, "ceiling {ceiling}: {:?}", m.report);
+            assert!((m.report.output.integrated_lufs - -14.0).abs() < 0.3, "{:?}", m.report);
+        }
     }
 
     #[test]

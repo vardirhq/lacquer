@@ -4,7 +4,7 @@
 
 Lacquer aims to be a free alternative to automatic mastering services such as eMastered and LANDR. All processing happens locally in WebAssembly: there is no upload, no account and no server.
 
-> **Status: early prototype.** Today Lacquer measures loudness (ITU-R BS.1770), brings the track to a loudness target and limits peaks. EQ matching, compression and stereo processing are next. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: early prototype.** Today Lacquer measures loudness (ITU-R BS.1770), brings the track to a loudness target and limits true peaks (including the peaks between samples). EQ matching, compression and stereo processing are next. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Principles
 

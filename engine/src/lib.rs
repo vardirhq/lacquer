@@ -3,6 +3,7 @@
 pub mod analysis;
 pub mod chain;
 pub mod limiter;
+pub mod oversample;
 mod wasm;
 
 #[cfg(test)]

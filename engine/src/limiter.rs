@@ -3,7 +3,9 @@
 //! Because Lacquer renders whole files, the limiter can look forward freely
 //! and adds no latency. The gain curve is built in three passes:
 //!
-//! 1. required gain per sample so the linked stereo peak stays under the ceiling;
+//! 1. required gain per sample so the linked stereo peak stays under the
+//!    ceiling. Peaks are found on a 4x oversampled reconstruction, so peaks
+//!    *between* samples (true peaks) count, not just the sample values;
 //! 2. a forward minimum over the look-ahead window followed by a moving
 //!    average of the same length. Every averaged value at sample `i` comes from
 //!    windows that all contain `i`, so the result never exceeds the required
@@ -11,14 +13,16 @@
 //! 3. a release stage that only slows gain *increases*, which keeps the
 //!    guarantee from step 2.
 //!
-//! This limits sample peaks. True-peak (inter-sample) limiting needs
-//! oversampled detection and is on the roadmap.
+//! Sample peaks are guaranteed to stay under the ceiling. True peaks land
+//! within a small margin because the gain changes slightly across the
+//! interpolation filter's span; `chain::master` measures the result and
+//! tightens the ceiling if needed.
 
 use std::collections::VecDeque;
 
 #[derive(Debug, Clone, Copy)]
 pub struct LimiterSettings {
-    /// Output ceiling in dBFS.
+    /// Output ceiling in dBTP (true peak).
     pub ceiling_db: f64,
     /// Look-ahead (and attack) time in milliseconds.
     pub lookahead_ms: f64,
@@ -42,10 +46,12 @@ pub fn limit(left: &mut [f32], right: &mut [f32], sample_rate: u32, s: LimiterSe
     let ceiling = crate::analysis::from_db(s.ceiling_db) as f32;
     let la = ((s.lookahead_ms / 1000.0 * sample_rate as f64).round() as usize).max(1);
 
-    // 1. Required gain.
+    // 1. Required gain, from true (inter-sample) peaks of both channels.
+    let peaks_l = crate::oversample::peaks_around_samples(&left[..n], ceiling);
+    let peaks_r = crate::oversample::peaks_around_samples(&right[..n], ceiling);
     let required: Vec<f32> = (0..n)
         .map(|i| {
-            let peak = left[i].abs().max(right[i].abs());
+            let peak = peaks_l[i].max(peaks_r[i]);
             if peak > ceiling { ceiling / peak } else { 1.0 }
         })
         .collect();
@@ -112,6 +118,18 @@ mod tests {
         let peak = l.iter().chain(r.iter()).fold(0.0f32, |m, x| m.max(x.abs()));
         assert!(peak <= ceiling * 1.000_01, "peak {peak} ceiling {ceiling}");
         assert!(gr > 10.0, "gain reduction {gr}");
+    }
+
+    #[test]
+    fn true_peaks_stay_near_the_ceiling() {
+        // fs/4 sine at 45°: samples read -3 dB below the true peak.
+        let mut l: Vec<f32> = (0..48_000)
+            .map(|i| 1.2 * (std::f32::consts::FRAC_PI_2 * i as f32 + std::f32::consts::FRAC_PI_4).sin())
+            .collect();
+        let mut r = l.clone();
+        limit(&mut l, &mut r, 48_000, LimiterSettings::default());
+        let m = crate::analysis::measure(&l, &r, 48_000).unwrap();
+        assert!(m.true_peak_dbtp <= -1.0 + 0.1, "{m:?}");
     }
 
     #[test]

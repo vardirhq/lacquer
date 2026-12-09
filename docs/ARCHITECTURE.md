@@ -13,8 +13,9 @@ file ──► decode (Web Audio) ──► engine.master() ──► A/B player
 ## Engine (`engine/`)
 
 - `analysis.rs` measures integrated loudness, loudness range, true peak and sample peak.
-- `limiter.rs` is an offline look-ahead limiter. Because whole files are rendered, it can look ahead freely without adding latency. Its gain curve is mathematically guaranteed not to exceed the ceiling at the sample level.
-- `chain.rs` applies gain toward the loudness target, limits, re-measures and corrects the gain over up to three passes (limiting lowers loudness).
+- `oversample.rs` finds true (inter-sample) peaks by evaluating a 4× windowed-sinc reconstruction between samples. Stretches that provably can't reach the ceiling are skipped, which keeps it fast.
+- `limiter.rs` is an offline look-ahead limiter driven by those true peaks. Because whole files are rendered, it can look ahead freely without adding latency.
+- `chain.rs` applies gain toward the loudness target, limits, then measures loudness and true peak with the BS.1770 meter. It corrects the gain and, if true peaks slipped over, lowers the limiter's internal ceiling, for up to six passes. A result is only accepted if its measured true peak is at or under the ceiling.
 - `wasm.rs` holds the JavaScript bindings. Everything else is plain Rust and tested natively with `cargo test`.
 
 ## Web (`web/`)

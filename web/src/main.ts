@@ -59,6 +59,7 @@ async function runMaster(): Promise<void> {
   await new Promise((r) => setTimeout(r, 20));
   try {
     await ready;
+    const started = performance.now();
     const r = master(
       original.left,
       original.right,
@@ -75,7 +76,7 @@ async function runMaster(): Promise<void> {
     applyMatch();
     playBtn.textContent = "Play";
     results.hidden = false;
-    setStatus("Done.");
+    setStatus(`Done in ${((performance.now() - started) / 1000).toFixed(1)} s.`);
   } catch (e) {
     setStatus(`Mastering failed: ${(e as Error).message}`, true);
   } finally {

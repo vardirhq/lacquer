@@ -6,9 +6,9 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 
 - [x] Loudness and peak measurement (BS.1770 / EBU R128)
 - [x] Gain to loudness target
-- [x] Offline look-ahead limiter (sample peak)
+- [x] Offline look-ahead limiter
 - [x] Web app: load, master, loudness-matched A/B, 24-bit WAV export
-- [ ] **True-peak limiting.** Oversampled (4×) peak detection. Today inter-sample peaks can still exceed the ceiling.
+- [x] True-peak limiting: 4× oversampled peak detection, verified with a BS.1770 meter after rendering
 - [ ] Spectral analysis: long-term average spectrum, smoothed to 1/3 octave, mid and side separately
 - [ ] Corrective EQ toward a target curve, with boosts and cuts capped at about ±4–6 dB
 - [ ] Genre target curves built from statistics of commercial masters (statistics only, no audio stored)
@@ -16,7 +16,7 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [ ] Glue compression (single band, then multiband)
 - [ ] Mono low end below about 120 Hz; optional stereo width
 - [ ] TPDF dither for 16-bit export
-- [ ] Run the engine in a Web Worker so the page never freezes
+- [ ] Run the engine in a Web Worker so the page never freezes (a 4-minute song currently takes about 8 s)
 - [ ] Intensity slider and a plain-language report of every change
 - [ ] Decode non-WAV files at their native sample rate
 
