@@ -1,6 +1,6 @@
 //! The mastering chain: tone (matching a reference, or the automatic EQ),
-//! mono low end, multiband compression, glue compression, then gain to a
-//! loudness target and the true-peak limiter.
+//! mono low end, stereo width, multiband compression, glue compression, then
+//! gain to a loudness target and the true-peak limiter.
 
 use crate::analysis::{from_db, measure, to_db, Measurement};
 use crate::compressor::{self, compress, Glue, GlueReport};
@@ -11,6 +11,7 @@ use crate::multiband::{self, MultibandReport};
 use crate::profile::{self, Style};
 use crate::spectrum;
 use crate::stereo::{mono_low_end, BassReport};
+use crate::width::{widen, Width, WidthReport};
 
 #[derive(Debug, Clone, Copy)]
 pub struct MasterSettings {
@@ -22,6 +23,8 @@ pub struct MasterSettings {
     pub glue: Glue,
     /// Make everything below this frequency mono. `None` leaves the bass as is.
     pub mono_bass_hz: Option<f64>,
+    /// Widen the stereo image above the low end, within a safe limit.
+    pub width: Width,
     /// Tame each band's loudest moments (lows, mids, highs) on its own.
     pub multiband: bool,
     /// Without a reference: correct the mix's tonal tilt if it is far from
@@ -52,6 +55,7 @@ impl Default for MasterSettings {
             tone_strength: 1.0,
             glue: Glue::Gentle,
             mono_bass_hz: Some(120.0),
+            width: Width::AsMixed,
             multiband: true,
             auto_tone: None,
             intensity: 1.0,
@@ -73,6 +77,8 @@ pub struct Report {
     pub glue_ratio: Option<f64>,
     /// Mono low end, if it was on.
     pub bass: Option<BassReport>,
+    /// Stereo widening, if it was on.
+    pub width: Option<WidthReport>,
     /// Multiband compression, if it was on.
     pub multiband: Option<MultibandReport>,
 }
@@ -111,6 +117,7 @@ pub fn master_with_progress(
     let s = MasterSettings { intensity: s.intensity.clamp(0.0, MAX_INTENSITY), ..s };
     let (mut left, mut right, eq) = tone(left, right, sample_rate, &s, reference)?;
     let bass = s.mono_bass_hz.map(|hz| mono_low_end(&mut left, &mut right, sample_rate, hz));
+    let width = widen(&mut left, &mut right, sample_rate, s.width);
     let multiband = s.multiband.then(|| multiband::compress(&mut left, &mut right, sample_rate, s.intensity));
     // Glue's threshold follows the track's own levels, so it runs once,
     // before the gain and limiting passes.
@@ -129,6 +136,7 @@ pub fn master_with_progress(
             glue,
             glue_ratio: compressor::ratio(s.glue, s.intensity),
             bass,
+            width,
             multiband,
         },
         left: r.left,
@@ -440,6 +448,24 @@ mod tests {
         assert_eq!(full.glue_ratio, Some(2.0));
         assert!((half.glue_ratio.unwrap() - 4.0 / 3.0).abs() < 1e-9);
         for r in [none, half, full, run(MAX_INTENSITY), run(9.0)] {
+            assert!((r.output.integrated_lufs - -14.0).abs() < 0.3 && r.output.true_peak_dbtp <= -1.0, "{r:?}");
+        }
+    }
+
+    #[test]
+    fn width_setting_widens_and_still_meets_targets() {
+        let sr = 48_000;
+        let n = sr as usize * 4;
+        let centre = noise(n, 0.1, 51);
+        let (a, b) = (noise(n, 0.03, 52), noise(n, 0.03, 53));
+        let l: Vec<f32> = centre.iter().zip(&a).map(|(c, x)| c + x).collect();
+        let r: Vec<f32> = centre.iter().zip(&b).map(|(c, x)| c + x).collect();
+        let run = |width| master(&l, &r, sr, MasterSettings { width, ..Default::default() }).unwrap().report;
+        let (off, wider) = (run(Width::AsMixed), run(Width::Wider));
+        assert!(off.width.is_none());
+        let w = wider.width.expect("width report");
+        assert!((w.applied_db - 2.0).abs() < 1e-9 && w.after_db > w.before_db, "{w:?}");
+        for r in [off, wider] {
             assert!((r.output.integrated_lufs - -14.0).abs() < 0.3 && r.output.true_peak_dbtp <= -1.0, "{r:?}");
         }
     }

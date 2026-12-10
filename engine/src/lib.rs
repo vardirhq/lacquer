@@ -16,6 +16,7 @@ pub mod profile;
 pub mod spectrum;
 pub mod stereo;
 mod wasm;
+pub mod width;
 
 #[cfg(test)]
 pub(crate) mod test_signals {

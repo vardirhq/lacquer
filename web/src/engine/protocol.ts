@@ -19,6 +19,8 @@ export interface Settings {
   multiband: number;
   /** How hard the EQ and compressors work: 1 as designed, 0 not at all, up to 1.5. */
   intensity: number;
+  /** Stereo width: 0 as mixed, 1 wider, 2 widest. */
+  width: number;
 }
 
 /** Suggested settings and usual tonal tilt for one style. */
@@ -27,6 +29,7 @@ export interface Plan {
   glue: number;
   bass: number;
   multiband: number;
+  width: number;
   tiltLow: number;
   tiltHigh: number;
 }
@@ -57,6 +60,7 @@ export function autoSettings(l: Listening, style: StyleIndex, hasReference: bool
     bass: p.bass,
     multiband: p.multiband,
     intensity: 1,
+    width: p.width,
   };
 }
 
@@ -95,6 +99,8 @@ export interface Report {
   /** Multiband compression: average and largest reduction in dB for the lows, mids and highs (empty if off). */
   multibandAverageDb: number[];
   multibandMaxDb: number[];
+  /** Stereo width, if it was on: dB the side signal was raised, and its level against the mid above 300 Hz. */
+  width?: { appliedDb: number; beforeDb: number; afterDb: number };
   /** EQ in dB per band, from tone matching or auto tone (empty if none). */
   eqMid: number[];
   eqSide: number[];

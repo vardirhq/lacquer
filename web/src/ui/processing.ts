@@ -4,7 +4,7 @@ import type { FromWorker, Listening, Settings } from "../engine/protocol";
 import { runWorker, stopWorker } from "../engine/run";
 import { $, reducedMotion } from "../lib/dom";
 import { capital, khz, lower, num } from "../lib/format";
-import { app, GLUE, STYLE_NAMES } from "../state";
+import { app, GLUE, STYLE_NAMES, WIDTH } from "../state";
 import { afterMaster } from "./adjust";
 import { showTraits } from "./heard";
 import { showResults } from "./results";
@@ -24,6 +24,7 @@ const PLACEHOLDER: Settings = {
   bass: 120,
   multiband: 1,
   intensity: 1,
+  width: 0,
 };
 
 type StageState = "waiting" | "active" | "done";
@@ -55,7 +56,7 @@ function resetStages(): void {
   );
   stage("measure", "active", "Loudness and true peak");
   stage("listen", "waiting", "Tone, beat, low end");
-  for (const name of ["tone", "bass", "multiband", "glue"]) {
+  for (const name of ["tone", "bass", "width", "multiband", "glue"]) {
     showStage(name, true);
     stage(name, "waiting", "Waiting");
   }
@@ -67,6 +68,7 @@ function resetStages(): void {
 function activateFirstStep(s: Settings): void {
   if (s.tone) stage("tone", "active", s.tone === 2 ? `Toward ${app.reference?.name}` : "Checking the tonal tilt");
   else if (s.bass) stage("bass", "active", `Below ${s.bass} Hz`);
+  else if (s.width) stage("width", "active", "Above 300 Hz");
   else if (s.multiband) stage("multiband", "active", "Lows, mids and highs");
   else if (s.glue) stage("glue", "active", "Evening out loud passages");
 }
@@ -79,6 +81,7 @@ function onListened(l: Listening, s: Settings): void {
   showTraits($("proc-traits"), l);
   showStage("tone", s.tone !== 0);
   showStage("bass", s.bass !== 0);
+  showStage("width", s.width !== 0);
   showStage("multiband", s.multiband !== 0);
   showStage("glue", s.glue !== 0);
   activateFirstStep(s);
@@ -89,6 +92,7 @@ function onPass(pass: number, maxPasses: number, s: Settings): void {
   if (pass === 1) {
     stage("tone", "done", s.tone === 2 ? "Matched to the reference" : "Auto EQ");
     stage("bass", "done", `Mono below ${s.bass} Hz`);
+    stage("width", "done", WIDTH[s.width]);
     stage("multiband", "done", "Three bands");
     stage("glue", "done", `${capital(GLUE[s.glue].name)}, ${GLUE[s.glue].ratio}`);
   }

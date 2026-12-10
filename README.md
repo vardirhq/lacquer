@@ -39,6 +39,7 @@ For example:
 | --- | --- |
 | **Tone** | A gentle linear-phase EQ toward what's usual for the style (only if the mix is outside that range), or toward your reference track. Never more than ±6 dB. |
 | **Mono low end** | Keeps the bass below 80 or 120 Hz centred, so it stays solid on club systems and when played in mono. The mono sum is untouched. |
+| **Stereo width** | Optional: Wider or Widest raises the sides above 300 Hz by 2 or 4 dB, and never so far that they come within 3 dB of the centre. The mono sum is untouched, so it can't hurt mono playback. |
 | **Multiband compression** | Three bands that catch a boomy note or a harsh cymbal without squashing the rest. |
 | **Glue compression** | Gentle 2:1 or firm 3:1, stereo-linked, with a detector that ignores the bass so the mix doesn't pump. |
 | **Loudness** | Gain to the target you choose (−16 to −9 LUFS), measured with the same standard streaming services use (EBU R128 / BS.1770). |
@@ -54,7 +55,7 @@ For example:
 
 ## Status
 
-Lacquer is an **early beta**. Everything above works today. Next up: finer genre detection and optional stereo width.
+Lacquer is an **early beta**. Everything above works today. Next up: finer genre detection and the blind listening tests against commercial services.
 See the [roadmap](docs/ROADMAP.md) for the full list, and the [architecture notes](docs/ARCHITECTURE.md)
 for how the engine fits together.
 

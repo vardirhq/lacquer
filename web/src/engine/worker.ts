@@ -26,7 +26,7 @@ import {
 } from "./protocol";
 
 /** Numbers per style in `Listening.plans()`; see engine/src/wasm.rs. */
-const PLAN_FIELDS = 6;
+const PLAN_FIELDS = 7;
 
 const ready = init();
 const post = (msg: FromWorker, transfer: Transferable[] = []) => self.postMessage(msg, transfer);
@@ -49,8 +49,8 @@ function listenAndPick(job: ToWorker): Settings {
   post({ type: "measured", input: plain(l.loudness), maxPasses: max_passes() });
   const raw = l.plans();
   const plans: Plan[] = [0, 1, 2, 3].map((i) => {
-    const [target, glue, bass, multiband, tiltLow, tiltHigh] = raw.slice(i * PLAN_FIELDS, (i + 1) * PLAN_FIELDS);
-    return { target, glue, bass, multiband, tiltLow, tiltHigh };
+    const [target, glue, bass, multiband, width, tiltLow, tiltHigh] = raw.slice(i * PLAN_FIELDS, (i + 1) * PLAN_FIELDS);
+    return { target, glue, bass, multiband, width, tiltLow, tiltHigh };
   });
   const listening: Listening = {
     style: l.style as StyleIndex,
@@ -86,6 +86,7 @@ function render(job: ToWorker, s: Settings): MasterResult {
     s.multiband === 1,
     s.tone === 1 ? s.style : -1,
     s.intensity,
+    s.width,
     (pass: number) => post({ type: "pass", pass }),
   );
 }
@@ -96,6 +97,7 @@ function everyOther(x: number[], start: number): number[] {
 
 function toReport(r: MasterResult): Report {
   const mb = Array.from(r.multiband());
+  const [appliedDb, beforeDb, afterDb] = Array.from(r.width());
   return {
     input: plain(r.input),
     output: plain(r.output),
@@ -108,6 +110,7 @@ function toReport(r: MasterResult): Report {
     bassWidthBeforeDb: r.bass_width_before_db,
     multibandAverageDb: everyOther(mb, 0),
     multibandMaxDb: everyOther(mb, 1),
+    width: appliedDb === undefined ? undefined : { appliedDb, beforeDb, afterDb },
     eqMid: Array.from(r.eq_mid()),
     eqSide: Array.from(r.eq_side()),
     bandCenters: Array.from(eq_band_centers()),

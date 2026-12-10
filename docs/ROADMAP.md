@@ -19,7 +19,7 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [x] Glue compression: stereo-linked, soft knee, bass-filtered detector, threshold set from the track's own levels (off / gentle 2:1 / firm 3:1)
 - [x] Multiband compression: three bands (150 Hz and 4 kHz crossovers that sum back exactly), each with its own threshold from the track's levels, catching brief outliers such as a boomy note or a harsh hit; on for every style but acoustic
 - [x] Mono low end: side signal below 80 or 120 Hz removed with a zero-phase filter, so the mono sum is untouched (off / 80 Hz / 120 Hz)
-- [ ] Optional stereo width
+- [x] Optional stereo width: sides raised 2 or 4 dB above 300 Hz, mid and mono sum untouched, capped 3 dB below the mid (auto mode leaves it as mixed)
 - [x] 16-bit WAV export with TPDF dither (24-bit stays the default)
 - [x] Run the engine in a Web Worker, with per-pass progress, so the page never freezes
 - [x] Studio-hardware design: empty, mastering and results screens, waveform with seeking, level meters, plain-language summary
