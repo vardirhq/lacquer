@@ -34,6 +34,17 @@ file ──► decode (Web Audio) ──► engine.listen() ──► engine.mas
 - `ui/` has one module per screen or panel: `load` and `reference` (getting audio in), `processing` (the first master, with live stages), `results` (meters and download), `heard` and `summary` (the plain-language report), `tone` and `chart` (the EQ panel), `adjust` (changing settings re-masters in place, debounced), `playback` (A/B, loudness matching, transport) and `wave` (waveforms).
 - `styles/` holds the "studio hardware" look, split into base, components, views and motion. Gold always means the original and orange the master. Fonts are bundled (Fontsource), so nothing is fetched from third parties.
 
+### The listening test (`listen.html`)
+
+A second page, built from the same styles, for blind comparisons of finished masters. It doesn't run the mastering engine.
+
+- `lib/blind.ts` groups files named `Mix - Version` into trials, shuffles them with a cryptographic random source, and summarises scores (mean and 95% interval) on the MUSHRA-style 0–100 scale.
+- `engine/measure.ts` and `engine/measure-worker.ts` measure each version's loudness (BS.1770) with the engine's analysis in a worker. `ui/listen/prepare.ts` turns every version down to the quietest one.
+- `lib/align.ts` lines the versions up: first by matching onset curves (2 ms steps, up to ±1 s), then, when the sample rates agree, by comparing the waveforms sample by sample around that estimate.
+- `lib/switcher.ts` plays every version in sync and crossfades between them in 15 ms, so a switch doesn't click.
+- `lib/results-log.ts` keeps finished sessions in `localStorage` and writes them out as CSV.
+- `ui/listen/` has one module per view: `setup`, `trial`, `done` and the results `log`. `listen-state.ts` holds the test's state, and `styles/listen.css` its layout.
+
 See [CODE_STYLE.md](CODE_STYLE.md) for the rules that keep this tidy.
 
 ## Design rules

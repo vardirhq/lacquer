@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101112" />
+    <meta name="description" content="A blind, loudness-matched listening test for comparing masters. Runs in your browser; nothing is uploaded." />
+    <title>Blind listening test · Lacquer</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./">
+        <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+          <circle cx="14" cy="14" r="13" fill="none" stroke="currentColor" stroke-width="2" />
+          <circle cx="14" cy="14" r="8.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".6" />
+          <circle cx="14" cy="14" r="4.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".4" />
+          <circle cx="14" cy="14" r="1.6" fill="currentColor" />
+        </svg>
+        <span class="wordmark">Lacquer</span>
+        <span class="badge">Listening test</span>
+      </a>
+      <div class="topbar-meta">
+        <span class="private">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+          </svg>
+          Played on this device. Nothing is uploaded.
+        </span>
+        <a href="./">Back to mastering</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- 1 · Setup -->
+      <div id="view-setup" class="view">
+        <section class="panel listen-intro">
+          <h1 class="h-section">Blind listening test</h1>
+          <p class="lede">
+            Compare masters of the same mix without knowing which is which. Every version is played at the same loudness, so
+            louder can't win, and lined up in time, so switching doesn't give anything away. Rate each one, then see the
+            names.
+          </p>
+          <ol class="listen-steps">
+            <li>Name files <span class="mono">Mix - Version</span>, for example <span class="mono">Night drive - eMastered.wav</span> and <span class="mono">Night drive - Lacquer.wav</span>. Each mix with two or more versions becomes one trial.</li>
+            <li>Choose all the files at once. Add the unmastered mix too if you want it in the comparison.</li>
+            <li>Listen on headphones or speakers you know, at a comfortable level.</li>
+          </ol>
+          <div class="listen-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="choose-files">Choose files</button>
+            <input type="file" id="files" accept="audio/*,.wav,.flac,.mp3" multiple hidden />
+            <button type="button" class="btn btn-ghost btn-lg" id="start" disabled>Start the test</button>
+          </div>
+          <p class="error" id="setup-error" role="alert" hidden></p>
+          <div id="groups" class="groups" aria-live="polite"></div>
+        </section>
+
+        <section class="panel log">
+          <div class="log-head">
+            <h2 class="h-panel">Results log</h2>
+            <div class="actions">
+              <button type="button" class="btn btn-ghost" id="export" disabled>Export CSV</button>
+              <button type="button" class="btn btn-ghost" id="clear-log" disabled>Clear</button>
+            </div>
+          </div>
+          <p class="muted small" id="log-note">Finished sessions are kept in this browser, across visits.</p>
+          <div id="log-table"></div>
+        </section>
+      </div>
+
+      <!-- 2 · Trial -->
+      <div id="view-trial" class="view" hidden>
+        <section class="panel panel-deep trial">
+          <div class="trial-head">
+            <h1 class="h-section" tabindex="-1" id="trial-title">Trial 1 of 1</h1>
+            <span class="muted small" id="trial-status"></span>
+          </div>
+          <div class="transport">
+            <button type="button" class="play" id="trial-play" aria-label="Play">
+              <svg class="icon-play" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5v13l11-6.5z" fill="currentColor" /></svg>
+              <svg class="icon-pause" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3" width="4" height="14" rx="1" fill="currentColor" /><rect x="12" y="3" width="4" height="14" rx="1" fill="currentColor" /></svg>
+            </button>
+            <input type="range" id="seek" class="seek" min="0" max="1000" value="0" aria-label="Position" />
+            <span class="mono small" id="trial-time">0:00 / 0:00</span>
+          </div>
+          <div class="scale" aria-hidden="true"><span></span><span class="scale-bands"><span>Bad</span><span>Poor</span><span>Fair</span><span>Good</span><span>Excellent</span></span><span></span></div>
+          <ol class="stimuli" id="stimuli"></ol>
+          <p class="muted small keys">Keys: <span class="mono">1</span>–<span class="mono">9</span> switch version · <span class="mono">Space</span> play or pause · <span class="mono">← →</span> 5 seconds back or forward</p>
+          <div class="trial-foot">
+            <span class="muted small" id="trial-hint">Move every slider to rate each version.</span>
+            <button type="button" class="btn btn-primary" id="next" disabled>Next trial</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- 3 · Results -->
+      <div id="view-done" class="view" hidden>
+        <section class="panel listen-done">
+          <h1 class="h-section" tabindex="-1" id="done-title">Results</h1>
+          <p class="lede" id="done-lede"></p>
+          <div id="done-summary"></div>
+          <h2 class="h-panel listen-sub">Each trial</h2>
+          <div id="done-trials"></div>
+          <div class="actions listen-actions">
+            <button type="button" class="btn btn-primary" id="again">Run another session</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer muted small">
+      Free and open source under <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a>.
+    </footer>
+    <script type="module" src="./src/listen.ts"></script>
+  </body>
+</html>
