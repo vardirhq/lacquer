@@ -31,6 +31,13 @@ impl Curve {
     pub fn flat() -> Self {
         Self { mid: [0.0; BANDS], side: [0.0; BANDS] }
     }
+
+    /// Every band's gain times `k`, within ±[`MAX_DB`]. Signs are kept, so a
+    /// band that may only be cut is never boosted.
+    pub fn scaled(self, k: f64) -> Self {
+        let scale = |b: Bands| b.map(|g| (g * k).clamp(-MAX_DB, MAX_DB));
+        Self { mid: scale(self.mid), side: scale(self.side) }
+    }
 }
 
 fn mean_level(bands: &Bands) -> f64 {
@@ -281,5 +288,16 @@ mod tests {
         let (s_before, s_after, s_ref) = (shape(&bm.mid), shape(&after.mid), shape(&br.mid));
         let err = |s: &[f64]| (10..=26).map(|k| (s[k] - s_ref[k]).abs()).sum::<f64>();
         assert!(err(&s_after) < err(&s_before) * 0.5, "before {} after {}", err(&s_before), err(&s_after));
+    }
+
+    #[test]
+    fn scaled_curve_keeps_signs_and_caps() {
+        let mut c = Curve::flat();
+        c.mid[0] = -2.0;
+        c.mid[10] = 5.0;
+        c.side[20] = 1.0;
+        let s = c.scaled(1.5);
+        assert_eq!((s.mid[0], s.mid[10], s.side[20]), (-3.0, MAX_DB, 1.5));
+        assert!(c.scaled(0.0).mid.iter().all(|g| *g == 0.0));
     }
 }

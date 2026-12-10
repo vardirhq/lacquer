@@ -3,7 +3,7 @@
 //! loudness target and the true-peak limiter.
 
 use crate::analysis::{from_db, measure, to_db, Measurement};
-use crate::compressor::{compress, Glue, GlueReport};
+use crate::compressor::{self, compress, Glue, GlueReport};
 use crate::eq::{self, Curve};
 use crate::features;
 use crate::limiter::{limit, LimiterSettings};
@@ -27,7 +27,14 @@ pub struct MasterSettings {
     /// Without a reference: correct the mix's tonal tilt if it is far from
     /// what is usual for this style. `None` leaves the tone as is.
     pub auto_tone: Option<Style>,
+    /// How hard the EQ and the compressors work: 1 as designed, 0 not at
+    /// all, up to [`MAX_INTENSITY`]. Loudness, ceiling and mono bass are
+    /// separate choices and don't change with it.
+    pub intensity: f64,
 }
+
+/// The most intensity can be turned up: half as much again as designed.
+pub const MAX_INTENSITY: f64 = 1.5;
 
 /// A finished track whose tonal balance the mix should move toward.
 #[derive(Clone, Copy)]
@@ -47,6 +54,7 @@ impl Default for MasterSettings {
             mono_bass_hz: Some(120.0),
             multiband: true,
             auto_tone: None,
+            intensity: 1.0,
         }
     }
 }
@@ -61,6 +69,8 @@ pub struct Report {
     /// The EQ applied: tone matching to a reference, or the automatic EQ.
     pub eq: Option<Curve>,
     pub glue: GlueReport,
+    /// The ratio glue compressed at, after intensity; `None` when off.
+    pub glue_ratio: Option<f64>,
     /// Mono low end, if it was on.
     pub bass: Option<BassReport>,
     /// Multiband compression, if it was on.
@@ -98,12 +108,13 @@ pub fn master_with_progress(
     if !input.integrated_lufs.is_finite() {
         return Err("the file is silent or too short to measure".into());
     }
+    let s = MasterSettings { intensity: s.intensity.clamp(0.0, MAX_INTENSITY), ..s };
     let (mut left, mut right, eq) = tone(left, right, sample_rate, &s, reference)?;
     let bass = s.mono_bass_hz.map(|hz| mono_low_end(&mut left, &mut right, sample_rate, hz));
-    let multiband = s.multiband.then(|| multiband::compress(&mut left, &mut right, sample_rate));
+    let multiband = s.multiband.then(|| multiband::compress(&mut left, &mut right, sample_rate, s.intensity));
     // Glue's threshold follows the track's own levels, so it runs once,
     // before the gain and limiting passes.
-    let glue = compress(&mut left, &mut right, sample_rate, s.glue);
+    let glue = compress(&mut left, &mut right, sample_rate, s.glue, s.intensity);
     let r = match loudness_passes(&left, &right, sample_rate, &s, on_pass)? {
         Some(r) => r,
         None => gain_cut(&left, &right, sample_rate, s.limiter.ceiling_db)?,
@@ -116,6 +127,7 @@ pub fn master_with_progress(
             max_gain_reduction_db: r.gain_reduction_db,
             eq,
             glue,
+            glue_ratio: compressor::ratio(s.glue, s.intensity),
             bass,
             multiband,
         },
@@ -136,15 +148,17 @@ fn tone(
     reference: Option<Reference>,
 ) -> Result<Toned, String> {
     let curve = match (reference, s.auto_tone) {
-        (Some(r), _) if s.tone_strength > 0.0 => {
+        (Some(r), _) if s.tone_strength * s.intensity > 0.0 => {
             if measure(r.left, r.right, r.sample_rate)?.integrated_lufs.is_infinite() {
                 return Err("the reference track is silent".into());
             }
             let mix = spectrum::balance(left, right, sample_rate);
-            Some(eq::match_curve(&mix, &spectrum::balance(r.left, r.right, r.sample_rate), s.tone_strength))
+            let strength = s.tone_strength * s.intensity;
+            Some(eq::match_curve(&mix, &spectrum::balance(r.left, r.right, r.sample_rate), strength))
         }
         (None, Some(style)) => {
-            Some(profile::tone_curve(style, features::tilt(&spectrum::balance(left, right, sample_rate).mid)))
+            let tilt = features::tilt(&spectrum::balance(left, right, sample_rate).mid);
+            Some(profile::tone_curve(style, tilt).scaled(s.intensity))
         }
         _ => None,
     };
@@ -394,5 +408,39 @@ mod tests {
     fn silence_is_an_error() {
         let s = vec![0.0f32; 48_000];
         assert!(master(&s, &s, 48_000, MasterSettings::default()).is_err());
+    }
+
+    #[test]
+    fn intensity_scales_eq_and_compression_but_not_loudness() {
+        let sr = 48_000;
+        // Dark, with loud and quiet halves: something for the EQ and both
+        // compressors to do.
+        let (mut a, mut b) = (0.0f32, 0.0f32);
+        let mut x = noise(sr as usize * 3, 0.1, 41);
+        x.extend(noise(sr as usize * 3, 0.8, 42));
+        let dark: Vec<f32> = x
+            .into_iter()
+            .map(|v| {
+                a += 0.08 * (v - a);
+                b += 0.08 * (a - b);
+                b * 2.0
+            })
+            .collect();
+        let run = |intensity| {
+            let s = MasterSettings { auto_tone: Some(Style::Rock), intensity, ..Default::default() };
+            master(&dark, &dark, sr, s).unwrap().report
+        };
+        let (none, half, full) = (run(0.0), run(0.5), run(1.0));
+        let top = |r: &Report| r.eq.map_or(0.0, |c| c.mid[27]);
+        assert_eq!(top(&none), 0.0);
+        assert!((top(&half) - top(&full) / 2.0).abs() < 1e-9 && top(&full) > 1.0, "{} {}", top(&half), top(&full));
+        assert_eq!(none.glue, GlueReport::default());
+        assert!(half.glue.max_db < full.glue.max_db, "{:?} {:?}", half.glue, full.glue);
+        // Gentle is 2:1; at half intensity its slope halves, to 4:3.
+        assert_eq!(full.glue_ratio, Some(2.0));
+        assert!((half.glue_ratio.unwrap() - 4.0 / 3.0).abs() < 1e-9);
+        for r in [none, half, full, run(MAX_INTENSITY), run(9.0)] {
+            assert!((r.output.integrated_lufs - -14.0).abs() < 0.3 && r.output.true_peak_dbtp <= -1.0, "{r:?}");
+        }
     }
 }

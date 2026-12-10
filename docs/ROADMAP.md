@@ -25,7 +25,7 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [x] Studio-hardware design: empty, mastering and results screens, waveform with seeking, level meters, plain-language summary
 - [x] Plain-language report of what Lacquer heard and every change it made
 - [x] Motion: staged reveals, spinning record, meters that count up, waveform that morphs on re-master, EQ curve that draws in (all off with reduced motion)
-- [ ] Intensity slider
+- [x] Intensity slider: 0–150%, scaling the EQ and both compressors (ratios up to 5:1) while loudness, ceiling and mono bass stay as set
 - [ ] Decode non-WAV files at their native sample rate
 
 ## Stage 2: comparison setup (runs alongside stage 1)

@@ -17,6 +17,8 @@ export interface Settings {
   bass: number;
   /** Multiband compression: 0 off, 1 on. */
   multiband: number;
+  /** How hard the EQ and compressors work: 1 as designed, 0 not at all, up to 1.5. */
+  intensity: number;
 }
 
 /** Suggested settings and usual tonal tilt for one style. */
@@ -54,6 +56,7 @@ export function autoSettings(l: Listening, style: StyleIndex, hasReference: bool
     glue: p.glue,
     bass: p.bass,
     multiband: p.multiband,
+    intensity: 1,
   };
 }
 
@@ -84,6 +87,8 @@ export interface Report {
   /** Glue compression: average and largest gain reduction, in dB. */
   glueAverageDb: number;
   glueMaxDb: number;
+  /** The ratio glue compressed at, after intensity (0 when off). */
+  glueRatio: number;
   /** Mono low end: crossover (0 = off) and the bass's width before, in dB. */
   bassCrossoverHz: number;
   bassWidthBeforeDb: number;
