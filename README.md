@@ -11,7 +11,7 @@ subscription: a Rust engine compiled to WebAssembly does all the work right in t
 
 ## How it works
 
-1. **Drop a WAV, FLAC or MP3.** Lacquer listens first: how loud and dynamic the mix is, its tonal balance, the sub bass,
+1. **Drop a WAV, FLAC or MP3.** It's decoded at its own sample rate, not resampled. Lacquer listens first: how loud and dynamic the mix is, its tonal balance, the sub bass,
    how steady the beat is and how wide the stereo is.
 2. **It picks a style and masters to suit.** Acoustic, pop, rock or beat-driven, each with its own loudness target and
    processing. If you have a finished track you like, add it as a reference and Lacquer matches its tonal balance instead.
@@ -54,8 +54,8 @@ For example:
 
 ## Status
 
-Lacquer is an **early beta**. Everything above works today. Next up: finer genre detection, optional stereo width and
-decoding every format at its own sample rate. See the [roadmap](docs/ROADMAP.md) for the full list, and the [architecture notes](docs/ARCHITECTURE.md)
+Lacquer is an **early beta**. Everything above works today. Next up: finer genre detection and optional stereo width.
+See the [roadmap](docs/ROADMAP.md) for the full list, and the [architecture notes](docs/ARCHITECTURE.md)
 for how the engine fits together.
 
 Found a mix it handles badly? [Open an issue](https://github.com/vardirhq/lacquer/issues) and describe what you heard.

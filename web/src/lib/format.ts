@@ -12,7 +12,7 @@ export function num(x: number, digits = 1, plus = false): string {
 export const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** A sample rate as kHz, e.g. "44.1 kHz". */
-export const khz = (rate: number) => `${+(rate / 1000).toFixed(1)} kHz`;
+export const khz = (rate: number) => `${+(rate / 1000).toFixed(3)} kHz`;
 
 /** "Pop" → "pop", for use mid-sentence. */
 export const lower = (s: string) => s[0].toLowerCase() + s.slice(1);

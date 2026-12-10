@@ -1,5 +1,7 @@
 /** Decoding, WAV export and A/B playback. */
 
+import { fileSampleRate } from "./rate";
+
 export interface Stereo {
   left: Float32Array;
   right: Float32Array;
@@ -12,28 +14,9 @@ export interface Decoded extends Stereo {
   nativeRate: boolean;
 }
 
-/**
- * Reads the sample rate from a WAV header, so the file can be decoded at its
- * own rate. Browsers otherwise resample to the audio device's rate.
- */
-function wavSampleRate(bytes: ArrayBuffer): number | undefined {
-  const v = new DataView(bytes);
-  if (bytes.byteLength < 28) return undefined;
-  const tag = (o: number) =>
-    String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
-  if (tag(0) !== "RIFF" || tag(8) !== "WAVE") return undefined;
-  let o = 12;
-  while (o + 8 <= bytes.byteLength) {
-    const size = v.getUint32(o + 4, true);
-    if (tag(o) === "fmt ") return v.getUint32(o + 12, true);
-    o += 8 + size + (size % 2);
-  }
-  return undefined;
-}
-
 export async function decode(file: File): Promise<Decoded> {
   const bytes = await file.arrayBuffer();
-  const rate = wavSampleRate(bytes);
+  const rate = fileSampleRate(bytes);
   const ctx = new OfflineAudioContext(2, 1, rate ?? 48_000);
   const buf = await ctx.decodeAudioData(bytes);
   const left = buf.getChannelData(0).slice();
