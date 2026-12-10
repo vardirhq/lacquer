@@ -58,6 +58,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .topbar-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; font-size: 14px; color: var(--muted); }
 .topbar-meta a { text-decoration: none; }
 .private { display: flex; align-items: center; gap: 8px; }
+.narrow-only { display: none; }
 
 main { width: 100%; max-width: 1200px; margin: 0 auto; padding: 40px 32px 32px; flex: 1; }
 .view { display: flex; flex-direction: column; gap: 24px; }

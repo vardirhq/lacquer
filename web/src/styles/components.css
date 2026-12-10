@@ -43,7 +43,7 @@
 .wave-results.is-original .wave-dim span { background: var(--original-dim); }
 .wave-results.is-original .wave-lit span { background: var(--original); }
 .playhead { position: absolute; top: 0; bottom: 0; left: 16px; width: 2px; background: var(--fg); pointer-events: none; }
-.wave-label { position: absolute; top: 10px; left: 16px; font: 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--master); }
+.wave-label { position: absolute; top: 10px; right: 16px; font: 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--master); }
 .is-original .wave-label { color: var(--original); }
 
 
@@ -56,7 +56,7 @@
 .ref-remove:hover { color: var(--fg); background: var(--line); }
 
 /* Tone-match chart */
-.tone { border-radius: 18px; display: flex; flex-direction: column; gap: 16px; }
+.tone { padding: 24px 28px; border-radius: 18px; display: flex; flex-direction: column; gap: 16px; }
 .tone-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
 .tone-head p { margin: 4px 0 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--body); }
