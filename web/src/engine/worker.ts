@@ -85,6 +85,7 @@ function render(job: ToWorker, s: Settings): MasterResult {
     s.bass,
     s.multiband === 1,
     s.tone === 1 ? s.style : -1,
+    s.intensity,
     (pass: number) => post({ type: "pass", pass }),
   );
 }
@@ -102,6 +103,7 @@ function toReport(r: MasterResult): Report {
     maxGainReductionDb: r.max_gain_reduction_db,
     glueAverageDb: r.glue_average_db,
     glueMaxDb: r.glue_max_db,
+    glueRatio: r.glue_ratio,
     bassCrossoverHz: r.bass_crossover_hz,
     bassWidthBeforeDb: r.bass_width_before_db,
     multibandAverageDb: everyOther(mb, 0),

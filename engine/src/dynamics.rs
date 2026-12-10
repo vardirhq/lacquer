@@ -12,6 +12,9 @@ use crate::analysis::to_db;
 const WINDOW_MS: f64 = 50.0;
 /// Windows quieter than this are ignored: they are silence, not music.
 const SILENCE_DB: f64 = -60.0;
+/// The steepest slope intensity can push a compressor to: 5:1. Past this a
+/// compressor starts to act like a limiter and flattens the music.
+const MAX_SLOPE: f64 = 0.8;
 
 /// How much gain reduction a compressor applied, in dB.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -35,6 +38,14 @@ pub struct Curve {
 pub struct Timing {
     pub attack_ms: f64,
     pub release_ms: f64,
+}
+
+/// The ratio that compresses `depth` times as hard as `ratio`: above the
+/// threshold, the reduction in dB is scaled by `depth` (0 = none, 1 = as
+/// designed), never steeper than 5:1.
+pub fn scaled_ratio(ratio: f64, depth: f64) -> f64 {
+    let slope = ((1.0 - 1.0 / ratio) * depth.max(0.0)).min(MAX_SLOPE);
+    1.0 / (1.0 - slope)
 }
 
 /// Soft-knee static curve: how many dB to reduce a level of `x` dB.
@@ -178,5 +189,18 @@ mod tests {
         let w = Windows::new(detect.iter().copied(), 48_000);
         assert!((w.percentile_db(0.1).unwrap() - to_db(0.5)).abs() < 1e-9);
         assert!(Windows::new([0.0f32; 4800].into_iter(), 48_000).percentile_db(0.9).is_none());
+    }
+
+    #[test]
+    fn scaled_ratio_scales_the_slope_up_to_five_to_one() {
+        assert!((scaled_ratio(2.0, 1.0) - 2.0).abs() < 1e-12);
+        assert!((scaled_ratio(3.0, 0.0) - 1.0).abs() < 1e-12);
+        // 2:1 has a slope of 0.5; half again is 0.75, which is 4:1.
+        assert!((scaled_ratio(2.0, 1.5) - 4.0).abs() < 1e-9);
+        // 3:1 at 1.5 would reach a slope of 1 (a limiter); it stops at 5:1.
+        assert!((scaled_ratio(3.0, 1.5) - 5.0).abs() < 1e-9);
+        // A ratio of 1 compresses nothing.
+        let c = Curve { threshold_db: -20.0, ratio: scaled_ratio(3.0, 0.0), knee_db: 6.0, max_db: f64::INFINITY };
+        assert_eq!(reduction_db(0.0, &c), 0.0);
     }
 }

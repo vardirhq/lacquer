@@ -16,8 +16,8 @@ subscription: a Rust engine compiled to WebAssembly does all the work right in t
 2. **It picks a style and masters to suit.** Acoustic, pop, rock or beat-driven, each with its own loudness target and
    processing. If you have a finished track you like, add it as a reference and Lacquer matches its tonal balance instead.
 3. **Compare honestly, then make it yours.** Switch between original and master at the same spot, at the same loudness,
-   because louder always sounds better and that shouldn't decide for you. Change any setting and the master updates in
-   seconds. Download a 24-bit WAV when you're happy, or a dithered 16-bit one for CD.
+   because louder always sounds better and that shouldn't decide for you. Turn the intensity down for a lighter touch
+   or up for more, or change any single setting, and the master updates in seconds. Download a 24-bit WAV when you're happy, or a dithered 16-bit one for CD.
 
 ## It tells you what it did
 
@@ -42,6 +42,7 @@ For example:
 | **Multiband compression** | Three bands that catch a boomy note or a harsh cymbal without squashing the rest. |
 | **Glue compression** | Gentle 2:1 or firm 3:1, stereo-linked, with a detector that ignores the bass so the mix doesn't pump. |
 | **Loudness** | Gain to the target you choose (−16 to −9 LUFS), measured with the same standard streaming services use (EBU R128 / BS.1770). |
+| **Intensity** | One slider, 0–150%, for how hard the tone and compression work. 100% is Lacquer's pick. At 0% only the mono bass, level and peaks are set. Loudness doesn't change with it. |
 | **True-peak limiting** | A look-ahead limiter that catches peaks *between* samples too, checked after rendering, which leaves headroom for conversion to MP3 or AAC. |
 
 ## Why another mastering tool?
@@ -54,7 +55,7 @@ For example:
 ## Status
 
 Lacquer is an **early beta**. Everything above works today. Next up: finer genre detection, optional stereo width and
-an intensity control. See the [roadmap](docs/ROADMAP.md) for the full list, and the [architecture notes](docs/ARCHITECTURE.md)
+decoding every format at its own sample rate. See the [roadmap](docs/ROADMAP.md) for the full list, and the [architecture notes](docs/ARCHITECTURE.md)
 for how the engine fits together.
 
 Found a mix it handles badly? [Open an issue](https://github.com/vardirhq/lacquer/issues) and describe what you heard.

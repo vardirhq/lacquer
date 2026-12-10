@@ -9,7 +9,7 @@
 //! peaks that stick out of that band are reduced, and never by more than a
 //! few dB.
 
-use crate::dynamics::{gain, Curve, Detector, Reduction, Timing, Windows};
+use crate::dynamics::{gain, scaled_ratio, Curve, Detector, Reduction, Timing, Windows};
 use crate::filters::zero_phase_lowpass;
 
 /// Band edges in Hz: lows below the first, highs above the second.
@@ -63,23 +63,27 @@ impl Split {
     }
 }
 
-/// One band's detector and the windows it counts audible samples by, or
-/// `None` if the band is silent.
-fn detector(split: &Split, b: usize, left: &[f32], right: &[f32], sample_rate: u32) -> Option<(Detector, Windows)> {
+/// One band's detector and the windows it counts audible samples by.
+type Band = (Detector, Windows);
+
+/// One band's detector, or `None` if the band is silent.
+fn detector(split: &Split, b: usize, (left, right): (&[f32], &[f32]), sample_rate: u32, depth: f64) -> Option<Band> {
     let levels = (0..left.len()).map(|i| split.level(b, i, left[i], right[i]));
     let windows = Windows::new(levels, sample_rate);
     let loud = windows.percentile_db(LOUD_PERCENTILE)?;
     let (ratio, timing) = BANDS[b];
+    let ratio = scaled_ratio(ratio, depth);
     let curve = Curve { threshold_db: loud + ABOVE_LOUD_DB, ratio, knee_db: KNEE_DB, max_db: MAX_REDUCTION_DB };
     Some((Detector::new(curve, timing, sample_rate), windows))
 }
 
-/// Compresses in place. Returns the reduction in each band.
-pub fn compress(left: &mut [f32], right: &mut [f32], sample_rate: u32) -> MultibandReport {
+/// Compresses in place, `depth` times as hard as designed (1 = as
+/// designed). Returns the reduction in each band.
+pub fn compress(left: &mut [f32], right: &mut [f32], sample_rate: u32, depth: f64) -> MultibandReport {
     let n = left.len().min(right.len());
     let (left, right) = (&mut left[..n], &mut right[..n]);
     let split = Split::new(left, right, sample_rate);
-    let mut detectors: Vec<_> = (0..3).map(|b| detector(&split, b, left, right, sample_rate)).collect();
+    let mut detectors: Vec<_> = (0..3).map(|b| detector(&split, b, (left, right), sample_rate, depth)).collect();
     for i in 0..n {
         let (l, r) = (left[i], right[i]);
         let (mut out_l, mut out_r) = (0.0f32, 0.0f32);
@@ -137,7 +141,7 @@ mod tests {
         let sr = 48_000;
         let x = boomy(sr, 10);
         let (mut l, mut r) = (x.clone(), x.clone());
-        let [low, mid, high] = compress(&mut l, &mut r, sr);
+        let [low, mid, high] = compress(&mut l, &mut r, sr, 1.0);
         assert!(low.max_db > 2.0, "{low:?}");
         assert!(low.max_db <= MAX_REDUCTION_DB + 1e-9);
         assert!(mid.max_db < 0.3 && high.max_db < 0.3, "{mid:?} {high:?}");
@@ -149,7 +153,24 @@ mod tests {
     #[test]
     fn silence_passes_through() {
         let (mut l, mut r) = (vec![0.0f32; 4800], vec![0.0f32; 4800]);
-        assert_eq!(compress(&mut l, &mut r, 48_000), [Reduction::default(); 3]);
+        assert_eq!(compress(&mut l, &mut r, 48_000, 1.0), [Reduction::default(); 3]);
         assert!(l.iter().all(|&v| v == 0.0));
+    }
+
+    #[test]
+    fn depth_scales_the_reduction() {
+        let sr = 48_000;
+        let x = boomy(sr, 6);
+        let run = |depth| {
+            let (mut l, mut r) = (x.clone(), x.clone());
+            let [low, ..] = compress(&mut l, &mut r, sr, depth);
+            (l, low.max_db)
+        };
+        // At depth 0 the bands just add back up to the input.
+        let (none, none_db) = run(0.0);
+        assert_eq!(none_db, 0.0);
+        assert!(none.iter().zip(&x).all(|(a, b)| (a - b).abs() < 1e-5));
+        let (half, full) = (run(0.5).1, run(1.0).1);
+        assert!(half > 0.5 && half < full - 0.5, "{half} vs {full}");
     }
 }

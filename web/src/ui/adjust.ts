@@ -9,6 +9,8 @@ import { showResults } from "./results";
 
 /** Wait this long after a click before re-mastering, so quick clicks batch. */
 const DEBOUNCE_MS = 260;
+/** The slider's top, as a factor: MAX_INTENSITY in engine/src/chain.rs. */
+const MAX_INTENSITY = 1.5;
 
 let timer = 0;
 
@@ -27,6 +29,26 @@ function setUpdating(on: boolean, fraction = 0): void {
   if (on) setStatus("Updating the master…");
 }
 
+/** Lacquer's intensity for the current style. */
+const intensityPick = () => (app.settings ? autoFor(app.settings.style).intensity : 1);
+
+/** Shows an intensity (1 = as designed) on the slider's readout and track. */
+function showIntensity(value: number, pick: number): void {
+  const pct = `${Math.round(value * 100)}%`;
+  $("intensity-value").textContent = pct;
+  const slider = $<HTMLInputElement>("intensity");
+  slider.style.setProperty("--fill", `${(value / MAX_INTENSITY) * 100}%`);
+  slider.setAttribute("aria-valuetext", value === pick ? `${pct}, Lacquer's pick` : pct);
+}
+
+function syncSlider(value: number, pick: number): void {
+  $<HTMLInputElement>("intensity").value = String(Math.round(value * 100));
+  $("intensity")
+    .parentElement!.querySelector<HTMLElement>(".slider-auto")!
+    .style.setProperty("--at", String(pick / MAX_INTENSITY));
+  showIntensity(value, pick);
+}
+
 /** Marks the chosen value in each row, and Lacquer's pick with a dot. */
 function syncChips(): void {
   const { settings, listening } = app;
@@ -41,6 +63,7 @@ function syncChips(): void {
       chip.toggleAttribute("data-auto", v === pick);
     }
   }
+  syncSlider(settings.intensity, auto.intensity);
   $<HTMLButtonElement>("reset-auto").disabled = JSON.stringify(settings) === JSON.stringify(autoFor(listening.style));
 }
 
@@ -110,5 +133,11 @@ export function initAdjust(): void {
       if (chip) onChip(group.dataset.setting as keyof Settings, Number(chip.dataset.value));
     });
   }
+  const slider = $<HTMLInputElement>("intensity");
+  const sliderValue = () => Number(slider.value) / 100;
+  slider.addEventListener("input", () => showIntensity(sliderValue(), intensityPick()));
+  slider.addEventListener("change", () => {
+    if (app.settings && app.settings.intensity !== sliderValue()) change({ ...app.settings, intensity: sliderValue() });
+  });
   $("reset-auto").addEventListener("click", () => app.listening && change(autoFor(app.listening.style)));
 }

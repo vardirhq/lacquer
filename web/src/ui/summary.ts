@@ -72,7 +72,8 @@ function multibandLine(r: Report, s: Settings): string {
 }
 
 function glueLine(r: Report, s: Settings): string {
-  const { name, ratio } = GLUE[s.glue];
+  const { name } = GLUE[s.glue];
+  const ratio = `${+r.glueRatio.toFixed(1)}:1`;
   if (s.glue === 0) return "No glue compression.";
   if (r.glueMaxDb < 0.1) return `Glue compression (${name}, ${ratio}) found nothing to even out.`;
   return `Glued the mix with ${name} compression (${ratio}): about ${num(r.glueAverageDb)} dB on average, and up to ${num(r.glueMaxDb)} dB on the loudest passages.`;
@@ -93,8 +94,20 @@ function levelLines(r: Report, s: Settings): string[] {
   return lines;
 }
 
+/** A line on intensity when it isn't 100%. At 0% the EQ and compressors didn't run. */
+function intensityLine(s: Settings): string[] {
+  const pct = `${Math.round(s.intensity * 100)}%`;
+  if (s.intensity === 1) return [];
+  if (s.intensity === 0)
+    return ["Intensity at 0%: no EQ and no compression, so only the bass, level and peaks were set."];
+  const harder = s.intensity > 1 ? "harder than usual, " : "";
+  return [`Intensity at ${pct}: the EQ and compression worked ${harder}at ${pct} of their usual strength.`];
+}
+
 export function showSummary(r: Report, s: Settings): void {
-  const lines = [toneLine(r, s), bassLine(r), multibandLine(r, s), glueLine(r, s), ...levelLines(r, s)];
+  const shaping =
+    s.intensity === 0 ? [bassLine(r)] : [toneLine(r, s), bassLine(r), multibandLine(r, s), glueLine(r, s)];
+  const lines = [...intensityLine(s), ...shaping, ...levelLines(r, s)];
   $("summary").replaceChildren(
     ...lines.map((t, i) => {
       const li = document.createElement("li");

@@ -15,7 +15,16 @@ const SEGMENTS = 40;
 /** Pause on the finished state before switching to the results, in ms. */
 const FINISH_PAUSE_MS = 450;
 /** Sent with an auto job; the worker replaces it with its own picks. */
-const PLACEHOLDER: Settings = { style: 1, target: -14, ceiling: -1, tone: 1, glue: 1, bass: 120, multiband: 1 };
+const PLACEHOLDER: Settings = {
+  style: 1,
+  target: -14,
+  ceiling: -1,
+  tone: 1,
+  glue: 1,
+  bass: 120,
+  multiband: 1,
+  intensity: 1,
+};
 
 type StageState = "waiting" | "active" | "done";
 

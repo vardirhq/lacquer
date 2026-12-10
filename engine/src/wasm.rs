@@ -115,6 +115,9 @@ pub struct MasterResult {
     pub glue_average_db: f64,
     #[wasm_bindgen(readonly)]
     pub glue_max_db: f64,
+    /// The ratio glue compressed at, after intensity (0 when off).
+    #[wasm_bindgen(readonly)]
+    pub glue_ratio: f64,
     /// Mono low end: crossover in Hz (0 when off), and how wide the bass was
     /// before, as side-to-mid level below the crossover in dB.
     #[wasm_bindgen(readonly)]
@@ -188,6 +191,7 @@ pub fn master(
     mono_bass_hz: f64,
     multiband: bool,
     auto_tone: i32,
+    intensity: f64,
     on_pass: Option<js_sys::Function>,
 ) -> Result<MasterResult, JsError> {
     let mut s = MasterSettings {
@@ -197,6 +201,7 @@ pub fn master(
         mono_bass_hz: (mono_bass_hz > 0.0).then_some(mono_bass_hz),
         multiband,
         auto_tone: (auto_tone >= 0).then(|| Style::from_index(auto_tone as u8)),
+        intensity,
         ..Default::default()
     };
     s.limiter.ceiling_db = ceiling_db;
@@ -220,6 +225,7 @@ pub fn master(
         max_gain_reduction_db: m.report.max_gain_reduction_db,
         glue_average_db: m.report.glue.average_db,
         glue_max_db: m.report.glue.max_db,
+        glue_ratio: m.report.glue_ratio.unwrap_or(0.0),
         bass_crossover_hz: m.report.bass.map_or(0.0, |b| b.crossover_hz),
         bass_width_before_db: m.report.bass.map_or(f64::NEG_INFINITY, |b| b.width_before_db),
         eq_mid: m.report.eq.map(|c| c.mid.to_vec()).unwrap_or_default(),

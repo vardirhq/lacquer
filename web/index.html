@@ -231,6 +231,17 @@
               </div>
             </div>
             <div class="adjust-row">
+              <div class="slider-head">
+                <label class="label" for="intensity">Intensity</label>
+                <output class="slider-value" id="intensity-value" for="intensity">100%</output>
+              </div>
+              <div class="slider">
+                <input type="range" id="intensity" min="0" max="150" step="25" value="100" aria-describedby="intensity-hint" />
+                <span class="auto-dot slider-auto" aria-hidden="true"></span>
+              </div>
+              <p class="muted small slider-hint" id="intensity-hint">How hard the tone and compression work. Loudness stays as set.</p>
+            </div>
+            <div class="adjust-row">
               <span class="label" id="target-label">Loudness · LUFS</span>
               <div class="chips" role="group" aria-labelledby="target-label" data-setting="target">
                 <button type="button" class="chip chip-sm" data-value="-16"><span class="chip-value">−16</span></button>
