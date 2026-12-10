@@ -44,6 +44,11 @@ export interface Listening {
   pulse: number;
   widthDb: number;
   bassWidthDb: number;
+  /**
+   * The genre the mix sounds closest to ("heavy metal"), when the genre
+   * classifier picked the style; otherwise undefined.
+   */
+  genre?: string;
   /** Indexed by style. */
   plans: Plan[];
 }

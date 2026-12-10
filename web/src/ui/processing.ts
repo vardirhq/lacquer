@@ -55,7 +55,7 @@ function resetStages(): void {
     original!.nativeRate ? `${khz(original!.sampleRate)}, kept as is` : `Resampled to ${khz(original!.sampleRate)}`,
   );
   stage("measure", "active", "Loudness and true peak");
-  stage("listen", "waiting", "Tone, beat, low end");
+  stage("listen", "waiting", "Genre, tone, beat, low end");
   for (const name of ["tone", "bass", "width", "multiband", "glue"]) {
     showStage(name, true);
     stage(name, "waiting", "Waiting");
@@ -74,7 +74,7 @@ function activateFirstStep(s: Settings): void {
 }
 
 function onListened(l: Listening, s: Settings): void {
-  const style = lower(STYLE_NAMES[l.style]);
+  const style = l.genre ? `like ${l.genre}` : lower(STYLE_NAMES[l.style]);
   stage("listen", "done", `Sounds ${style}`);
   $("proc-settings").textContent = `${STYLE_NAMES[s.style]} · ${num(s.target, 0)} LUFS · ${num(s.ceiling)} dBTP`;
   $("proc-status").textContent = `Sounds ${style}. Mastering to suit…`;
@@ -134,7 +134,7 @@ export function masterAutomatically(): void {
     if (msg.type === "measured") {
       maxPasses = msg.maxPasses;
       stage("measure", "done", `${num(msg.input.integratedLufs)} LUFS · ${num(msg.input.truePeakDbtp, 1, true)} dBTP`);
-      stage("listen", "active", "Tone, beat, low end");
+      stage("listen", "active", "Genre, tone, beat, low end");
       setProgress(0.18);
     } else if (msg.type === "listened") {
       app.listening = msg.listening;

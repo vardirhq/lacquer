@@ -12,9 +12,10 @@ subscription: a Rust engine compiled to WebAssembly does all the work right in t
 ## How it works
 
 1. **Drop a WAV, FLAC or MP3.** It's decoded at its own sample rate, not resampled. Lacquer listens first: how loud and dynamic the mix is, its tonal balance, the sub bass,
-   how steady the beat is and how wide the stereo is.
+   how steady the beat is, how wide the stereo is, and which genre it sounds like.
 2. **It picks a style and masters to suit.** Acoustic, pop, rock or beat-driven, each with its own loudness target and
-   processing. If you have a finished track you like, add it as a reference and Lacquer matches its tonal balance instead.
+   processing. A genre classifier that runs in your browser decides which: heavy metal gets the rock settings, even
+   though its steady pulse would make it look beat-driven to measurements alone. When it can't tell, Lacquer goes by the measurements. If you have a finished track you like, add it as a reference and Lacquer matches its tonal balance instead.
 3. **Compare honestly, then make it yours.** Switch between original and master at the same spot, at the same loudness,
    because louder always sounds better and that shouldn't decide for you. Turn the intensity down for a lighter touch
    or up for more, or change any single setting, and the master updates in seconds. Download a 24-bit WAV when you're happy, or a dithered 16-bit one for CD.
@@ -63,7 +64,7 @@ are kept in a log in your browser and can be exported as CSV.
 
 ## Status
 
-Lacquer is an **early beta**. Everything above works today. Next up: finer genre detection, and running the listening tests against commercial services.
+Lacquer is an **early beta**. Everything above works today. Next up: running the listening tests against commercial services, and settings tuned per genre.
 See the [roadmap](docs/ROADMAP.md) for the full list, and the [architecture notes](docs/ARCHITECTURE.md)
 for how the engine fits together.
 
@@ -75,9 +76,11 @@ That's exactly the feedback that improves it.
 ```
 engine/   Rust audio engine (analysis, processing chain), compiled to WebAssembly
 web/      TypeScript + Vite front end
-scripts/  Repository checks (file sizes)
+scripts/  Repository checks (file sizes), and the genre model's converter
 docs/     Architecture, roadmap and code style
 ```
+
+The genre classifier is YAMNet (Google, Apache-2.0), converted for Lacquer; see [web/src/models](web/src/models/README.md).
 
 Contributions follow [docs/CODE_STYLE.md](docs/CODE_STYLE.md): small files and functions, a fixed folder layout, and formatting and lint checks that CI enforces.
 

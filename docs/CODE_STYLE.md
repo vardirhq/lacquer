@@ -26,6 +26,7 @@ Rules for Lacquer's code. CI enforces the ones marked **(checked)**; the rest ar
 | `engine/` | The worker, the messages it sends (`protocol.ts`) and starting or stopping jobs (`run.ts`). The only code that talks to WebAssembly. | No |
 | `lib/` | Helpers with no knowledge of the page: audio decoding and playback, formatting, small DOM and motion utilities. | Only `dom.ts` |
 | `ui/` | One module per screen or panel. Each exports `initX()` to wire its listeners, and `showX()` functions to draw. The listening test's modules are in `ui/listen/`. | Yes |
+| `models/` | The genre classifier's weights and their licence. Made by `scripts/yamnet/convert.py`, not by hand. | — |
 | `styles/` | `base.css` (tokens, type, frame), `components.css` (shared pieces), `views.css` (screen layouts), `motion.css` (all animation), `listen.css` (the listening test page). | — |
 
 - `main.ts` and `listen.ts` only wire modules together.

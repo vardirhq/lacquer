@@ -9,14 +9,18 @@ pub mod dynamics;
 pub mod eq;
 pub mod features;
 pub mod filters;
+pub mod genre;
 pub mod limiter;
+pub mod melspec;
 pub mod multiband;
 pub mod oversample;
 pub mod profile;
+pub mod resample;
 pub mod spectrum;
 pub mod stereo;
 mod wasm;
 pub mod width;
+pub mod yamnet;
 
 #[cfg(test)]
 pub(crate) mod test_signals {

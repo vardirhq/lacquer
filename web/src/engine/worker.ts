@@ -8,6 +8,7 @@ import init, {
   analyze,
   eq_band_centers,
   listen,
+  load_genre_model,
   master,
   max_passes,
   type Analysis,
@@ -24,11 +25,27 @@ import {
   type StyleIndex,
   type ToWorker,
 } from "./protocol";
+import genreModelUrl from "../models/yamnet-genres.bin?url";
 
 /** Numbers per style in `Listening.plans()`; see engine/src/wasm.rs. */
 const PLAN_FIELDS = 7;
 
 const ready = init();
+
+/**
+ * Fetches the genre classifier (3.3 MB, from this site like the rest of the
+ * page; the browser caches it). Only jobs that listen first need it. If it
+ * can't be loaded, styles come from the measured features alone.
+ */
+async function loadGenreModel(): Promise<void> {
+  try {
+    const response = await fetch(genreModelUrl);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    load_genre_model(new Uint8Array(await response.arrayBuffer()));
+  } catch (err) {
+    console.warn("Genre model not loaded; picking styles from the measured features alone.", err);
+  }
+}
 const post = (msg: FromWorker, transfer: Transferable[] = []) => self.postMessage(msg, transfer);
 
 /** Copies a measurement out of WebAssembly memory and frees it. */
@@ -61,6 +78,7 @@ function listenAndPick(job: ToWorker): Settings {
     pulse: l.pulse,
     widthDb: l.width_db,
     bassWidthDb: l.bass_width_db,
+    genre: l.genre(),
     plans,
   };
   l.free();
@@ -121,6 +139,7 @@ self.addEventListener("message", async (e: MessageEvent<ToWorker>) => {
   const job = e.data;
   try {
     await ready;
+    if (job.auto) await loadGenreModel();
     const started = performance.now();
     let settings = job.settings;
     if (job.auto) settings = listenAndPick(job);

@@ -59,6 +59,7 @@ export function showTraits(list: HTMLElement, l: Listening, style: StyleIndex = 
 }
 
 function sentence(l: Listening): string {
+  if (l.genre) return `Sounds like ${l.genre}, so Lacquer uses its ${lower(STYLE_NAMES[l.style])} settings.`;
   switch (l.style) {
     case 3:
       return `Sounds beat-driven: a steady beat${l.subDb > -15 ? " over solid sub bass" : ""}.`;
