@@ -25,9 +25,9 @@
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
           </svg>
-          Processed on this device. Nothing is uploaded.
+          <span class="wide-only">Processed on this device.</span> Nothing is uploaded.
         </span>
-        <a href="https://github.com/vardirhq/lacquer">Source on GitHub</a>
+        <a href="https://github.com/vardirhq/lacquer"><span class="wide-only">Source on </span>GitHub</a>
       </div>
     </header>
 
@@ -209,14 +209,37 @@
         </div>
 
 
-        <div class="split">
-          <section class="panel summary">
-            <h2 class="h-panel">What Lacquer heard</h2>
-            <p class="heard" id="heard"></p>
-            <ul class="traits" id="traits" aria-label="Traits"></ul>
-            <h2 class="h-panel">What it did</h2>
-            <ul class="did" id="summary"></ul>
-          </section>
+        <div class="split split-sidebar">
+          <div class="stack">
+            <section class="panel summary">
+              <h2 class="h-panel">What Lacquer heard</h2>
+              <p class="heard" id="heard"></p>
+              <ul class="traits" id="traits" aria-label="Traits"></ul>
+              <h2 class="h-panel">What it did</h2>
+              <ul class="did" id="summary"></ul>
+            </section>
+            <section class="panel tone" id="tone-panel" hidden>
+              <div class="tone-head">
+                <div>
+                  <h2 class="h-panel" id="tone-heading">Tone</h2>
+                  <p class="muted small" id="tone-caption"></p>
+                </div>
+                <div class="legend" id="tone-legend">
+                  <span class="legend-item"><span class="legend-swatch legend-mid"></span>Mid (centre)</span>
+                  <span class="legend-item" id="legend-side"><span class="legend-swatch legend-side"></span>Side (width)</span>
+                </div>
+              </div>
+              <div class="chart" id="tone-chart">
+                <svg id="tone-svg" role="img" aria-labelledby="tone-chart-title"><title id="tone-chart-title">EQ applied, in dB, by frequency</title></svg>
+                <div class="chart-tip" id="tone-tip" hidden></div>
+              </div>
+              <details class="values">
+                <summary>Show values</summary>
+                <div class="table-wrap"><table id="tone-table"></table></div>
+              </details>
+            </section>
+          </div>
+
           <section class="panel adjust" id="adjust" aria-labelledby="adjust-label">
             <div class="adjust-head">
               <h2 class="h-panel" id="adjust-label">Adjust</h2>
@@ -305,26 +328,6 @@
           </section>
         </div>
 
-        <section class="panel tone" id="tone-panel" hidden>
-          <div class="tone-head">
-            <div>
-              <h2 class="h-panel" id="tone-heading">Tone</h2>
-              <p class="muted small" id="tone-caption"></p>
-            </div>
-            <div class="legend" id="tone-legend">
-              <span class="legend-item"><span class="legend-swatch legend-mid"></span>Mid (centre)</span>
-              <span class="legend-item" id="legend-side"><span class="legend-swatch legend-side"></span>Side (width)</span>
-            </div>
-          </div>
-          <div class="chart" id="tone-chart">
-            <svg id="tone-svg" role="img" aria-labelledby="tone-chart-title"><title id="tone-chart-title">EQ applied, in dB, by frequency</title></svg>
-            <div class="chart-tip" id="tone-tip" hidden></div>
-          </div>
-          <details class="values">
-            <summary>Show values</summary>
-            <div class="table-wrap"><table id="tone-table"></table></div>
-          </details>
-        </section>
       </div>
     </main>
 

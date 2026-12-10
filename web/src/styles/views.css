@@ -1,7 +1,7 @@
 /* Screen layouts: empty, processing and results. */
 
 /* Empty */
-.dropzone { background: var(--deep); border: 1.5px dashed var(--line-strong); border-radius: 18px; padding: 64px 32px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 20px; transition: border-color 0.15s; }
+.dropzone { background: radial-gradient(60% 55% at 50% 0%, rgba(255, 106, 61, 0.09), transparent), var(--deep); border: 1.5px dashed var(--line-strong); border-radius: 18px; padding: 64px 32px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 20px; transition: border-color 0.15s; }
 .dropzone h1 { margin: 0; font: 600 44px/1.1 var(--display); letter-spacing: -0.02em; }
 .lede { margin: 0; max-width: 560px; color: var(--muted); font-size: 17px; }
 .drop-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; margin-top: 8px; }
@@ -27,8 +27,8 @@
 .segments { display: flex; gap: 4px; height: 14px; }
 .segments span { flex: 1; border-radius: 2px; background: var(--off); transition: background 0.2s; }
 .segments span.on { background: var(--master); }
-.stages { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 12px; }
-.stages li { flex: 1 1 200px; background: #1b1d20; border: 1px solid transparent; border-radius: 12px; padding: 13px 15px; display: flex; flex-direction: column; gap: 4px; }
+.stages { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.stages li { background: #1b1d20; border: 1px solid transparent; border-radius: 12px; padding: 13px 15px; display: flex; flex-direction: column; gap: 4px; }
 .stage-name { display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--muted); }
 .stage-icon { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #5a5d61; flex: none; }
 .stages li.done .stage-name { color: var(--fg); }
@@ -78,7 +78,10 @@
 .totals > div { flex: 1 1 120px; display: flex; flex-direction: column; gap: 4px; }
 .total { font-size: 18px; }
 
-.summary { flex: 999 1 600px; border-radius: 18px; padding: 24px 28px; display: flex; flex-direction: column; gap: 12px; }
+/* Report and tone chart on the left, settings beside them */
+.stack { flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+.split-sidebar { align-items: flex-start; }
+.summary { border-radius: 18px; padding: 24px 28px; display: flex; flex-direction: column; gap: 12px; }
 .summary .h-panel + .h-panel, .summary ul + .h-panel { margin-top: 10px; }
 .did { margin: 0; padding-left: 20px; color: var(--body); display: flex; flex-direction: column; gap: 6px; }
 .heard { margin: 0; color: var(--fg); font-size: 16px; }
@@ -100,8 +103,8 @@
 .chip[data-auto]::after, .auto-dot { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--original); }
 .chip[data-auto]::after { position: absolute; top: 6px; right: 6px; }
 .auto-dot { display: inline-block; margin-right: 8px; vertical-align: 1px; }
-.adjust .chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.adjust .chip { min-width: 0; padding: 0 6px; justify-content: center; text-align: center; }
+.adjust .chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); }
+.adjust .chip { min-width: 0; padding: 0 10px; justify-content: center; text-align: center; }
 
 /* Intensity slider: orange up to the value, a gold dot at Lacquer's pick */
 .slider-head { display: flex; justify-content: space-between; align-items: baseline; }
@@ -124,4 +127,10 @@
   .h-section { font-size: 28px; }
   .stage, .player { padding: 20px; }
   .switch { margin-left: 0; }
+  .wide-only { display: none; }
+  .narrow-only { display: inline; }
+  .topbar-meta { width: 100%; justify-content: space-between; gap: 12px; }
+  .filestrip .actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .filestrip .btn-primary { grid-column: 1 / -1; order: -1; }
+  .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
