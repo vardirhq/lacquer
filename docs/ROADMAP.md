@@ -13,7 +13,7 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [x] Corrective EQ toward a target curve (linear-phase, capped at ±6 dB, no sub-bass boosts)
 - [x] Auto mode: listen to the mix (dynamics, tonal tilt, sub bass, beat strength, width), pick one of four broad styles (acoustic, pop, rock, beat-driven) and that style's settings; adjust everything afterwards with live re-mastering
 - [x] Auto tone: tilt the mix back toward its style's usual range only when it falls outside it (ranges measured on 54 freely licensed releases)
-- [ ] Finer genre detection (a trained classifier; needs a model with a GPL-compatible licence)
+- [x] Finer genre detection: YAMNet (Apache-2.0), cut down to its 60 music genres and run in the browser, decides the style when it is clear (above half of the genre evidence in one family); the measured features decide otherwise. On 58 tagged Creative Commons tracks, the right family rose from 41% to 60%
 - [ ] Genre target curves built from statistics of commercial masters (statistics only, no audio stored)
 - [x] Reference-track mode (match a track you upload), with an EQ chart in the results
 - [x] Glue compression: stereo-linked, soft knee, bass-filtered detector, threshold set from the track's own levels (off / gentle 2:1 / firm 3:1)

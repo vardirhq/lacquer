@@ -7,12 +7,27 @@ import { app, player } from "../state";
 import { setPlaying } from "./playback";
 import { masterAutomatically } from "./processing";
 import { clearEmptyError, showEmptyError } from "./views";
+import genreModelUrl from "../models/yamnet-genres.bin?url";
+
+let modelRequested = false;
+
+/**
+ * Starts downloading the genre classifier while the file decodes, so the
+ * worker finds it in the browser's cache. Only once, and only for visitors
+ * who load a mix.
+ */
+function warmGenreModel(): void {
+  if (modelRequested) return;
+  modelRequested = true;
+  fetch(genreModelUrl).catch(() => (modelRequested = false));
+}
 
 async function loadFile(file: File): Promise<void> {
   if (!$("view-processing").hidden) return;
   clearEmptyError();
   player.reset();
   setPlaying(false);
+  warmGenreModel();
   try {
     app.original = await decode(file);
   } catch {

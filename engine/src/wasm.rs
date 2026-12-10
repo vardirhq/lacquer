@@ -1,14 +1,18 @@
 //! JavaScript bindings.
 
+use std::cell::RefCell;
+
 use wasm_bindgen::prelude::*;
 
 use crate::analysis::{self, Measurement};
 use crate::chain::{self, MasterSettings, Reference};
 use crate::compressor::Glue;
 use crate::features;
+use crate::genre::{self, Genres};
 use crate::profile::{self, Style};
 use crate::spectrum::BAND_CENTERS;
 use crate::width::Width;
+use crate::yamnet::Model;
 
 #[wasm_bindgen]
 #[derive(Clone, Copy)]
@@ -33,6 +37,20 @@ impl From<Measurement> for Analysis {
 #[wasm_bindgen]
 pub fn analyze(left: &[f32], right: &[f32], sample_rate: u32) -> Result<Analysis, JsError> {
     analysis::measure(left, right, sample_rate).map(Into::into).map_err(|e| JsError::new(&e))
+}
+
+thread_local! {
+    /// The genre classifier, once the page has fetched it.
+    static GENRE_MODEL: RefCell<Option<Model>> = const { RefCell::new(None) };
+}
+
+/// Loads the genre classifier's weights (the file `scripts/yamnet/convert.py`
+/// writes). Without it, styles come from the measured features alone.
+#[wasm_bindgen]
+pub fn load_genre_model(bytes: &[u8]) -> Result<(), JsError> {
+    let model = Model::from_bytes(bytes).map_err(|e| JsError::new(&e))?;
+    GENRE_MODEL.with(|m| *m.borrow_mut() = Some(model));
+    Ok(())
 }
 
 /// Numbers per style in [`Listening::plans`]; `PLAN_FIELDS` in worker.ts.
@@ -60,6 +78,11 @@ pub struct Listening {
     pub width_db: f64,
     #[wasm_bindgen(readonly)]
     pub bass_width_db: f64,
+    /// Share of the genre evidence for the detected style, when the genre
+    /// classifier picked it; NaN when the features did.
+    #[wasm_bindgen(readonly)]
+    pub genre_share: f64,
+    genre: Option<String>,
     plans: Vec<f64>,
 }
 
@@ -72,6 +95,23 @@ impl Listening {
     pub fn plans(&self) -> Vec<f64> {
         self.plans.clone()
     }
+
+    /// The genre the mix sounds closest to ("heavy metal"), when the genre
+    /// classifier picked the style and that genre has a name to show.
+    pub fn genre(&self) -> Option<String> {
+        self.genre.clone()
+    }
+}
+
+/// The share and name to report, if the genres decided the style.
+fn genre_verdict(genres: Option<&Genres>, style: Style) -> (f64, Option<String>) {
+    match genres.map(|g| (g, g.family())) {
+        Some((g, (family, share))) if family == style && share >= profile::GENRE_TRUST => {
+            let name = g.top_named(family).and_then(|i| genre::CLASSES[i].name).map(String::from);
+            (share, name)
+        }
+        _ => (f64::NAN, None),
+    }
 }
 
 /// Listens to a mix: measures it, describes it and picks a style.
@@ -81,6 +121,11 @@ pub fn listen(left: &[f32], right: &[f32], sample_rate: u32) -> Result<Listening
     if !f.loudness.integrated_lufs.is_finite() {
         return Err(JsError::new("the file is silent or too short to measure"));
     }
+    let lufs = f.loudness.integrated_lufs;
+    let genres = GENRE_MODEL
+        .with(|m| m.borrow().as_ref().and_then(|model| genre::classify(model, left, right, sample_rate, lufs)));
+    let style = profile::detect(&f, genres.as_ref());
+    let (genre_share, genre) = genre_verdict(genres.as_ref(), style);
     let mut plans = Vec::with_capacity(4 * PLAN_FIELDS);
     for i in 0..4 {
         let style = Style::from_index(i);
@@ -91,7 +136,7 @@ pub fn listen(left: &[f32], right: &[f32], sample_rate: u32) -> Result<Listening
     }
     Ok(Listening {
         loudness: f.loudness.into(),
-        style: profile::detect(&f) as u8,
+        style: style as u8,
         plr_db: f.plr_db,
         tilt_db_per_octave: f.tilt_db_per_octave,
         sub_db: f.sub_db,
@@ -99,6 +144,8 @@ pub fn listen(left: &[f32], right: &[f32], sample_rate: u32) -> Result<Listening
         pulse: f.pulse,
         width_db: f.width_db,
         bass_width_db: f.bass_width_db,
+        genre_share,
+        genre,
         plans,
     })
 }
