@@ -32,3 +32,6 @@ export const GLUE = [
   { name: "gentle", ratio: "2:1" },
   { name: "firm", ratio: "3:1" },
 ];
+
+/** Width settings, by index. */
+export const WIDTH = ["As mixed", "Wider", "Widest"];

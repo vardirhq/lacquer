@@ -8,6 +8,7 @@ use crate::compressor::Glue;
 use crate::features;
 use crate::profile::{self, Style};
 use crate::spectrum::BAND_CENTERS;
+use crate::width::Width;
 
 #[wasm_bindgen]
 #[derive(Clone, Copy)]
@@ -33,6 +34,9 @@ impl From<Measurement> for Analysis {
 pub fn analyze(left: &[f32], right: &[f32], sample_rate: u32) -> Result<Analysis, JsError> {
     analysis::measure(left, right, sample_rate).map(Into::into).map_err(|e| JsError::new(&e))
 }
+
+/// Numbers per style in [`Listening::plans`]; `PLAN_FIELDS` in worker.ts.
+const PLAN_FIELDS: usize = 7;
 
 /// What auto mode heard in a mix, and the settings it suggests.
 #[wasm_bindgen]
@@ -61,10 +65,10 @@ pub struct Listening {
 
 #[wasm_bindgen]
 impl Listening {
-    /// Suggested settings for each style, 6 numbers per style (by style
-    /// index): target LUFS, glue (0–2), mono bass Hz, multiband (0 or 1),
-    /// and the low and high end of the style's usual tonal tilt in dB per
-    /// octave.
+    /// Suggested settings for each style, [`PLAN_FIELDS`] numbers per style
+    /// (by style index): target LUFS, glue (0–2), mono bass Hz, multiband
+    /// (0 or 1), width (0–2), and the low and high end of the style's usual
+    /// tonal tilt in dB per octave.
     pub fn plans(&self) -> Vec<f64> {
         self.plans.clone()
     }
@@ -77,12 +81,13 @@ pub fn listen(left: &[f32], right: &[f32], sample_rate: u32) -> Result<Listening
     if !f.loudness.integrated_lufs.is_finite() {
         return Err(JsError::new("the file is silent or too short to measure"));
     }
-    let mut plans = Vec::with_capacity(24);
+    let mut plans = Vec::with_capacity(4 * PLAN_FIELDS);
     for i in 0..4 {
         let style = Style::from_index(i);
         let p = profile::plan(style, &f);
         let (lo, hi) = style.tilt_range();
-        plans.extend([p.target_lufs, p.glue as u8 as f64, p.mono_bass_hz, p.multiband as u8 as f64, lo, hi]);
+        let (glue, multiband, width) = (p.glue as u8 as f64, p.multiband as u8 as f64, p.width as u8 as f64);
+        plans.extend([p.target_lufs, glue, p.mono_bass_hz, multiband, width, lo, hi]);
     }
     Ok(Listening {
         loudness: f.loudness.into(),
@@ -127,6 +132,7 @@ pub struct MasterResult {
     eq_mid: Vec<f64>,
     eq_side: Vec<f64>,
     multiband: Vec<f64>,
+    width: Vec<f64>,
 }
 
 #[wasm_bindgen]
@@ -152,6 +158,11 @@ impl MasterResult {
     /// lows, mids and highs in turn (6 numbers). Empty when it was off.
     pub fn multiband(&self) -> Vec<f64> {
         self.multiband.clone()
+    }
+    /// Stereo width: dB the side signal was raised, and side-to-mid level
+    /// above 300 Hz before and after, in dB (3 numbers). Empty when off.
+    pub fn width(&self) -> Vec<f64> {
+        self.width.clone()
     }
 }
 
@@ -192,6 +203,7 @@ pub fn master(
     multiband: bool,
     auto_tone: i32,
     intensity: f64,
+    width: u8,
     on_pass: Option<js_sys::Function>,
 ) -> Result<MasterResult, JsError> {
     let mut s = MasterSettings {
@@ -202,6 +214,7 @@ pub fn master(
         multiband,
         auto_tone: (auto_tone >= 0).then(|| Style::from_index(auto_tone as u8)),
         intensity,
+        width: Width::from_index(width),
         ..Default::default()
     };
     s.limiter.ceiling_db = ceiling_db;
@@ -235,5 +248,6 @@ pub fn master(
             .multiband
             .map(|b| b.iter().flat_map(|r| [r.average_db, r.max_db]).collect())
             .unwrap_or_default(),
+        width: m.report.width.map(|w| vec![w.applied_db, w.before_db, w.after_db]).unwrap_or_default(),
     })
 }

@@ -61,6 +61,18 @@ function bassLine(r: Report): string {
   return `Made everything below ${hz} mono. Before, ${before}.`;
 }
 
+function widthLine(r: Report): string | undefined {
+  const w = r.width;
+  if (!w) return undefined;
+  if (w.beforeDb < -40) return "The mix is mono, so there was no stereo image to widen.";
+  const b = w.beforeDb;
+  const sides = b > 0.5 ? `${num(b)} dB louder than` : b >= -0.5 ? "as loud as" : `only ${num(-b)} dB below`;
+  if (w.appliedDb < 0.05)
+    return `The mix was already wide (above 300 Hz its sides were ${sides} the centre), so Lacquer left the width as is.`;
+  const capped = w.afterDb > -3.05 ? ", as far as it goes while keeping the centre solid" : "";
+  return `Widened the stereo image above 300 Hz: the sides came up ${num(w.appliedDb)} dB${capped}. Mono playback is unchanged.`;
+}
+
 const BAND_NAMES = ["lows (below 150 Hz)", "mids", "highs (above 4 kHz)"];
 
 function multibandLine(r: Report, s: Settings): string {
@@ -105,8 +117,8 @@ function intensityLine(s: Settings): string[] {
 }
 
 export function showSummary(r: Report, s: Settings): void {
-  const shaping =
-    s.intensity === 0 ? [bassLine(r)] : [toneLine(r, s), bassLine(r), multibandLine(r, s), glueLine(r, s)];
+  const stereo = [bassLine(r), widthLine(r)].filter((t) => t !== undefined);
+  const shaping = s.intensity === 0 ? stereo : [toneLine(r, s), ...stereo, multibandLine(r, s), glueLine(r, s)];
   const lines = [...intensityLine(s), ...shaping, ...levelLines(r, s)];
   $("summary").replaceChildren(
     ...lines.map((t, i) => {

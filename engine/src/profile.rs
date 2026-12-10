@@ -5,6 +5,7 @@ use crate::compressor::Glue;
 use crate::eq::Curve;
 use crate::features::Features;
 use crate::spectrum::{BANDS, BAND_CENTERS};
+use crate::width::Width;
 
 /// Broad families of music. Lacquer tells these apart from the features
 /// above; finer genres (house from techno, say) are beyond simple features.
@@ -66,6 +67,7 @@ pub struct Plan {
     pub glue: Glue,
     pub mono_bass_hz: f64,
     pub multiband: bool,
+    pub width: Width,
 }
 
 pub fn plan(style: Style, f: &Features) -> Plan {
@@ -83,7 +85,10 @@ pub fn plan(style: Style, f: &Features) -> Plan {
     };
     // Acoustic recordings keep each instrument's natural dynamics.
     let multiband = style != Style::Acoustic;
-    Plan { style, target_lufs, glue, mono_bass_hz, multiband }
+    // Width is a taste choice with no measured "usual" range yet, so auto
+    // mode keeps the mix's own image and leaves widening to the listener.
+    let width = Width::AsMixed;
+    Plan { style, target_lufs, glue, mono_bass_hz, multiband, width }
 }
 
 /// Most the automatic EQ moves any band, in dB.

@@ -128,6 +128,7 @@
             <li data-stage="listen"><span class="stage-name"><span class="stage-icon"></span>Listened</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="tone" hidden><span class="stage-name"><span class="stage-icon"></span>Tone</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="bass"><span class="stage-name"><span class="stage-icon"></span>Mono low end</span><span class="mono small muted" data-detail></span></li>
+            <li data-stage="width" hidden><span class="stage-name"><span class="stage-icon"></span>Stereo width</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="multiband"><span class="stage-name"><span class="stage-icon"></span>Multiband compression</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="glue"><span class="stage-name"><span class="stage-icon"></span>Glue compression</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="limit"><span class="stage-name"><span class="stage-icon"></span>Gain and limiting</span><span class="mono small muted" data-detail></span></li>
@@ -279,6 +280,14 @@
                 <button type="button" class="chip chip-sm" data-value="0"><span class="chip-value">Off</span></button>
                 <button type="button" class="chip chip-sm" data-value="80"><span class="chip-value">80</span></button>
                 <button type="button" class="chip chip-sm" data-value="120"><span class="chip-value">120</span></button>
+              </div>
+            </div>
+            <div class="adjust-row">
+              <span class="label" id="width-label">Stereo width</span>
+              <div class="chips" role="group" aria-labelledby="width-label" data-setting="width">
+                <button type="button" class="chip chip-sm" data-value="0"><span class="chip-value">As mixed</span></button>
+                <button type="button" class="chip chip-sm" data-value="1"><span class="chip-value">Wider</span></button>
+                <button type="button" class="chip chip-sm" data-value="2"><span class="chip-value">Widest</span></button>
               </div>
             </div>
             <div class="adjust-row">
