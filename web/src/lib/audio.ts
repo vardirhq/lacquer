@@ -61,10 +61,30 @@ export function levels({ left, right }: Stereo, bars: number): number[] {
   return out;
 }
 
-/** 24-bit PCM WAV. */
-export function encodeWav({ left, right, sampleRate }: Stereo): Blob {
+export type BitDepth = 16 | 24;
+
+/**
+ * Dither for 16-bit export: TPDF (triangular) noise of ±1 step, the sum of
+ * two uniform random values. It turns the rounding error into a steady,
+ * very quiet hiss instead of distortion that follows the music, which is
+ * audible on fades and quiet passages at 16 bits. 24-bit steps are already
+ * far below hearing, so 24-bit export is rounded without it.
+ */
+function tpdf(seed: number): () => number {
+  let x = seed >>> 0 || 1;
+  const uniform = () => {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    return (x >>> 0) / 4_294_967_296;
+  };
+  return () => uniform() - uniform();
+}
+
+/** PCM WAV at 24 bits, or 16 bits with TPDF dither. */
+export function encodeWav({ left, right, sampleRate }: Stereo, bits: BitDepth = 24): Blob {
   const frames = left.length;
-  const bytesPerSample = 3;
+  const bytesPerSample = bits / 8;
   const dataSize = frames * 2 * bytesPerSample;
   const buf = new ArrayBuffer(44 + dataSize);
   const v = new DataView(buf);
@@ -79,18 +99,17 @@ export function encodeWav({ left, right, sampleRate }: Stereo): Blob {
   v.setUint32(24, sampleRate, true);
   v.setUint32(28, sampleRate * 2 * bytesPerSample, true);
   v.setUint16(32, 2 * bytesPerSample, true);
-  v.setUint16(34, 24, true);
+  v.setUint16(34, bits, true);
   str(36, "data");
   v.setUint32(40, dataSize, true);
+  const max = 2 ** (bits - 1) - 1;
+  const noise = bits === 16 ? tpdf(0x5eed) : () => 0;
   let o = 44;
   for (let i = 0; i < frames; i++) {
     for (const ch of [left, right]) {
-      const s = Math.max(-1, Math.min(1, ch[i]));
-      const n = Math.round(s * 8_388_607);
-      v.setUint8(o, n & 0xff);
-      v.setUint8(o + 1, (n >> 8) & 0xff);
-      v.setUint8(o + 2, (n >> 16) & 0xff);
-      o += 3;
+      const n = Math.max(-max - 1, Math.min(max, Math.round(ch[i] * max + noise())));
+      for (let b = 0; b < bytesPerSample; b++) v.setUint8(o + b, (n >> (8 * b)) & 0xff);
+      o += bytesPerSample;
     }
   }
   return new Blob([buf], { type: "audio/wav" });
