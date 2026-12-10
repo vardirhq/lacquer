@@ -1,7 +1,7 @@
 /** The results screen: file details, meters and the written report. */
 
 import type { FromWorker, Report, Settings } from "../engine/protocol";
-import { encodeWav } from "../lib/audio";
+import { encodeWav, type BitDepth } from "../lib/audio";
 import { $, bind, countTo } from "../lib/dom";
 import { khz, num, time } from "../lib/format";
 import { app, player } from "../state";
@@ -109,13 +109,18 @@ export function showResults(msg: Done, inline: boolean): void {
   }
 }
 
+/** Saves the master as a WAV file next to the original's name. */
+function download(bits: BitDepth): void {
+  if (!app.mastered) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(encodeWav(app.mastered, bits));
+  const suffix = bits === 16 ? ", 16-bit" : "";
+  a.download = `${app.fileName.replace(/\.[^.]+$/, "")} (Lacquer master${suffix}).wav`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+
 export function initResults(): void {
-  $("download").addEventListener("click", () => {
-    if (!app.mastered) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(encodeWav(app.mastered));
-    a.download = `${app.fileName.replace(/\.[^.]+$/, "")} (Lacquer master).wav`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-  });
+  $("download").addEventListener("click", () => download(24));
+  $("download-16").addEventListener("click", () => download(16));
 }
