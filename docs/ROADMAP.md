@@ -32,7 +32,7 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 
 - [ ] A set of about 30 unmastered mixes across genres (e.g. from the Cambridge Music Technology multitrack library)
 - [ ] The same mixes mastered by eMastered, BandLab and Matchering
-- [ ] A blind, loudness-matched listening test page (MUSHRA-style) and a results log
+- [x] A blind, loudness-matched listening test page (MUSHRA-style) and a results log
 
 ## Stage 3: learned decisions
 

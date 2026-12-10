@@ -53,9 +53,17 @@ For example:
 - **Judged by ears, not feature counts.** The goal is to come close to commercial services such as eMastered and LANDR,
   measured with blind, loudness-matched listening tests.
 
+## Listening test
+
+Lacquer also has a [blind listening test page](https://vardirhq.github.io/lacquer/listen.html) for comparing masters of
+the same mix: yours, Lacquer's, a mastering service's, the unmastered mix. Name the files `Mix - Version`, choose them
+all, and rate each version from 0 to 100 without knowing which is which. Every version is turned down to the loudness of
+the quietest, so louder can't win, and lined up in time to the sample, so switching doesn't give anything away. Scores
+are kept in a log in your browser and can be exported as CSV.
+
 ## Status
 
-Lacquer is an **early beta**. Everything above works today. Next up: finer genre detection and the blind listening tests against commercial services.
+Lacquer is an **early beta**. Everything above works today. Next up: finer genre detection, and running the listening tests against commercial services.
 See the [roadmap](docs/ROADMAP.md) for the full list, and the [architecture notes](docs/ARCHITECTURE.md)
 for how the engine fits together.
 
