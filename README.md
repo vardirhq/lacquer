@@ -1,19 +1,64 @@
 # Lacquer
 
-**Free, open-source mastering that runs in your browser. Your music never leaves your machine.**
+**Drop a mix. Get a master. Your music never leaves your computer.**
 
-Lacquer aims to be a free alternative to automatic mastering services such as eMastered and LANDR. All processing happens locally in WebAssembly: there is no upload, no account and no server.
+Lacquer is free, open-source mastering that runs entirely in your browser. There's no upload, no account and no
+subscription: a Rust engine compiled to WebAssembly does all the work right in the tab.
 
-> **Status: early prototype.** Drop a mix and Lacquer listens to it, picks a style (acoustic, pop, rock or beat-driven) and masters it to suit: tone correction (or matching to a reference track you choose), mono low end, multiband and glue compression, a loudness target and true-peak limiting, including the peaks between samples. Then you can change any setting and the master updates, and download it as a 24-bit WAV, or a dithered 16-bit one for CD. Finer genre detection and optional stereo width are next. See [docs/ROADMAP.md](docs/ROADMAP.md).
+### [Try it now → vardirhq.github.io/lacquer](https://vardirhq.github.io/lacquer/)
 
-**Try it:** https://vardirhq.github.io/lacquer/
+![Lacquer's results screen: a mastered track with its waveform, an Original/Master switch, and loudness and true-peak meters](docs/images/results.png)
 
-## Principles
+## How it works
 
-- **Private:** audio is processed on your device and never uploaded.
-- **Transparent:** Lacquer reports what it changed, in numbers.
-- **Honest comparisons:** before/after playback is loudness-matched by default, because louder always sounds better.
-- **Measured against the best:** quality is judged by blind, loudness-matched listening tests against commercial services.
+1. **Drop a WAV, FLAC or MP3.** Lacquer listens first: how loud and dynamic the mix is, its tonal balance, the sub bass,
+   how steady the beat is and how wide the stereo is.
+2. **It picks a style and masters to suit.** Acoustic, pop, rock or beat-driven, each with its own loudness target and
+   processing. If you have a finished track you like, add it as a reference and Lacquer matches its tonal balance instead.
+3. **Compare honestly, then make it yours.** Switch between original and master at the same spot, at the same loudness,
+   because louder always sounds better and that shouldn't decide for you. Change any setting and the master updates in
+   seconds. Download a 24-bit WAV when you're happy, or a dithered 16-bit one for CD.
+
+## It tells you what it did
+
+Lacquer doesn't hide behind a single "magic" button. Every master comes with a plain-language report, in numbers.
+For example:
+
+> **Sounds beat-driven:** a steady beat over solid sub bass.
+>
+> - The mix was darker than most beat-driven masters, so Lacquer tilted it brighter around 1 kHz: up to +2.6 dB on top
+>   and −3.0 dB at the bottom.
+> - Tamed the loudest moments band by band: up to 1.3 dB in the lows (below 150 Hz), up to 0.2 dB in the mids.
+> - Glued the mix with firm compression (3:1): about 1.7 dB on average, and up to 4.9 dB on the loudest passages.
+> - Raised the level by 17.4 dB to reach −11 LUFS.
+> - Held every peak, including those between samples, at or under −1.0 dBTP.
+
+## What's in the chain
+
+| Stage | What it does for your track |
+| --- | --- |
+| **Tone** | A gentle linear-phase EQ toward what's usual for the style (only if the mix is outside that range), or toward your reference track. Never more than ±6 dB. |
+| **Mono low end** | Keeps the bass below 80 or 120 Hz centred, so it stays solid on club systems and when played in mono. The mono sum is untouched. |
+| **Multiband compression** | Three bands that catch a boomy note or a harsh cymbal without squashing the rest. |
+| **Glue compression** | Gentle 2:1 or firm 3:1, stereo-linked, with a detector that ignores the bass so the mix doesn't pump. |
+| **Loudness** | Gain to the target you choose (−16 to −9 LUFS), measured with the same standard streaming services use (EBU R128 / BS.1770). |
+| **True-peak limiting** | A look-ahead limiter that catches peaks *between* samples too, checked after rendering, which leaves headroom for conversion to MP3 or AAC. |
+
+## Why another mastering tool?
+
+- **Private by design.** Unreleased music stays on your machine. Nothing is uploaded, not even for analysis.
+- **Free, and staying free.** GPL-3.0, with no tiers, no watermark and no "export for $9.99".
+- **Judged by ears, not feature counts.** The goal is to come close to commercial services such as eMastered and LANDR,
+  measured with blind, loudness-matched listening tests.
+
+## Status
+
+Lacquer is an **early beta**. Everything above works today. Next up: finer genre detection, optional stereo width and
+an intensity control. See the [roadmap](docs/ROADMAP.md) for the full list, and the [architecture notes](docs/ARCHITECTURE.md)
+for how the engine fits together.
+
+Found a mix it handles badly? [Open an issue](https://github.com/vardirhq/lacquer/issues) and describe what you heard.
+That's exactly the feedback that improves it.
 
 ## Project layout
 
@@ -28,7 +73,7 @@ Contributions follow [docs/CODE_STYLE.md](docs/CODE_STYLE.md): small files and f
 
 ## Development
 
-Requirements: Rust (stable) with the `wasm32-unknown-unknown` target, [wasm-pack](https://rustwasm.github.io/wasm-pack/), and Node.js 20+.
+Requirements: Rust (rustup installs the version pinned in `engine/rust-toolchain.toml`) with the `wasm32-unknown-unknown` target, [wasm-pack](https://rustwasm.github.io/wasm-pack/), and Node.js 20+.
 
 ```sh
 rustup target add wasm32-unknown-unknown
