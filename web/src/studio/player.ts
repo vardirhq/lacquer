@@ -5,7 +5,7 @@
  * to the sample before the current one ends.
  */
 
-import { audible, dbToGain, type Clip, type Project, type Track } from "./model";
+import { audible, clipGainAt, dbToGain, type Clip, type Project, type Track } from "./model";
 import { sourceAudio } from "./sources";
 
 /** Queue the next cycle pass this long before the current one ends, in seconds. */
@@ -25,6 +25,20 @@ interface Segment {
   at: number;
   from: number;
   to: number;
+}
+
+/**
+ * Schedules a clip's gain with its fades (linear ramps), for a clip that
+ * starts playing `from` seconds into itself at context time `at`.
+ */
+function fadeGain(g: AudioParam, c: Clip, from: number, at: number): void {
+  const time = (t: number) => at + t - from;
+  g.setValueAtTime(clipGainAt(c, from), at);
+  if (from < c.fadeIn) g.linearRampToValueAtTime(c.gain, time(c.fadeIn));
+  if (c.fadeOut <= 0) return;
+  const fadeStart = c.duration - c.fadeOut;
+  if (from < fadeStart) g.setValueAtTime(c.gain, time(fadeStart));
+  g.linearRampToValueAtTime(0, time(c.duration));
 }
 
 export class StudioPlayer {
@@ -146,7 +160,7 @@ export class StudioPlayer {
     const src = ctx.createBufferSource();
     src.buffer = audio.buffer;
     const clipGain = ctx.createGain();
-    clipGain.gain.value = c.gain;
+    fadeGain(clipGain.gain, c, start - c.start, seg.at + start - seg.from);
     src.connect(clipGain).connect(this.strip(t).gain);
     src.start(seg.at + start - seg.from, c.offset + start - c.start, stop - start);
     src.addEventListener("ended", () => this.sources.delete(src));

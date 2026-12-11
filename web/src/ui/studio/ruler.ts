@@ -9,6 +9,8 @@ const BAR_STEPS = [1, 2, 4, 8, 16, 32, 64];
 const MIN_LABEL_PX = 44;
 /** Draw beat lines only when beats are at least this far apart, in px. */
 const MIN_BEAT_PX = 10;
+/** Snap to bars instead of beats when beats are closer than this, in px. */
+const MIN_SNAP_PX = 6;
 
 function tick(x: number, text: string, beat = false): HTMLElement {
   const t = document.createElement("span");
@@ -49,8 +51,11 @@ export function drawCycle(): void {
   $("cycle").setAttribute("aria-pressed", String(cycle.on));
 }
 
-/** Rounds a time to the nearest beat. */
-export function snap(seconds: number): number {
-  const beat = secondsPerBeat(studio.project);
-  return Math.max(0, Math.round(seconds / beat) * beat);
+/** Rounds a time to the nearest beat (or bar, when beats are too close to aim at), if snap is on and `free` isn't. */
+export function snap(seconds: number, free = false): number {
+  const p = studio.project;
+  if (free || !p.snap) return Math.max(0, seconds);
+  const beat = secondsPerBeat(p);
+  const grid = beat * studio.pxPerSecond >= MIN_SNAP_PX ? beat : secondsPerBar(p);
+  return Math.max(0, Math.round(seconds / grid) * grid);
 }

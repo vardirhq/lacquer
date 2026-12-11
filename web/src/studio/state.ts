@@ -17,6 +17,8 @@ export const studio = {
   pxPerSecond: 40,
   /** The selected track's id, shown in the inspector. */
   selected: "",
+  /** The selected clip's id, if any. */
+  selectedClip: "",
 };
 
 type Listener = () => void;

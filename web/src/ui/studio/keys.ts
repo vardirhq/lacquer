@@ -1,13 +1,16 @@
 /**
  * Keyboard shortcuts, as in most DAWs: Space plays and stops, Return goes to
  * the start, C toggles cycle, I the inspector, X the mixer, M and S mute and
- * solo the selected track, the arrow keys move between tracks,
- * and Delete removes the selected track (after asking).
+ * solo the selected track, the arrow keys move between tracks, and Delete
+ * removes the selected clip, or the selected track if no clip is selected.
+ * With Ctrl (⌘ on a Mac): Z undoes, Shift Z or Y redoes, T splits at the
+ * playhead and D duplicates the selected clip.
  */
 
 import type { Track } from "../../studio/model";
 import { changed, selectedTrack, studio } from "../../studio/state";
 import { select } from "./controls";
+import { deleteSelectedClip, duplicateSelected, redoEdit, splitAtPlayhead, undoEdit } from "./commands";
 import { toggleCycle } from "./cycle";
 import { togglePanel } from "./panels";
 import { toStart, togglePlay, zoom, ZOOM_STEP } from "./transport";
@@ -50,14 +53,36 @@ const ACTIONS: Record<string, () => void> = {
   "-": () => zoom(1 / ZOOM_STEP),
 };
 
+/** Shortcuts with Ctrl or ⌘ held, by key (Shift + Z is "Z"). */
+const WITH_MOD: Record<string, () => void> = {
+  z: undoEdit,
+  Z: redoEdit,
+  y: redoEdit,
+  t: splitAtPlayhead,
+  d: duplicateSelected,
+};
+
+function modKey(e: KeyboardEvent): boolean {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return false;
+  const key = e.key.length === 1 && e.shiftKey ? e.key.toUpperCase() : e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const action = WITH_MOD[key];
+  // Leave undo in text fields to the field itself.
+  if (!action || (e.target instanceof HTMLElement && e.target.matches("input:not([type=range]), textarea")))
+    return false;
+  e.preventDefault();
+  action();
+  return true;
+}
+
 export function initKeys(onRemove: (t: Track) => void): void {
   const remove = () => {
     const t = selectedTrack();
-    if (t) onRemove(t);
+    if (!deleteSelectedClip() && t) onRemove(t);
   };
   ACTIONS.Delete = remove;
   ACTIONS.Backspace = remove;
   document.addEventListener("keydown", (e) => {
+    if (modKey(e)) return;
     if (e.metaKey || e.ctrlKey || e.altKey || ownsKey(e.target, e.key)) return;
     const action = ACTIONS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (!action || studio.project.tracks.length === 0) return;

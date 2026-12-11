@@ -2,6 +2,7 @@
 
 import { $ } from "../../lib/dom";
 import { barsBeats, projectEnd } from "../../studio/model";
+import { checkpoint } from "../../studio/history";
 import { changed, studio } from "../../studio/state";
 import { resetMeters, showMeters } from "./mixer";
 import { headerPx, secondsAt, showPlayhead, showTimeline } from "./timeline";
@@ -100,11 +101,13 @@ export function zoom(factor: number): void {
 function initDisplay(): void {
   $("tempo").addEventListener("change", (e) => {
     const bpm = Math.round(Number((e.target as HTMLInputElement).value));
+    checkpoint();
     if (Number.isFinite(bpm)) studio.project.tempo = Math.min(MAX_BPM, Math.max(MIN_BPM, bpm));
     changed();
     showTime();
   });
   $("signature").addEventListener("change", (e) => {
+    checkpoint();
     studio.project.beatsPerBar = Number((e.target as HTMLSelectElement).value);
     changed();
     showTime();

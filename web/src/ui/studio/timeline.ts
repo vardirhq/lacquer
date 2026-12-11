@@ -1,7 +1,7 @@
 /** The arrangement: the ruler, one lane per track with its clips, and the playhead. */
 
 import { $ } from "../../lib/dom";
-import { audible, projectEnd, type Clip, type Track } from "../../studio/model";
+import { audible, clipGainAt, projectEnd, type Clip, type Track } from "../../studio/model";
 import { PEAKS_PER_SECOND, sourceAudio } from "../../studio/sources";
 import { selectedTrack, studio } from "../../studio/state";
 import { drawRuler } from "./ruler";
@@ -14,6 +14,7 @@ const TAIL_SECONDS = 30;
 /** Most canvas pixels drawn per clip; wider clips are stretched. */
 const MAX_CANVAS_PX = 4096;
 const WAVE_COLOR = "#f2b544";
+const FADE_COLOR = "rgba(232, 230, 225, 0.75)";
 
 /** The timeline's length in seconds: the project plus a tail, and at least the visible width. */
 export function timelineSeconds(): number {
@@ -21,7 +22,8 @@ export function timelineSeconds(): number {
   return Math.max(projectEnd(studio.project) + TAIL_SECONDS, visible);
 }
 
-function drawWave(canvas: HTMLCanvasElement, clip: Clip, widthPx: number): void {
+/** Draws a clip's waveform, shaped by its gain and fades. */
+export function drawWave(canvas: HTMLCanvasElement, clip: Clip, widthPx: number): void {
   const audio = sourceAudio(clip.sourceId);
   if (!audio) return;
   const scale = Math.min(window.devicePixelRatio || 1, 2);
@@ -37,15 +39,41 @@ function drawWave(canvas: HTMLCanvasElement, clip: Clip, widthPx: number): void 
     let peak = 0;
     const end = Math.min(audio.peaks.length, Math.ceil(first + (x + 1) * perPx));
     for (let i = Math.floor(first + x * perPx); i < end; i++) peak = Math.max(peak, audio.peaks[i]);
-    const bar = Math.max(1, peak * clip.gain * h * 0.9);
+    const bar = Math.max(1, peak * clipGainAt(clip, (x + 0.5) * (clip.duration / w)) * h * 0.9);
     g.fillRect(x, (h - bar) / 2, 1, bar);
   }
+  drawFades(g, clip, w, h);
+}
+
+/** Draws each fade as a line from silence to full level. */
+function drawFades(g: CanvasRenderingContext2D, clip: Clip, w: number, h: number): void {
+  const px = w / clip.duration;
+  g.strokeStyle = FADE_COLOR;
+  g.lineWidth = Math.max(1, h / 64);
+  g.beginPath();
+  if (clip.fadeIn > 0) {
+    g.moveTo(0, h);
+    g.lineTo(clip.fadeIn * px, 0);
+  }
+  if (clip.fadeOut > 0) {
+    g.moveTo(w - clip.fadeOut * px, 0);
+    g.lineTo(w, h);
+  }
+  g.stroke();
+}
+
+function part(cls: string, name: string, label = ""): HTMLElement {
+  const e = document.createElement("span");
+  e.className = cls;
+  e.dataset.part = name;
+  if (label) e.title = label;
+  return e;
 }
 
 function clipElement(clip: Clip, name: string): HTMLElement {
   const pps = studio.pxPerSecond;
   const el = document.createElement("div");
-  el.className = "clip";
+  el.className = clip.id === studio.selectedClip ? "clip selected" : "clip";
   el.dataset.clip = clip.id;
   el.style.left = `${clip.start * pps}px`;
   el.style.width = `${clip.duration * pps}px`;
@@ -54,7 +82,12 @@ function clipElement(clip: Clip, name: string): HTMLElement {
   label.textContent = name;
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
-  el.append(label, canvas);
+  const fadeIn = part("fade-handle fade-in", "fadeIn", "Drag to fade in");
+  fadeIn.style.left = `${clip.fadeIn * pps}px`;
+  const fadeOut = part("fade-handle fade-out", "fadeOut", "Drag to fade out");
+  fadeOut.style.right = `${clip.fadeOut * pps}px`;
+  const trims = [part("clip-edge edge-start", "trimStart"), part("clip-edge edge-end", "trimEnd")];
+  el.append(label, canvas, ...trims, fadeIn, fadeOut);
   requestAnimationFrame(() => drawWave(canvas, clip, clip.duration * pps));
   return el;
 }
