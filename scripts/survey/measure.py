@@ -26,7 +26,7 @@ DECODE = ["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-f", "f32le", "-ac", 
 def genre_tags(metadata_zip):
     """Track id -> the FMA top-level genre ("genre_top"), from tracks.csv."""
     with zipfile.ZipFile(metadata_zip) as z:
-        name = next(n for n in z.namelist() if n.endswith("tracks.csv"))
+        name = next(n for n in z.namelist() if os.path.basename(n) == "tracks.csv")
         rows = csv.reader(io.TextIOWrapper(z.open(name), encoding="utf-8"))
         group, field = next(rows), next(rows)
         next(rows)  # the "track_id" header row
