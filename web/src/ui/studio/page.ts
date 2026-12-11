@@ -20,6 +20,7 @@ import { initKeys } from "./keys";
 import { showMixer } from "./mixer";
 import { openLast, showMemory } from "./open";
 import { initPanels } from "./panels";
+import { initPinch } from "./pinch";
 import { initProjectMenu } from "./project-menu";
 import { status } from "./status";
 import { showTimeline } from "./timeline";
@@ -78,6 +79,7 @@ export function initStudio(): void {
   initTransport();
   initCycle();
   initClips();
+  initPinch();
   initCommands();
   initInspector();
   initFxWindow();

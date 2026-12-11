@@ -3,6 +3,9 @@
  * too; drag its edges to trim it; drag the small handles at its top corners
  * to fade it in or out. Moves and trims snap to the grid; hold Alt (Option) to
  * place freely. Each drag is one step to undo.
+ *
+ * On touch screens a swipe over a clip scrolls, so a tap selects it first;
+ * then it can be dragged. Phones only select: editing needs a bigger screen.
  */
 
 import { $ } from "../../lib/dom";
@@ -17,6 +20,8 @@ import { restart } from "./transport";
 
 /** Movement under this many px is a click, not a drag. */
 const DRAG_PX = 3;
+/** Screens this small play and mix but don't edit clips by touch. Keep in step with studio.css. */
+const PHONE = matchMedia("(max-width: 640px), (max-height: 500px)");
 
 type Part = "move" | "trimStart" | "trimEnd" | "fadeIn" | "fadeOut";
 
@@ -81,7 +86,9 @@ function dragTo(d: Drag, e: PointerEvent): void {
 function startDrag(e: PointerEvent, el: HTMLElement): void {
   const found = findClip(studio.project, el.dataset.clip!);
   if (!found) return;
+  const wasSelected = studio.selectedClip === found.clip.id;
   selectClip(found.clip.id);
+  if (e.pointerType !== "mouse" && (!wasSelected || PHONE.matches)) return;
   const target = e.target as HTMLElement;
   const part = (target.dataset.part as Part | undefined) ?? "move";
   const grab = secondsAt(e.clientX) - found.clip.start;
