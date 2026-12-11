@@ -50,7 +50,7 @@ pub fn curve(style: Style, mix: &Balance) -> Curve {
         if f > TOP_HZ || absent(b) {
             return 0.0;
         }
-        let trust = (AGREED_SPREAD_DB / target.spread[b]).min(1.0);
+        let trust = (AGREED_SPREAD_DB / (target.p75[b] - target.p25[b])).min(1.0);
         let g = (diff[b] * AMOUNT * trust).clamp(-MAX_DB, MAX_DB);
         if f < NO_BOOST_BELOW_HZ {
             g.min(0.0)

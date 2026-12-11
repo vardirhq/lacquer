@@ -11,6 +11,7 @@ pub mod eq;
 pub mod features;
 pub mod filters;
 pub mod genre;
+pub mod inspect;
 pub mod limiter;
 pub mod melspec;
 pub mod multiband;
