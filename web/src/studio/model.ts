@@ -122,6 +122,11 @@ export function clipGainAt(c: Clip, t: number): number {
   return c.gain * Math.min(fadeIn, fadeOut);
 }
 
+/** A new track with no clips yet, for recording into. */
+export function emptyTrack(name: string): Track {
+  return { id: newId(), name, kind: "audio", volumeDb: 0, pan: 0, mute: false, solo: false, fx: newFx(), clips: [] };
+}
+
 /** A new track holding all of `source`, starting at `start`. */
 export function trackFor(source: Source, start = 0): Track {
   const name = source.name.replace(/\.[^.]+$/, "");

@@ -8,10 +8,14 @@
 
 import { audible, clipGainAt, dbToGain, type Clip, type Project, type Track } from "./model";
 import { ReverbBus, TrackChain } from "./fx";
+import { scheduleClicks, type ClickRule, type Segment } from "./metronome";
 import { sourceAudio } from "./sources";
 
 /** Queue the next cycle pass this long before the current one ends, in seconds. */
 const LOOKAHEAD = 0.3;
+/** How often to schedule metronome clicks, and how far ahead, in ms and seconds. */
+const CLICK_EVERY_MS = 50;
+const CLICK_AHEAD = 0.25;
 /** Delay before the first sound, so every clip starts together, in seconds. */
 const START_DELAY = 0.05;
 const SMOOTHING = 0.01;
@@ -25,13 +29,6 @@ interface Strip {
   meter: AnalyserNode;
   /** Post-fader send to the reverb. */
   send?: GainNode;
-}
-
-/** A stretch of the timeline, `from`–`to` seconds, playing from context time `at`. */
-interface Segment {
-  at: number;
-  from: number;
-  to: number;
 }
 
 /**
@@ -54,12 +51,17 @@ export class StudioPlayer {
   private reverb: ReverbBus | undefined;
   private reverbStrip: Strip | undefined;
   private strips = new Map<string, Strip>();
-  private sources = new Set<AudioBufferSourceNode>();
+  private sources = new Set<AudioScheduledSourceNode>();
   private segments: Segment[] = [];
   private project: Project | undefined;
   private timer = 0;
   private from = 0;
   private buf = new Float32Array(1024);
+  private clickTimer = 0;
+  private lastClick = 0;
+  private cycling = true;
+  /** Which beats the metronome clicks on. */
+  clicks: ClickRule = { on: false, until: -Infinity };
   /** Called when playback reaches the end of the project. */
   onEnded: () => void = () => {};
 
@@ -151,16 +153,55 @@ export class StudioPlayer {
     return peak;
   }
 
-  /** Starts playing from `from`, replacing anything already playing. Plays to `end`, or cycles. */
-  async play(p: Project, from: number, end: number): Promise<void> {
+  /** The audio context, made on first use; recording captures on the same clock. */
+  audioContext(): AudioContext {
+    return this.context();
+  }
+
+  /** How long after it is scheduled a sound reaches the speakers, as the browser reports it, in seconds. */
+  outputDelay(): number {
+    const ctx = this.ctx;
+    return ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : 0;
+  }
+
+  /** The first segment of the current play: where it started on the timeline and on the context clock. */
+  started(): Segment | undefined {
+    return this.firstSegment;
+  }
+
+  private firstSegment: Segment | undefined;
+
+  /**
+   * Starts playing from `from` (which may be before 0, for a count-in),
+   * replacing anything already playing. Plays to `end`, or cycles unless `cycle` is false.
+   */
+  async play(p: Project, from: number, end: number, cycle = true): Promise<void> {
     this.stopSources();
     const ctx = this.context();
     await ctx.resume();
     this.project = p;
+    this.cycling = cycle;
     this.mix(p);
     const c = p.cycle;
-    const cycling = c.on && c.end > c.start && from < c.end;
-    this.queue({ at: ctx.currentTime + START_DELAY, from, to: cycling ? c.end : Math.max(from, end) });
+    const cycling = cycle && c.on && c.end > c.start && from < c.end;
+    const seg = { at: ctx.currentTime + START_DELAY, from, to: cycling ? c.end : Math.max(from, end) };
+    this.firstSegment = seg;
+    this.queue(seg);
+    this.lastClick = 0;
+    this.scheduleClicks();
+    this.clickTimer = window.setInterval(() => this.scheduleClicks(), CLICK_EVERY_MS);
+  }
+
+  private scheduleClicks(): void {
+    const ctx = this.ctx!;
+    if (!this.clicks.on && this.clicks.until === -Infinity) return;
+    const span = { after: this.lastClick, horizon: ctx.currentTime + CLICK_AHEAD };
+    const made = scheduleClicks(ctx.destination, this.project!, this.segments, this.clicks, span);
+    for (const n of made.nodes) {
+      n.addEventListener("ended", () => this.sources.delete(n));
+      this.sources.add(n);
+    }
+    this.lastClick = made.last;
   }
 
   /** Schedules one segment's clips, then the next pass or the end. */
@@ -169,7 +210,7 @@ export class StudioPlayer {
     this.segments = [...this.segments.filter((s) => s.at + s.to - s.from > this.ctx!.currentTime), seg];
     for (const t of p.tracks) for (const c of t.clips) this.scheduleClip(t, c, seg);
     const c = p.cycle;
-    const loops = c.on && seg.to === c.end && c.end > c.start;
+    const loops = this.cycling && c.on && seg.to === c.end && c.end > c.start;
     const endsAt = seg.at + seg.to - seg.from;
     const wait = (endsAt - this.ctx!.currentTime - (loops ? LOOKAHEAD : 0)) * 1000;
     this.timer = window.setTimeout(
@@ -225,6 +266,7 @@ export class StudioPlayer {
     }
     this.sources.clear();
     this.segments = [];
+    clearInterval(this.clickTimer);
     clearTimeout(this.timer);
     this.timer = 0;
   }

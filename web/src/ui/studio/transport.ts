@@ -17,11 +17,18 @@ const MIN_BPM = 40;
 const MAX_BPM = 300;
 
 let frame = 0;
+const tickers: (() => void)[] = [];
+
+/** Calls `fn` on every frame while playing, after the playhead moves. */
+export function onTick(fn: () => void): void {
+  tickers.push(fn);
+}
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 
 export function showTime(): void {
-  const pos = studio.player.position();
+  // During a count-in the playhead is before the start; show the start.
+  const pos = Math.max(0, studio.player.position());
   $("time").textContent = clock(pos);
   $("bars").textContent = barsBeats(studio.project, pos);
   $<HTMLInputElement>("tempo").value = String(studio.project.tempo);
@@ -41,11 +48,12 @@ function tick(): void {
   showTime();
   showMeters();
   showReduction();
+  for (const fn of tickers) fn();
   follow();
   frame = studio.player.playing ? requestAnimationFrame(tick) : 0;
 }
 
-function setPlayingUi(on: boolean): void {
+export function setPlayingUi(on: boolean): void {
   const play = $("play");
   play.classList.toggle("playing", on);
   play.setAttribute("aria-label", on ? "Stop" : "Play");
@@ -60,6 +68,7 @@ function setPlayingUi(on: boolean): void {
 
 export async function togglePlay(): Promise<void> {
   const { player, project } = studio;
+  if (studio.stopRecording) return studio.stopRecording();
   if (player.playing) {
     player.pause();
     return setPlayingUi(false);

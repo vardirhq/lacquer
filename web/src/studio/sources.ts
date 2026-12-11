@@ -38,6 +38,11 @@ function peaksOf(buffer: AudioBuffer): Float32Array {
   return out;
 }
 
+/** Keeps audio made in the page (a recorded take) under `id`. */
+export function addSource(id: string, buffer: AudioBuffer): void {
+  loaded.set(id, { buffer, peaks: peaksOf(buffer) });
+}
+
 /** Decodes `file` and keeps it under `id` (a new id unless given). */
 export async function loadSource(file: Blob, name: string, id: string = newId()): Promise<Source> {
   // Decoded at the file's own rate where the header gives it; the browser resamples on playback.

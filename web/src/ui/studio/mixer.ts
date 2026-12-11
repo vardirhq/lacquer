@@ -10,6 +10,12 @@ const TOP_DB = 6;
 const FALL_DB = 1.2;
 
 const shown = new Map<string, number>();
+let inputLevel: (id: string) => number | undefined = () => undefined;
+
+/** Lets recording show the input's level on the armed track's meter. */
+export function setInputLevel(fn: (id: string) => number | undefined): void {
+  inputLevel = fn;
+}
 
 export function showMixer(): void {
   const mixer = $("mixer");
@@ -27,7 +33,7 @@ export function showMixer(): void {
 export function showMeters(): void {
   for (const m of document.querySelectorAll<HTMLElement>("[data-meter]")) {
     const id = m.dataset.meter!;
-    const peak = studio.player.level(id);
+    const peak = inputLevel(id) ?? studio.player.level(id);
     const db = peak > 0 ? 20 * Math.log10(peak) : FLOOR_DB;
     const level = Math.max(db, (shown.get(id) ?? FLOOR_DB) - FALL_DB, FLOOR_DB);
     shown.set(id, level);

@@ -55,6 +55,15 @@
             <button type="button" class="t-btn t-cycle" id="cycle" aria-pressed="false" aria-label="Cycle" title="Cycle (C)">
               <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V8a3 3 0 0 1 3-3h9l-2.5-2.5M16 11v1a3 3 0 0 1-3 3H4l2.5 2.5" /></svg>
             </button>
+            <button type="button" class="t-btn t-record" id="record" aria-pressed="false" aria-label="Record" title="Record (R)">
+              <svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="currentColor" /></svg>
+            </button>
+            <button type="button" class="t-btn t-toggle" id="metronome" aria-pressed="false" aria-label="Metronome" title="Metronome (K)">
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2.5h5L16 17.5H4z" /><path d="M10 13l4-8" stroke-linecap="round" /><path d="M5.5 13.5h9" /></svg>
+            </button>
+            <button type="button" class="t-btn" id="rec-open-settings" aria-label="Recording settings" title="Recording settings: input, count-in, latency">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12" /><circle cx="7" cy="5" r="1.8" fill="var(--raised)" /><circle cx="13" cy="10" r="1.8" fill="var(--raised)" /><circle cx="9" cy="15" r="1.8" fill="var(--raised)" /></svg>
+            </button>
           </div>
           <div class="lcd" role="group" aria-label="Position, tempo and time signature">
             <div class="lcd-cell lcd-pos"><span class="lcd-value mono" id="bars" aria-label="Bar, beat and sixteenth">1 1 1</span><span class="lcd-label">Bar · beat</span></div>
@@ -82,7 +91,7 @@
 
       <section class="dropzone studio-empty" id="studio-empty">
         <h1>Arrange and mix in your browser</h1>
-        <p class="lede">Add audio files: each becomes a track you can play, mute, solo, pan and level. Then move, trim, split and fade clips. Effects and export come next. The project is saved in this browser; nothing is uploaded.</p>
+        <p class="lede">Add audio files: each becomes a track you can play, mute, solo, pan and level. Or press Record to record from a microphone. Then move, trim, split and fade clips, and mix with effects. The project is saved in this browser; nothing is uploaded.</p>
         <div class="drop-actions">
           <button type="button" class="btn btn-primary btn-lg" id="add-audio-empty">Add audio files</button>
           <span class="muted small">or drag them anywhere on this page</span>
@@ -119,9 +128,19 @@
         <p class="fx-gr mono" id="fx-gr" aria-live="off" hidden></p>
       </section>
 
+      <dialog class="rec-settings" id="rec-settings" aria-labelledby="rec-settings-title">
+        <h2 id="rec-settings-title">Recording</h2>
+        <label class="rec-field"><span>Input</span><select id="rec-input"><option value="">Browser default</option></select></label>
+        <label class="rec-check"><input type="checkbox" id="rec-countin" /> Count in one bar before recording</label>
+        <label class="rec-field"><span>Latency offset</span><span class="rec-ms"><input type="number" id="rec-latency" min="-250" max="250" step="1" value="0" /> ms</span></label>
+        <p class="muted small" id="rec-latency-note"></p>
+        <p class="muted small">If takes land late, raise the offset; if early, lower it. Record a few clicks of the metronome into the microphone to check. Headphones keep the other tracks out of the take.</p>
+        <div class="rec-actions"><button type="button" class="btn btn-primary btn-sm" id="rec-done">Done</button></div>
+      </dialog>
+
       <footer class="studio-foot">
         <p class="muted small" id="studio-status" aria-live="polite"></p>
-        <p class="muted small studio-keys wide-only">Space play/stop · Return start · C cycle · ⌘T split · ⌘D duplicate · ⌘Z undo · Delete · Alt-drag places freely · I inspector · X mixer · M/S mute/solo</p>
+        <p class="muted small studio-keys wide-only">Space play/stop · R record · K metronome · Return start · C cycle · ⌘T split · ⌘D duplicate · ⌘Z undo · Delete · Alt-drag places freely · I inspector · X mixer · M/S mute/solo</p>
       </footer>
     </main>
 

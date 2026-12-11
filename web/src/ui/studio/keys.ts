@@ -1,6 +1,6 @@
 /**
- * Keyboard shortcuts, as in most DAWs: Space plays and stops, Return goes to
- * the start, C toggles cycle, I the inspector, X the mixer, M and S mute and
+ * Keyboard shortcuts, as in most DAWs: Space plays and stops, R records, K
+ * toggles the metronome, Return goes to the start, C toggles cycle, I the inspector, X the mixer, M and S mute and
  * solo the selected track, the arrow keys move between tracks, and Delete
  * removes the selected clip, or the selected track if no clip is selected.
  * With Ctrl (⌘ on a Mac): Z undoes, Shift Z or Y redoes, T splits at the
@@ -12,6 +12,8 @@ import { changed, selectedTrack, studio } from "../../studio/state";
 import { select } from "./controls";
 import { deleteSelectedClip, duplicateSelected, redoEdit, splitAtPlayhead, undoEdit } from "./commands";
 import { toggleCycle } from "./cycle";
+import { toggleRecord } from "./record";
+import { toggleMetronome } from "./rec-settings";
 import { togglePanel } from "./panels";
 import { toStart, togglePlay, zoom, ZOOM_STEP } from "./transport";
 
@@ -42,6 +44,8 @@ const ACTIONS: Record<string, () => void> = {
   Enter: toStart,
   Home: toStart,
   c: toggleCycle,
+  r: toggleRecord,
+  k: toggleMetronome,
   i: () => togglePanel("inspector"),
   x: () => togglePanel("mixer"),
   m: () => toggleOnSelected("mute"),
@@ -85,7 +89,9 @@ export function initKeys(onRemove: (t: Track) => void): void {
     if (modKey(e)) return;
     if (e.metaKey || e.ctrlKey || e.altKey || ownsKey(e.target, e.key)) return;
     const action = ACTIONS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
-    if (!action || studio.project.tracks.length === 0) return;
+    // Recording and the metronome work before there are any tracks; the rest needs one.
+    const anytime = action === toggleRecord || action === toggleMetronome;
+    if (!action || (studio.project.tracks.length === 0 && !anytime)) return;
     e.preventDefault();
     action();
   });
