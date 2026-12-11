@@ -5,6 +5,7 @@
  */
 
 import init, { analyze } from "../wasm/engine.js";
+import { plain } from "./plain";
 import type { Measured } from "./protocol";
 
 export interface MeasureJob {
@@ -23,15 +24,7 @@ self.addEventListener("message", async (e: MessageEvent<MeasureJob>) => {
   const { id, left, right, sampleRate } = e.data;
   try {
     await ready;
-    const a = analyze(left, right, sampleRate);
-    const measured: Measured = {
-      integratedLufs: a.integrated_lufs,
-      loudnessRangeLu: a.loudness_range_lu,
-      truePeakDbtp: a.true_peak_dbtp,
-      samplePeakDbfs: a.sample_peak_dbfs,
-    };
-    a.free();
-    reply({ id, measured });
+    reply({ id, measured: plain(analyze(left, right, sampleRate)) });
   } catch (err) {
     reply({ id, error: err instanceof Error ? err.message : String(err) });
   }

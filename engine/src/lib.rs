@@ -22,6 +22,7 @@ pub mod spectrum;
 pub mod stereo;
 pub mod targets;
 mod wasm;
+mod wasm_inspect;
 pub mod width;
 pub mod yamnet;
 

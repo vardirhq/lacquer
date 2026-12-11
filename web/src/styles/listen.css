@@ -1,7 +1,6 @@
 /* The blind listening test page (listen.html). Shares base, components, views and motion with the app. */
 
 /* Setup */
-a.brand { color: var(--master); text-decoration: none; }
 .listen-intro { display: flex; flex-direction: column; gap: 18px; padding: 32px; }
 .listen-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; color: var(--body); max-width: 720px; }
 .listen-steps .mono { color: var(--fg); }

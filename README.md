@@ -2,8 +2,9 @@
 
 **Drop a mix. Get a master. Your music never leaves your computer.**
 
-Lacquer is free, open-source mastering that runs entirely in your browser. There's no upload, no account and no
-subscription: a Rust engine compiled to WebAssembly does all the work right in the tab.
+Lacquer is free, open-source mastering that runs entirely in your browser, along with tools to check a track and
+compare masters. There's no upload, no account and no subscription: a Rust engine compiled to WebAssembly does all the
+work right in the tab.
 
 ### [Try it now → vardirhq.github.io/lacquer](https://vardirhq.github.io/lacquer/)
 
@@ -54,6 +55,18 @@ For example:
 - **Judged by ears, not feature counts.** The goal is to come close to commercial services such as eMastered and LANDR,
   measured with blind, loudness-matched listening tests.
 
+## Analyzer
+
+The [Analyzer](https://vardirhq.github.io/lacquer/analyze.html) answers one question: is this track ready to release?
+It measures loudness, true peak, clipping, dynamics, how the track holds up in mono, and its tonal balance, and checks
+each against released music in the same genre (7,962 Creative Commons releases, see [the survey](docs/survey/README.md)).
+The answer comes in plain words with numbers, for example:
+
+> **Peaks +0.4 dBTP.** Above −1 dBTP, peaks can distort once the track is turned into MP3 or AAC for streaming.
+> Mastering to a −1 dBTP ceiling avoids that.
+
+It changes nothing. From the report, one click takes the track to mastering.
+
 ## Listening test
 
 Lacquer also has a [blind listening test page](https://vardirhq.github.io/lacquer/listen.html) for comparing masters of
@@ -62,9 +75,15 @@ all, and rate each version from 0 to 100 without knowing which is which. Every v
 the quietest, so louder can't win, and lined up in time to the sample, so switching doesn't give anything away. Scores
 are kept in a log in your browser and can be exported as CSV.
 
+## Coming soon
+
+The [home page](https://vardirhq.github.io/lacquer/) lists the tools, and the ones on the way: **Studio**, a simple
+multitrack editor that masters in one click; **Convert**, for format, sample rate and bit depth; **Match loudness**, for
+a batch of tracks; and **Stems**, to split a mix into its parts.
+
 ## Status
 
-Lacquer is an **early beta**. Everything above works today. Next up: running the listening tests against commercial services, and settings tuned per genre.
+Lacquer is an **early beta**. Everything above, apart from the tools marked coming soon, works today. Next up: running the listening tests against commercial services, and settings tuned per genre.
 See the [roadmap](docs/ROADMAP.md) for the full list, and the [architecture notes](docs/ARCHITECTURE.md)
 for how the engine fits together.
 

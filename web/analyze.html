@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101112" />
+    <meta name="description" content="Check whether a track is ready to release: loudness, peaks, mono and tone, compared with released music in its genre. Runs in your browser; nothing is uploaded." />
+    <title>Analyzer · Lacquer</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./">
+        <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+          <circle cx="14" cy="14" r="13" fill="none" stroke="currentColor" stroke-width="2" />
+          <circle cx="14" cy="14" r="8.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".6" />
+          <circle cx="14" cy="14" r="4.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".4" />
+          <circle cx="14" cy="14" r="1.6" fill="currentColor" />
+        </svg>
+        <span class="wordmark">Lacquer</span>
+        <span class="badge">Analyzer</span>
+      </a>
+      <div class="topbar-meta">
+        <span class="private">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+          </svg>
+          <span class="wide-only">Measured on this device.</span> Nothing is uploaded.
+        </span>
+        <a href="./"><span class="wide-only">All tools</span><span class="narrow-only">Tools</span></a>
+      </div>
+    </header>
+
+    <main>
+      <!-- 1 · Empty -->
+      <div id="view-empty" class="view enter">
+        <section class="dropzone">
+          <svg class="record" width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
+            <circle cx="66" cy="66" r="64" fill="#1C1E21" stroke="#2E3135" stroke-width="2" />
+            <circle cx="66" cy="66" r="48" fill="none" stroke="#2A2D30" />
+            <circle cx="66" cy="66" r="34" fill="none" stroke="#2A2D30" />
+            <circle cx="66" cy="66" r="20" fill="#F2B544" />
+            <circle cx="66" cy="66" r="3" fill="#101112" />
+          </svg>
+          <h1>Is it ready to release?</h1>
+          <p class="lede">Drop a mix or a master. Lacquer measures loudness, peaks, dynamics, mono and tone, and compares them with 7,962 released tracks in the same genre. Nothing is changed and nothing is uploaded.</p>
+          <div class="drop-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="choose">Choose a file</button>
+            <span class="muted small">or drag it anywhere on this page</span>
+          </div>
+          <input type="file" id="file" accept="audio/*,.wav,.flac,.mp3" hidden />
+          <p class="error" id="empty-error" role="alert" hidden></p>
+        </section>
+      </div>
+
+      <!-- 2 · Measuring -->
+      <div id="view-working" class="view" hidden>
+        <section class="panel panel-deep stage">
+          <h1 class="h-section" tabindex="-1" id="work-title">Measuring…</h1>
+          <p class="muted" id="work-status" aria-live="polite"></p>
+          <div class="segments segments-busy" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        </section>
+      </div>
+
+      <!-- 3 · Report -->
+      <div id="view-report" class="view" hidden>
+        <section class="panel filestrip">
+          <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" class="file-icon file-icon-original">
+            <rect x="1" y="1" width="34" height="34" rx="8" fill="#1F2124" stroke="#33363A" />
+            <path d="M10 18h2M14 13v10M18 9v18M22 14v8M26 17v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <div class="file-text">
+            <span class="file-name" id="file-name"></span>
+            <span class="muted small" id="file-meta"></span>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn btn-ghost" id="another">Analyze another</button>
+            <button type="button" class="btn btn-primary" id="to-master">Master this track</button>
+          </div>
+        </section>
+
+        <section class="panel verdict">
+          <h1 class="h-section" tabindex="-1" id="verdict"></h1>
+          <p class="muted" id="compared"></p>
+          <div class="adjust-row">
+            <span class="label" id="compare-label">Compare with</span>
+            <div class="chips" role="group" aria-labelledby="compare-label" id="compare">
+              <button type="button" class="chip chip-sm" data-value="0"><span class="chip-value">Acoustic</span></button>
+              <button type="button" class="chip chip-sm" data-value="1"><span class="chip-value">Pop</span></button>
+              <button type="button" class="chip chip-sm" data-value="2"><span class="chip-value">Rock</span></button>
+              <button type="button" class="chip chip-sm" data-value="3"><span class="chip-value">Beat-driven</span></button>
+            </div>
+          </div>
+          <ul class="checks" id="checks"></ul>
+        </section>
+
+        <section class="panel tone">
+          <div class="tone-head">
+            <div>
+              <h2 class="h-panel">Tonal balance</h2>
+              <p class="muted small" id="tone-caption"></p>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><span class="legend-swatch legend-mid"></span>This track</span>
+              <span class="legend-item"><span class="legend-swatch legend-band"></span>Middle half of releases</span>
+            </div>
+          </div>
+          <div class="chart" id="tone-chart">
+            <svg id="tone-svg" role="img" aria-labelledby="tone-chart-title"><title id="tone-chart-title">The track's tonal balance against released music, in dB, by frequency</title></svg>
+            <div class="chart-tip" id="tone-tip" hidden></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="h-panel">All measurements</h2>
+          <dl class="metrics" id="metrics"></dl>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer muted small">
+      The genre ranges come from <a href="https://github.com/vardirhq/lacquer/tree/main/docs/survey">a survey of 7,962 Creative Commons releases</a>.
+      Free and open source under <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a>.
+    </footer>
+
+    <div class="drag-overlay" id="drag-overlay" hidden><span>Drop to analyze</span></div>
+    <script type="module" src="./src/analyze.ts"></script>
+  </body>
+</html>

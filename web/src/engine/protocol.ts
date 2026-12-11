@@ -2,6 +2,8 @@
 
 export const STYLES = ["acoustic", "pop", "rock", "beat"] as const;
 export type StyleIndex = 0 | 1 | 2 | 3;
+/** Display names, by style index. */
+export const STYLE_NAMES = ["Acoustic", "Pop", "Rock", "Beat-driven"];
 
 /** Tone: 0 leaves it as is, 1 is the automatic EQ, 2 matches the reference. */
 export type ToneMode = 0 | 1 | 2;
