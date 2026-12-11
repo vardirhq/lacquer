@@ -1,4 +1,4 @@
-/** Entry point: loads the styles and wires up each part of the page. */
+/** Entry point of the mastering page: loads the styles and wires up each part of the page. */
 
 import "./styles/base.css";
 import "./styles/components.css";

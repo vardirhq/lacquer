@@ -54,7 +54,7 @@ A user-facing setting passes through every layer. The multiband commit (`git log
 4. **Bindings:** `wasm.rs`: a `master()` parameter, a `plans()` field, and a `MasterResult` getter.
 5. **Protocol:** `Settings`, `Plan`, `autoSettings` and `Report` in `web/src/engine/protocol.ts`, then `worker.ts`.
 6. **UI:**
-   - A chip row in `index.html` with `data-setting="<key>"`. `ui/adjust.ts` wires these by itself.
+   - A chip row in `master.html` with `data-setting="<key>"`. `ui/adjust.ts` wires these by itself.
    - A `data-stage` step in `ui/processing.ts`.
    - A plain-language line in `ui/summary.ts`.
 7. **Docs:** README, ARCHITECTURE and ROADMAP.
@@ -64,7 +64,8 @@ A user-facing setting passes through every layer. The multiband commit (`git log
 - The engine tests use synthetic signals. Real music stays out of the repository: use your own files locally to judge
   how a change sounds and to calibrate it.
 - For UI changes, run `npm run build && npx vite preview`. Load a track at desktop and phone (390 px) widths and check the
-  console for errors. Playwright works well for this: set a file on `#file`, wait for `#view-results` to show, then read `#summary`.
+  console for errors. Playwright works well for this: on `master.html`, set a file on `#file`, wait for `#view-results` to show, then read
+  `#summary`; on `analyze.html`, wait for `#view-report`, then read `#checks`.
 - Write user-facing text plainly: say what Lacquer did and why, with numbers ("Raised the level by 7.8 dB to reach −11 LUFS").
 
 ## Commits and pull requests

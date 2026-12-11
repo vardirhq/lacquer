@@ -23,8 +23,7 @@ export const player = new Player();
 /** Auto mode's settings for a style, for the current file. */
 export const autoFor = (style: StyleIndex): Settings => autoSettings(app.listening!, style, !!app.reference);
 
-/** Display names, by style index. */
-export const STYLE_NAMES = ["Acoustic", "Pop", "Rock", "Beat-driven"];
+export { STYLE_NAMES } from "./engine/protocol";
 
 /** Glue settings, by index. */
 export const GLUE = [

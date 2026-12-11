@@ -5,7 +5,7 @@ import { extname, join, relative } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
 const LIMITS = { ".rs": 300, ".ts": 300, ".css": 300, ".html": 400 };
-const DIRS = ["engine/src", "engine/examples", "web/src", "web/index.html", "web/listen.html"];
+const DIRS = ["engine/src", "engine/examples", "web/src", "web/index.html", "web/master.html", "web/analyze.html", "web/listen.html"];
 const SKIP = ["web/src/wasm"];
 
 function* files(path) {

@@ -41,7 +41,7 @@ pub fn analyze(left: &[f32], right: &[f32], sample_rate: u32) -> Result<Analysis
 
 thread_local! {
     /// The genre classifier, once the page has fetched it.
-    static GENRE_MODEL: RefCell<Option<Model>> = const { RefCell::new(None) };
+    pub(crate) static GENRE_MODEL: RefCell<Option<Model>> = const { RefCell::new(None) };
 }
 
 /// Loads the genre classifier's weights (the file `scripts/yamnet/convert.py`
@@ -104,7 +104,7 @@ impl Listening {
 }
 
 /// The share and name to report, if the genres decided the style.
-fn genre_verdict(genres: Option<&Genres>, style: Style) -> (f64, Option<String>) {
+pub(crate) fn genre_verdict(genres: Option<&Genres>, style: Style) -> (f64, Option<String>) {
     match genres.map(|g| (g, g.family())) {
         Some((g, (family, share))) if family == style && share >= profile::GENRE_TRUST => {
             let name = g.top_named(family).and_then(|i| genre::CLASSES[i].name).map(String::from);

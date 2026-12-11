@@ -1,7 +1,9 @@
-/** Getting a mix in: the file button, and dropping a file anywhere. */
+/** Getting a mix in: the file button, dropping a file anywhere, or a file handed over from the home page. */
 
 import { decode } from "../lib/audio";
 import { $, bind } from "../lib/dom";
+import { initFileInput } from "../lib/drop";
+import { takeHandedOff } from "../lib/handoff";
 import { khz, time } from "../lib/format";
 import { app, player } from "../state";
 import { setPlaying } from "./playback";
@@ -41,42 +43,7 @@ async function loadFile(file: File): Promise<void> {
   masterAutomatically();
 }
 
-const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? false;
-
-/** Shows a drop target over the page while a file is dragged over it. */
-function initDragAndDrop(): void {
-  const overlay = $("drag-overlay");
-  let depth = 0;
-  const setDragging = (on: boolean) => {
-    overlay.hidden = !on;
-    document.body.classList.toggle("dragging", on);
-  };
-  document.addEventListener("dragenter", (e) => {
-    if (!hasFiles(e)) return;
-    depth++;
-    setDragging(true);
-  });
-  document.addEventListener("dragleave", () => {
-    if (--depth > 0) return;
-    depth = 0;
-    setDragging(false);
-  });
-  document.addEventListener("dragover", (e) => hasFiles(e) && e.preventDefault());
-  document.addEventListener("drop", (e) => {
-    e.preventDefault();
-    depth = 0;
-    setDragging(false);
-    const file = e.dataTransfer?.files[0];
-    if (file) void loadFile(file);
-  });
-}
-
 export function initLoad(): void {
-  $("choose").addEventListener("click", () => $<HTMLInputElement>("file").click());
-  $<HTMLInputElement>("file").addEventListener("change", (e) => {
-    const input = e.target as HTMLInputElement;
-    if (input.files?.[0]) void loadFile(input.files[0]);
-    input.value = "";
-  });
-  initDragAndDrop();
+  initFileInput({ choose: "choose", input: "file", overlay: "drag-overlay" }, (file) => void loadFile(file));
+  void takeHandedOff().then((file) => file && loadFile(file));
 }

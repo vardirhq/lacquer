@@ -4,61 +4,26 @@
  * show progress. This is the only module that talks to the WebAssembly.
  */
 
-import init, {
-  analyze,
-  eq_band_centers,
-  listen,
-  load_genre_model,
-  master,
-  max_passes,
-  type Analysis,
-  type MasterResult,
-} from "../wasm/engine.js";
+import init, { analyze, eq_band_centers, listen, master, max_passes, type MasterResult } from "../wasm/engine.js";
 import {
   autoSettings,
   type FromWorker,
   type Listening,
-  type Measured,
   type Plan,
   type Report,
   type Settings,
   type StyleIndex,
   type ToWorker,
 } from "./protocol";
-import genreModelUrl from "../models/yamnet-genres.bin?url";
+import { loadGenreModel } from "./genre-model";
+import { plain } from "./plain";
 
 /** Numbers per style in `Listening.plans()`; see engine/src/wasm.rs. */
 const PLAN_FIELDS = 7;
 
 const ready = init();
 
-/**
- * Fetches the genre classifier (3.3 MB, from this site like the rest of the
- * page; the browser caches it). Only jobs that listen first need it. If it
- * can't be loaded, styles come from the measured features alone.
- */
-async function loadGenreModel(): Promise<void> {
-  try {
-    const response = await fetch(genreModelUrl);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    load_genre_model(new Uint8Array(await response.arrayBuffer()));
-  } catch (err) {
-    console.warn("Genre model not loaded; picking styles from the measured features alone.", err);
-  }
-}
 const post = (msg: FromWorker, transfer: Transferable[] = []) => self.postMessage(msg, transfer);
-
-/** Copies a measurement out of WebAssembly memory and frees it. */
-function plain(a: Analysis): Measured {
-  const m = {
-    integratedLufs: a.integrated_lufs,
-    loudnessRangeLu: a.loudness_range_lu,
-    truePeakDbtp: a.true_peak_dbtp,
-    samplePeakDbfs: a.sample_peak_dbfs,
-  };
-  a.free();
-  return m;
-}
 
 /** Listens to the mix and reports what auto mode heard and picked. */
 function listenAndPick(job: ToWorker): Settings {

@@ -4,6 +4,7 @@ import type { FromWorker, Report, Settings } from "../engine/protocol";
 import { encodeWav, type BitDepth } from "../lib/audio";
 import { $, bind, countTo } from "../lib/dom";
 import { khz, num, time } from "../lib/format";
+import { remember } from "../lib/recent";
 import { app, player } from "../state";
 import { showHeard } from "./heard";
 import { applyMatch, select } from "./playback";
@@ -96,6 +97,7 @@ export function showResults(msg: Done, inline: boolean): void {
   $("time-total").textContent = time(duration);
 
   if (!inline) show("results");
+  remember(app.fileName, `Mastered · ${num(msg.report.output.integratedLufs)} LUFS`, "master.html");
   showMeters(msg.report, msg.settings);
   showHeard(listening, msg.settings);
   showSummary(msg.report, msg.settings);

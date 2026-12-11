@@ -54,6 +54,13 @@ fn mean_level(bands: &Bands) -> f64 {
 /// Smoothing passes for tone matching to a reference.
 const MATCH_SMOOTHING: usize = 2;
 
+/// `bands` shifted so their mean level from 100 Hz to 10 kHz is 0 dB, as
+/// curves are compared throughout Lacquer.
+pub fn levelled(bands: &Bands) -> Bands {
+    let m = mean_level(bands);
+    bands.map(|v| v - m)
+}
+
 /// `target` minus `mix`, per band in dB, with both levelled on their mean
 /// from 100 Hz to 10 kHz, so only the shape differs.
 pub fn level_difference(mix: &Bands, target: &Bands) -> Bands {

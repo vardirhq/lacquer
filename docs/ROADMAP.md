@@ -42,6 +42,17 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [ ] Train a model to predict EQ and compression settings (in the style of DeepAFx-ST), using "un-mastered" commercial-style tracks as training pairs
 - [ ] Run the model in the browser (ONNX Runtime Web)
 
+## Audio tools beside mastering
+
+The same engine, the same privacy: everything runs in the browser and nothing is uploaded.
+
+- [x] A home page that lists the tools, takes a file and hands it to the tool you pick (kept in the browser's IndexedDB, never uploaded), and remembers recent files on this device
+- [x] Analyzer: is a track ready to release? Loudness, true peak, clipping, dynamics, mono compatibility and tonal balance, each checked against released music in its genre from the survey, with a plain-language verdict
+- [ ] Studio: a simple multitrack editor (record, arrange, trim, mix), then master in one click
+- [ ] Convert: format, sample rate and bit depth, with dither
+- [ ] Match loudness: bring a batch of tracks to one loudness for an album or a set
+- [ ] Stems: split a mix into vocals, drums, bass and the rest
+
 ## Stage 4: close the gap
 
 - [ ] Fix whatever loses the listening tests: specific genres, harsh vocals, muddy low end, very loud EDM

@@ -6,6 +6,16 @@ export interface Series {
   values: number[];
 }
 
+/** A shaded range behind the lines, such as the middle half of releases. */
+export interface Band {
+  name: string;
+  lo: number[];
+  hi: number[];
+}
+
+const BAND_FILL = "rgba(242, 181, 68, 0.14)";
+const BAND_EDGE = "rgba(242, 181, 68, 0.45)";
+
 const SVG = "http://www.w3.org/2000/svg";
 const M = { top: 26, right: 52, bottom: 28, left: 40 };
 const F_MIN = 20;
@@ -16,6 +26,8 @@ const LABEL_GAP = 44;
 /** Smallest y range, and the grid step, in dB. */
 const MIN_RANGE_DB = 6;
 const STEP_DB = 3;
+/** Smallest gap between y-axis labels, in px; grid lines are thinned to match. */
+const MIN_ROW_PX = 16;
 const GRID = "#26292c";
 const ZERO = "#3a3d41";
 const INK = "#8e9196";
@@ -48,12 +60,13 @@ function text(content: string, attrs: Record<string, string | number>): SVGTextE
   return t;
 }
 
-function frame(svg: SVGSVGElement, series: Series[]): Frame {
+function frame(svg: SVGSVGElement, series: Series[], band?: Band): Frame {
   const w = svg.clientWidth || 800;
   const h = svg.clientHeight || 240;
   const iw = w - M.left - M.right;
   const ih = h - M.top - M.bottom;
-  const peak = Math.max(MIN_RANGE_DB, ...series.flatMap((s) => s.values.map(Math.abs)));
+  const values = [...series.flatMap((s) => s.values), ...(band ? [...band.lo, ...band.hi] : [])];
+  const peak = Math.max(MIN_RANGE_DB, ...values.map(Math.abs));
   const yMax = Math.ceil(peak / STEP_DB) * STEP_DB;
   svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
   return {
@@ -69,7 +82,9 @@ function frame(svg: SVGSVGElement, series: Series[]): Frame {
 
 /** Hairline grid and axis labels, kept recessive. */
 function drawGrid({ svg, iw, ih, yMax, x, y }: Frame): void {
+  const step = STEP_DB * Math.max(1, Math.ceil(MIN_ROW_PX / ((ih * STEP_DB) / (2 * yMax))));
   for (let v = -yMax; v <= yMax; v += STEP_DB) {
+    if (v % step !== 0) continue;
     const stroke = v === 0 ? ZERO : GRID;
     svg.append(el("line", { x1: M.left, x2: M.left + iw, y1: y(v), y2: y(v), stroke, "stroke-width": 1 }));
     const label = v === 0 ? "0" : `${v > 0 ? "+" : "−"}${Math.abs(v)}`;
@@ -118,7 +133,19 @@ function drawLines({ svg, iw, x, y }: Frame, freqs: number[], series: Series[]):
   }
 }
 
-function fillTip(tip: HTMLElement, freq: number, series: Series[], i: number): void {
+function drawBand({ svg, x, y }: Frame, freqs: number[], band: Band): void {
+  const pt = (v: number, i: number) => `${x(freqs[i]).toFixed(1)},${y(v).toFixed(1)}`;
+  const top = band.hi.map((v, i) => `${i ? "L" : "M"}${pt(v, i)}`).join("");
+  const last = band.lo.length - 1;
+  const bottom = band.lo.map((_, k) => `L${pt(band.lo[last - k], last - k)}`).join("");
+  svg.append(el("path", { d: `${top}${bottom}Z`, fill: BAND_FILL, stroke: "none" }));
+  for (const edge of [band.lo, band.hi]) {
+    const d = edge.map((v, i) => `${i ? "L" : "M"}${pt(v, i)}`).join("");
+    svg.append(el("path", { d, fill: "none", stroke: BAND_EDGE, "stroke-width": 1 }));
+  }
+}
+
+function fillTip(tip: HTMLElement, freq: number, series: Series[], i: number, band?: Band): void {
   const head = document.createElement("div");
   head.textContent = formatHz(freq);
   tip.replaceChildren(head);
@@ -130,10 +157,15 @@ function fillTip(tip: HTMLElement, freq: number, series: Series[], i: number): v
     row.append(key, `${s.name} ${formatDb(s.values[i])}`);
     tip.append(row);
   }
+  if (!band) return;
+  const row = document.createElement("div");
+  row.className = "muted";
+  row.textContent = `${band.name} ${formatDb(band.lo[i])} to ${formatDb(band.hi[i])}`;
+  tip.append(row);
 }
 
 /** Hover: a crosshair, ringed dots and a tooltip at the nearest band. */
-function addHover(f: Frame, tip: HTMLElement, freqs: number[], series: Series[]): void {
+function addHover(f: Frame, tip: HTMLElement, freqs: number[], series: Series[], band?: Band): void {
   const { svg, w, iw, ih, x, y } = f;
   const cross = el("line", { y1: M.top, y2: M.top + ih, stroke: "#5a5d61", "stroke-width": 1, visibility: "hidden" });
   const dots = series.map((s) =>
@@ -159,7 +191,7 @@ function addHover(f: Frame, tip: HTMLElement, freqs: number[], series: Series[])
       d.setAttribute("cy", String(y(series[s].values[i])));
     });
     marks.forEach((m) => m.setAttribute("visibility", "visible"));
-    fillTip(tip, freqs[i], series, i);
+    fillTip(tip, freqs[i], series, i, band);
     tip.hidden = false;
     // Beside the crosshair, flipped to the left near the right edge.
     const left = (x(freqs[i]) / w) * rect.width;
@@ -169,11 +201,12 @@ function addHover(f: Frame, tip: HTMLElement, freqs: number[], series: Series[])
   });
 }
 
-export function drawToneChart(svg: SVGSVGElement, tip: HTMLElement, freqs: number[], series: Series[]): void {
+export function drawToneChart(svg: SVGSVGElement, tip: HTMLElement, freqs: number[], series: Series[], band?: Band) {
   const title = svg.querySelector("title");
   svg.replaceChildren(...(title ? [title] : []));
-  const f = frame(svg, series);
+  const f = frame(svg, series, band);
   drawGrid(f);
+  if (band) drawBand(f, freqs, band);
   drawLines(f, freqs, series);
-  addHover(f, tip, freqs, series);
+  addHover(f, tip, freqs, series, band);
 }

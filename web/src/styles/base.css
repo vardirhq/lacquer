@@ -43,6 +43,7 @@ button { font: inherit; cursor: pointer; color: inherit; }
 button:disabled { cursor: default; opacity: 0.5; }
 :focus-visible { outline: 2px solid var(--master); outline-offset: 2px; }
 [hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .muted { color: var(--muted); }
 .small { font-size: 14px; }
@@ -52,7 +53,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 
 /* Top bar */
 .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 32px; border-bottom: 1px solid var(--line); }
-.brand { display: flex; align-items: center; gap: 12px; color: var(--master); }
+.brand { display: flex; align-items: center; gap: 12px; color: var(--master); text-decoration: none; }
 .wordmark { font: 600 21px/1 var(--display); letter-spacing: -0.01em; color: var(--fg); }
 .badge { font: 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); border: 1px solid #33363a; border-radius: 6px; padding: 2px 7px; }
 .topbar-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; font-size: 14px; color: var(--muted); }

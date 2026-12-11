@@ -1,0 +1,9 @@
+/** Entry point of the home page: loads the styles and wires the page together. */
+
+import "./styles/base.css";
+import "./styles/components.css";
+import "./styles/views.css";
+import "./styles/home.css";
+import { initHome } from "./ui/home";
+
+initHome();

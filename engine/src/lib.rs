@@ -11,6 +11,7 @@ pub mod eq;
 pub mod features;
 pub mod filters;
 pub mod genre;
+pub mod inspect;
 pub mod limiter;
 pub mod melspec;
 pub mod multiband;
@@ -21,6 +22,7 @@ pub mod spectrum;
 pub mod stereo;
 pub mod targets;
 mod wasm;
+mod wasm_inspect;
 pub mod width;
 pub mod yamnet;
 
