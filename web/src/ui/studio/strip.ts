@@ -1,7 +1,13 @@
-/** A channel strip: name, pan, fader with a level meter, and mute and solo. The mixer and the inspector draw these. */
+/**
+ * A channel strip: name, effect slots (EQ, compressor), reverb send, pan,
+ * fader with a level meter, and mute and solo. The mixer and the inspector
+ * draw these; the reverb return and the master have shorter ones.
+ */
 
 import { num } from "../../lib/format";
+import type { Reverb } from "../../studio/fx-model";
 import type { Track } from "../../studio/model";
+import { TITLES, type FxKind } from "./fx-params";
 
 /** Fader range in dB. */
 export const MIN_DB = -60;
@@ -31,10 +37,11 @@ export function toggle(action: "mute" | "solo", on: boolean, name: string): HTML
 }
 
 /** A range input wired by `data-action`; double-click resets it (see controls.ts). */
-export function range(action: "volume" | "pan", value: number, label: string): HTMLInputElement {
+export function range(action: "volume" | "pan" | "send", value: number, label: string): HTMLInputElement {
   const r = el("input", action === "volume" ? "fader" : "");
   r.type = "range";
-  [r.min, r.max, r.step] = action === "volume" ? [String(MIN_DB), String(MAX_DB), "0.5"] : ["-1", "1", "0.01"];
+  const ranges = { volume: [MIN_DB, MAX_DB, 0.5], pan: [-1, 1, 0.01], send: [MIN_DB, 0, 0.5] }[action];
+  [r.min, r.max, r.step] = ranges.map(String);
   r.value = String(value);
   r.dataset.action = action;
   r.setAttribute("aria-label", label);
@@ -59,13 +66,37 @@ function strip(id: string, name: string, volumeDb: number): HTMLElement {
   return s;
 }
 
+export const sendText = (db: number) => (db <= MIN_DB ? "Off" : `${num(db, 1, true)} dB`);
+
+const SLOT_LABELS: Record<FxKind, string> = { eq: "EQ", comp: "Comp", reverb: "Room" };
+
+/** A button that opens an effect's window; lit while the effect is on. */
+function slot(kind: FxKind, on: boolean, owner: string): HTMLButtonElement {
+  const b = el("button", on ? "fx-slot on" : "fx-slot", SLOT_LABELS[kind]);
+  b.type = "button";
+  b.dataset.fx = kind;
+  b.setAttribute("aria-label", `${TITLES[kind]} on ${owner}${on ? ", on" : ", off"}`);
+  return b;
+}
+
+function send(t: Track): HTMLElement {
+  const box = el("div", "strip-pan");
+  const text = el("span", "strip-small", `Rev ${sendText(t.fx.send)}`);
+  text.dataset.show = "send";
+  box.append(range("send", t.fx.send, `${t.name} reverb send`), text);
+  return box;
+}
+
 export function trackStrip(t: Track): HTMLElement {
   const s = strip(t.id, t.name, t.volumeDb);
+  const slots = el("div", "fx-slots");
+  slots.append(slot("eq", t.fx.eq.on, t.name), slot("comp", t.fx.comp.on, t.name));
+  s.children[0].after(slots, send(t));
   const pan = el("div", "strip-pan");
   const text = el("span", "strip-small", panText(t.pan));
   text.dataset.show = "pan";
   pan.append(range("pan", t.pan, `${t.name} pan`), text);
-  s.children[0].after(pan);
+  s.children[2].after(pan);
   const ms = el("div", "strip-ms");
   ms.append(toggle("mute", t.mute, t.name), toggle("solo", t.solo, t.name));
   s.append(ms);
@@ -76,5 +107,15 @@ export function masterStrip(volumeDb: number): HTMLElement {
   const s = strip("master", "Master", volumeDb);
   s.classList.add("strip-master");
   s.children[0].after(el("div", "strip-pan strip-small", "Stereo out"));
+  return s;
+}
+
+/** The shared reverb's return: its settings and its fader. */
+export function reverbStrip(r: Reverb): HTMLElement {
+  const s = strip("reverb", "Reverb", r.returnDb);
+  s.classList.add("strip-return");
+  const slots = el("div", "fx-slots");
+  slots.append(slot("reverb", true, "the reverb return"));
+  s.children[0].after(slots, el("div", "strip-pan strip-small", "Return"));
   return s;
 }

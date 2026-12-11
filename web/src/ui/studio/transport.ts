@@ -4,6 +4,7 @@ import { $ } from "../../lib/dom";
 import { barsBeats, projectEnd } from "../../studio/model";
 import { checkpoint } from "../../studio/history";
 import { changed, studio } from "../../studio/state";
+import { showReduction } from "./fx-window";
 import { resetMeters, showMeters } from "./mixer";
 import { headerPx, secondsAt, showPlayhead, showTimeline } from "./timeline";
 
@@ -39,6 +40,7 @@ function tick(): void {
   showPlayhead();
   showTime();
   showMeters();
+  showReduction();
   follow();
   frame = studio.player.playing ? requestAnimationFrame(tick) : 0;
 }

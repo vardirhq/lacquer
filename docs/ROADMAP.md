@@ -67,7 +67,9 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
   in and out, clip gain, snap to the beat grid (Alt places freely), and undo and redo for every edit
 - [ ] Editing, next: crossfades where clips overlap (today both play), a pointer tool for selecting several clips,
   and clips that follow the tempo
-- [ ] Step 3, effects: a few per track in the mixer (EQ, compressor, reverb)
+- [x] Step 3, effects: an EQ (low cut, low and high shelves, a mid bell, with its curve) and a compressor (with gain
+  reduction shown) on every track, and a reverb send on every track to one shared reverb with its own return strip
+- [ ] Effects, next: more insert slots and effect types (delay, saturation), effects on the master, and automation
 - [ ] Step 4, recording: record from a microphone or interface, a metronome, latency correction
 - [ ] Step 5, out: export the mix as WAV, master it in one click, save a project to a file and open it again
 - [ ] Step 6, smaller screens: a layout for tablets and phones

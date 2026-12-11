@@ -11,6 +11,7 @@ import { initClips } from "./clips";
 import { initCommands, showCommands } from "./commands";
 import { initControls } from "./controls";
 import { initCycle } from "./cycle";
+import { initFxWindow, showFxWindow } from "./fx-window";
 import { initInspector, showInspector } from "./inspector";
 import { initKeys } from "./keys";
 import { showMixer } from "./mixer";
@@ -105,6 +106,7 @@ export function initStudio(): void {
   onChange(showMixer);
   onChange(showInspector);
   onChange(showCommands);
+  onChange(showFxWindow);
   onCheckpoint(showCommands);
   onSaveFailed(() => status("Couldn't save in this browser. Its storage may be full or turned off."));
   initPanels();
@@ -114,6 +116,7 @@ export function initStudio(): void {
   initClips();
   initCommands();
   initInspector();
+  initFxWindow();
   initKeys(removeTrack);
   $("inspector").addEventListener("click", (e) => {
     const t = selectedTrack();

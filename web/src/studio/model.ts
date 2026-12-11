@@ -4,6 +4,8 @@
  * Times are in seconds.
  */
 
+import { newFx, newReverb, upgradeFx, type Reverb, type TrackFx } from "./fx-model";
+
 /** An audio file added to the project. Its bytes are stored separately (see store.ts). */
 export interface Source {
   id: string;
@@ -40,6 +42,8 @@ export interface Track {
   pan: number;
   mute: boolean;
   solo: boolean;
+  /** EQ, compressor and reverb send. */
+  fx: TrackFx;
   clips: Clip[];
 }
 
@@ -61,6 +65,8 @@ export interface Project {
   cycle: Cycle;
   /** Whether moving, trimming and the cycle snap to the beat grid. */
   snap: boolean;
+  /** The shared reverb every track can send to. */
+  reverb: Reverb;
   sources: Source[];
   tracks: Track[];
   savedAt: number;
@@ -78,6 +84,7 @@ export function newProject(): Project {
     masterDb: 0,
     cycle,
     snap: true,
+    reverb: newReverb(),
     ...EMPTY,
   };
 }
@@ -88,6 +95,7 @@ const EMPTY = { sources: [], tracks: [], savedAt: 0 };
 export function upgrade(p: Project): Project {
   const tracks = p.tracks.map((t) => ({
     ...t,
+    fx: upgradeFx(t.fx),
     clips: t.clips.map((c) => ({ ...c, fadeIn: c.fadeIn ?? 0, fadeOut: c.fadeOut ?? 0 })),
   }));
   return { ...newProject(), ...p, tracks };
@@ -118,7 +126,8 @@ export function clipGainAt(c: Clip, t: number): number {
 export function trackFor(source: Source, start = 0): Track {
   const name = source.name.replace(/\.[^.]+$/, "");
   const clip: Clip = { id: newId(), sourceId: source.id, start, offset: 0, duration: source.duration, ...PLAIN };
-  return { id: newId(), name, kind: "audio", volumeDb: 0, pan: 0, mute: false, solo: false, clips: [clip] };
+  const mix = { volumeDb: 0, pan: 0, mute: false, solo: false, fx: newFx() };
+  return { id: newId(), name, kind: "audio", ...mix, clips: [clip] };
 }
 
 /** Where the last clip ends, in seconds. */
