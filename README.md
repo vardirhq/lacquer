@@ -76,8 +76,8 @@ That's exactly the feedback that improves it.
 ```
 engine/   Rust audio engine (analysis, processing chain), compiled to WebAssembly
 web/      TypeScript + Vite front end
-scripts/  Repository checks (file sizes), and the genre model's converter
-docs/     Architecture, roadmap and code style
+scripts/  Repository checks (file sizes), the genre model's converter, and the genre survey
+docs/     Architecture, roadmap, code style, and the genre survey results
 ```
 
 The genre classifier is YAMNet (Google, Apache-2.0), converted for Lacquer; see [web/src/models](web/src/models/README.md).
