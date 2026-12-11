@@ -54,7 +54,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 /* Top bar */
 .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 32px; border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 12px; color: var(--master); text-decoration: none; }
-.wordmark { font: 600 21px/1 var(--display); letter-spacing: -0.01em; color: var(--fg); }
+.logo { display: block; }
 .badge { font: 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); border: 1px solid #33363a; border-radius: 6px; padding: 2px 7px; }
 .topbar-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; font-size: 14px; color: var(--muted); }
 .topbar-meta a { text-decoration: none; }
