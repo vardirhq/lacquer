@@ -1,33 +1,43 @@
-/** The transport: play and pause, back to the start, the time, zoom, and seeking on the ruler. */
+/** The transport: play and stop, back to the start, the display (position, tempo, time signature), zoom and seeking. */
 
 import { $ } from "../../lib/dom";
-import { projectEnd } from "../../studio/model";
-import { studio } from "../../studio/state";
+import { barsBeats, projectEnd } from "../../studio/model";
+import { changed, studio } from "../../studio/state";
+import { resetMeters, showMeters } from "./mixer";
 import { headerPx, secondsAt, showPlayhead, showTimeline } from "./timeline";
 
 /** Zoom limits and step, in px per second. */
 const MIN_PPS = 5;
 const MAX_PPS = 400;
-const ZOOM_STEP = 1.5;
+export const ZOOM_STEP = 1.5;
+/** Tempo limits, in beats per minute. */
+const MIN_BPM = 40;
+const MAX_BPM = 300;
 
 let frame = 0;
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 
-function showTime(): void {
-  $("time").textContent = clock(studio.player.position());
+export function showTime(): void {
+  const pos = studio.player.position();
+  $("time").textContent = clock(pos);
+  $("bars").textContent = barsBeats(studio.project, pos);
+  $<HTMLInputElement>("tempo").value = String(studio.project.tempo);
+  $<HTMLSelectElement>("signature").value = String(studio.project.beatsPerBar);
 }
 
-/** Keeps the playhead in view while playing, a page at a time. */
+/** Keeps the playhead in view while playing, a page at a time, and follows it back when cycle jumps. */
 function follow(): void {
   const arrange = $("arrange");
   const x = studio.player.position() * studio.pxPerSecond;
-  if (x > arrange.scrollLeft + arrange.clientWidth - headerPx() - 40) arrange.scrollLeft = x - 40;
+  const width = arrange.clientWidth - headerPx();
+  if (x > arrange.scrollLeft + width - 40 || x < arrange.scrollLeft) arrange.scrollLeft = Math.max(0, x - 40);
 }
 
 function tick(): void {
   showPlayhead();
   showTime();
+  showMeters();
   follow();
   frame = studio.player.playing ? requestAnimationFrame(tick) : 0;
 }
@@ -35,10 +45,11 @@ function tick(): void {
 function setPlayingUi(on: boolean): void {
   const play = $("play");
   play.classList.toggle("playing", on);
-  play.setAttribute("aria-label", on ? "Pause" : "Play");
+  play.setAttribute("aria-label", on ? "Stop" : "Play");
   cancelAnimationFrame(frame);
   frame = on ? requestAnimationFrame(tick) : 0;
   if (!on) {
+    resetMeters();
     showPlayhead();
     showTime();
   }
@@ -52,7 +63,7 @@ export async function togglePlay(): Promise<void> {
   }
   const end = projectEnd(project);
   if (end === 0) return;
-  if (player.position() >= end) player.setPosition(0);
+  if (player.position() >= end && !project.cycle.on) player.setPosition(0);
   await player.play(project, player.position(), end);
   setPlayingUi(true);
 }
@@ -65,7 +76,17 @@ export function seek(seconds: number): void {
   showTime();
 }
 
-function zoom(factor: number): void {
+/** Picks up a change to the cycle while playing, from where the playhead is. */
+export function restart(): void {
+  if (studio.player.playing) seek(studio.player.position());
+}
+
+export function toStart(): void {
+  seek(0);
+  $("arrange").scrollLeft = 0;
+}
+
+export function zoom(factor: number): void {
   const arrange = $("arrange");
   // Zoom around the middle of the view, or keep the start in view if it is showing.
   const half = (arrange.clientWidth - headerPx()) / 2;
@@ -76,24 +97,27 @@ function zoom(factor: number): void {
   arrange.scrollLeft = atStart ? 0 : centre * studio.pxPerSecond - half;
 }
 
-const typing = (el: EventTarget | null) => el instanceof HTMLElement && el.matches("input, textarea, select, button");
+function initDisplay(): void {
+  $("tempo").addEventListener("change", (e) => {
+    const bpm = Math.round(Number((e.target as HTMLInputElement).value));
+    if (Number.isFinite(bpm)) studio.project.tempo = Math.min(MAX_BPM, Math.max(MIN_BPM, bpm));
+    changed();
+    showTime();
+  });
+  $("signature").addEventListener("change", (e) => {
+    studio.project.beatsPerBar = Number((e.target as HTMLSelectElement).value);
+    changed();
+    showTime();
+  });
+}
 
 export function initTransport(): void {
   studio.player.onEnded = () => setPlayingUi(false);
   $("play").addEventListener("click", () => void togglePlay());
-  $("to-start").addEventListener("click", () => {
-    seek(0);
-    $("arrange").scrollLeft = 0;
-  });
+  $("to-start").addEventListener("click", toStart);
   $("zoom-in").addEventListener("click", () => zoom(ZOOM_STEP));
   $("zoom-out").addEventListener("click", () => zoom(1 / ZOOM_STEP));
-  $("ruler").addEventListener("pointerdown", (e) => seek(secondsAt(e.clientX)));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === " " && !typing(e.target)) {
-      e.preventDefault();
-      void togglePlay();
-    }
-    if (e.key === "Home" && !typing(e.target)) seek(0);
-  });
+  $("ticks").addEventListener("pointerdown", (e) => seek(secondsAt(e.clientX)));
+  initDisplay();
   showTime();
 }

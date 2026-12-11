@@ -61,8 +61,10 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
 
 - [x] Step 1, preview: import audio files as tracks, see them on a timeline, play, pause and seek, set each track's
   volume, mute and solo, and reopen the project after a reload
+- [x] A DAW-style layout: control bar with a bar/beat display, tempo and time signature; inspector; ruler in bars and
+  beats with a beat grid; cycle (loop) range; mixer with pan, faders, level meters and a master fader; the usual keys
 - [ ] Step 2, editing: move, trim and split clips, fades, snap to the beat grid, undo and redo
-- [ ] Step 3, mixer: pan and level meters per track, a few effects per track (EQ, compressor, reverb)
+- [ ] Step 3, effects: a few per track in the mixer (EQ, compressor, reverb)
 - [ ] Step 4, recording: record from a microphone or interface, a metronome, latency correction
 - [ ] Step 5, out: export the mix as WAV, master it in one click, save a project to a file and open it again
 - [ ] Step 6, smaller screens: a layout for tablets and phones

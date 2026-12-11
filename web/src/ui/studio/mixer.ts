@@ -1,0 +1,43 @@
+/** The mixer: a channel strip per track and the master, below the tracks, and the level meters. */
+
+import { $ } from "../../lib/dom";
+import { studio } from "../../studio/state";
+import { masterStrip, trackStrip } from "./strip";
+
+/** Meter scale: the bottom of the meter, and how far it falls per frame once the level drops, in dB. */
+const FLOOR_DB = -60;
+const TOP_DB = 6;
+const FALL_DB = 1.2;
+
+const shown = new Map<string, number>();
+
+export function showMixer(): void {
+  const mixer = $("mixer");
+  if (mixer.hidden) return;
+  const strips = studio.project.tracks.map(trackStrip);
+  for (const s of strips) s.classList.toggle("selected", s.dataset.track === studio.selected);
+  $("mixer-strips").replaceChildren(...strips, masterStrip(studio.project.masterDb));
+}
+
+/** Moves every meter on the page to its strip's current level. */
+export function showMeters(): void {
+  for (const m of document.querySelectorAll<HTMLElement>("[data-meter]")) {
+    const id = m.dataset.meter!;
+    const peak = studio.player.level(id);
+    const db = peak > 0 ? 20 * Math.log10(peak) : FLOOR_DB;
+    const level = Math.max(db, (shown.get(id) ?? FLOOR_DB) - FALL_DB, FLOOR_DB);
+    shown.set(id, level);
+    const fill = (level - FLOOR_DB) / (TOP_DB - FLOOR_DB);
+    (m.firstElementChild as HTMLElement).style.transform = `scaleY(${Math.min(1, fill).toFixed(3)})`;
+    if (peak > 1) m.classList.add("over");
+  }
+}
+
+/** Empties the meters, once playback stops. */
+export function resetMeters(): void {
+  shown.clear();
+  for (const m of document.querySelectorAll<HTMLElement>("[data-meter]")) {
+    (m.firstElementChild as HTMLElement).style.transform = "scaleY(0)";
+    m.classList.remove("over");
+  }
+}
