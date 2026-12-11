@@ -1,6 +1,7 @@
 /**
  * The inspector: the selected track's channel strip; the selected clip (where
- * it starts, its length, fades and gain) and its audio file; and removing the track.
+ * it starts, its length, fades and gain, with buttons to split, duplicate and
+ * delete it, for touch screens) and its audio file; and removing the track.
  */
 
 import { $ } from "../../lib/dom";
@@ -9,6 +10,7 @@ import { findClip } from "../../studio/edit";
 import { checkpoint } from "../../studio/history";
 import { barsBeats, type Clip, type Source } from "../../studio/model";
 import { changed, changedQuietly, selectedTrack, studio } from "../../studio/state";
+import { deleteSelectedClip, duplicateSelected, splitAtPlayhead } from "./commands";
 import { el, trackStrip } from "./strip";
 import { restart } from "./transport";
 
@@ -53,7 +55,18 @@ function clipParts(c: Clip): HTMLElement[] {
   value.id = "clip-gain-db";
   const row = el("label", "insp-gain-row");
   row.append(el("span", "", "Gain"), gain, value);
-  return [el("div", "label", "Clip"), facts(rows), row];
+  const actions = el("div", "insp-actions");
+  for (const [action, text] of [
+    ["split", "Split"],
+    ["duplicate", "Duplicate"],
+    ["delete", "Delete"],
+  ]) {
+    const b = el("button", "btn btn-ghost btn-sm", text);
+    b.type = "button";
+    b.dataset.clipAction = action;
+    actions.append(b);
+  }
+  return [el("div", "label", "Clip"), facts(rows), row, actions];
 }
 
 export function showInspector(): void {
@@ -74,10 +87,20 @@ export function showInspector(): void {
   box.replaceChildren(...parts);
 }
 
-/** Clip gain: one undo step per drag, the waveform redrawn when it's let go. */
+const CLIP_ACTIONS: Record<string, () => unknown> = {
+  split: splitAtPlayhead,
+  duplicate: duplicateSelected,
+  delete: deleteSelectedClip,
+};
+
+/** Clip gain: one undo step per drag, the waveform redrawn when it's let go. And the clip buttons. */
 export function initInspector(): void {
   let dragging = false;
   const box = $("inspector");
+  box.addEventListener("click", (e) => {
+    const action = (e.target as HTMLElement).closest<HTMLElement>("[data-clip-action]")?.dataset.clipAction;
+    if (action) CLIP_ACTIONS[action]();
+  });
   box.addEventListener("input", (e) => {
     const clip = findClip(studio.project, studio.selectedClip)?.clip;
     if (!clip || (e.target as HTMLElement).id !== "clip-gain") return;

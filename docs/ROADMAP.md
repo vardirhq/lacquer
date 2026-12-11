@@ -78,7 +78,10 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
   16-bit WAV at 48 or 44.1 kHz, rendered faster than real time; Master it opens the mix in Master; save a project, with
   its audio, as one `.lacquer` file, open it again, or start a new one
 - [ ] Out, next: export each track as its own file (stems), and master inside Studio without leaving the page
-- [ ] Step 6, smaller screens: a layout for tablets and phones
+- [x] Step 6, smaller screens: on touch screens, tap a clip to select it, then drag it, its edges or its fade
+  handles; pinch to zoom; bigger buttons; split, duplicate and delete in the inspector. Phones play, mix, record and
+  export, with the transport in a bar at the bottom, upright or on their side
+- [ ] Smaller screens, next: editing clips on phones, and an undo button there
 
 ## Stage 4: close the gap
 

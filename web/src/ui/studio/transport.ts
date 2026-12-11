@@ -98,15 +98,21 @@ export function toStart(): void {
   $("arrange").scrollLeft = 0;
 }
 
-export function zoom(factor: number): void {
+/**
+ * Zooms around a point on the screen (a pinch's centre), or around the
+ * middle of the view, keeping the start in view if it is showing.
+ */
+export function zoom(factor: number, clientX?: number): void {
   const arrange = $("arrange");
-  // Zoom around the middle of the view, or keep the start in view if it is showing.
-  const half = (arrange.clientWidth - headerPx()) / 2;
-  const centre = (arrange.scrollLeft + half) / studio.pxPerSecond;
-  const atStart = arrange.scrollLeft === 0;
+  const anchor =
+    clientX === undefined
+      ? (arrange.clientWidth - headerPx()) / 2
+      : clientX - arrange.getBoundingClientRect().left - headerPx();
+  const centre = (arrange.scrollLeft + anchor) / studio.pxPerSecond;
+  const atStart = clientX === undefined && arrange.scrollLeft === 0;
   studio.pxPerSecond = Math.min(MAX_PPS, Math.max(MIN_PPS, studio.pxPerSecond * factor));
   showTimeline();
-  arrange.scrollLeft = atStart ? 0 : centre * studio.pxPerSecond - half;
+  arrange.scrollLeft = atStart ? 0 : centre * studio.pxPerSecond - anchor;
 }
 
 function initDisplay(): void {

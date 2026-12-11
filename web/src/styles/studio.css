@@ -98,8 +98,23 @@ select.lcd-input { width: 48px; cursor: pointer; }
 .clip-edge:hover { background: rgba(232, 230, 225, 0.18); }
 .fade-handle { position: absolute; top: 17px; width: 9px; height: 9px; margin: 0 -4px; box-sizing: border-box; border-radius: 2px; border: 1px solid var(--fg); background: var(--well); cursor: col-resize; z-index: 2; opacity: 0; }
 .clip:hover .fade-handle, .clip.selected .fade-handle, .fade-handle:active { opacity: 1; }
-/* On touch screens a swipe over a clip scrolls; editing is for a mouse or trackpad for now. */
-@media (pointer: coarse) { .clip { touch-action: auto; } }
+
+/* Touch screens: a swipe over a clip scrolls until the clip is selected (clips.ts); bigger targets; no key list */
+@media (pointer: coarse) {
+  .clip { touch-action: auto; }
+  .clip.selected { touch-action: none; }
+  .clip-edge { width: 16px; }
+  .clip.selected .clip-edge { background: rgba(232, 230, 225, 0.12); }
+  .fade-handle { width: 18px; height: 18px; margin: 0 -9px; }
+  .clip:not(.selected) .fade-handle, .clip:not(.selected) .clip-edge { display: none; }
+  .cycle-strip { touch-action: none; }
+  .view-btn, .t-btn { width: 40px; height: 40px; }
+  .t-play { width: 52px; }
+  .btn-sm { height: 40px; }
+  .track-btn { width: 32px; height: 30px; }
+  .fx-slot { height: 28px; }
+  .studio-keys { display: none; }
+}
 
 /* Playhead */
 .playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; margin-left: -1px; background: var(--master); z-index: 1; pointer-events: none; }
@@ -177,18 +192,32 @@ select.lcd-input { width: 48px; cursor: pointer; }
   .cb-centre { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
 }
 
-@media (max-width: 640px) {
-  .control-bar { padding: 8px 10px; }
+/* Phones, upright or on their side: they play and mix; the transport sits at the bottom, within thumb reach. */
+@media (max-width: 640px), (max-height: 500px) {
+  main.studio-main { --bottom-bar: 58px; padding-bottom: var(--bottom-bar); }
+  .control-bar { display: flex; justify-content: space-between; padding: 8px 10px; }
+  .control-bar .btn-sm { padding: 0 12px; white-space: nowrap; }
+  .cb-centre { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; height: var(--bottom-bar); box-sizing: border-box; justify-content: center; gap: 8px; padding: 0 10px; background: var(--deep); border-top: 1px solid var(--line-strong); }
+  .lcd { height: 40px; }
   .lcd-cell { padding: 0 8px; }
   .lcd-pos .lcd-value { min-width: 64px; }
-  .ruler-corner, .track-head { width: 172px; }
-  .cb-centre { flex-wrap: wrap; justify-content: center; }
-  .track-head { grid-template-columns: 1fr auto; padding-left: 4px; }
+  .ruler-corner, .track-head { width: 124px; }
+  .track-head { grid-template-columns: 1fr; padding: 6px 6px 6px 4px; }
   .track-num, .track-head input[type="range"] { display: none; }
-  /* Phones play and mix; editing needs a mouse or trackpad for now. */
-  .inspector, #toggle-inspector, .lcd-cell:nth-child(n+3), #undo, #redo, #split, #snap, .cb-gap { display: none; }
-  .project-name { display: none; }
+  .inspector, #toggle-inspector, .lcd-cell:nth-child(n+3), #undo, #redo, #split, #snap, .cb-gap, .project-name { display: none; }
   .mixer { height: 46vh; overflow: auto; }
   .strip-master { position: static; }
-  .fx-window { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; }
+  .fx-window { top: auto; bottom: calc(var(--bottom-bar) + 12px); left: 12px; right: 12px; width: auto; }
+  .studio-foot p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Upright phones: only the bar and beat fits beside the transport. */
+@media (max-width: 640px) {
+  .lcd-cell:nth-child(n+2) { display: none; }
+}
+
+/* Phones on their side: the tracks need the height more than the site's header does. */
+@media (max-height: 500px) {
+  .studio-page .topbar { display: none; }
+  .mixer { height: 60vh; }
 }
