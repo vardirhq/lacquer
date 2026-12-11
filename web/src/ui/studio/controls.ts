@@ -6,6 +6,7 @@
 
 import { $ } from "../../lib/dom";
 import type { Track } from "../../studio/model";
+import { checkpoint } from "../../studio/history";
 import { changed, changedQuietly, studio } from "../../studio/state";
 import { panText, volumeText } from "./strip";
 
@@ -13,6 +14,8 @@ const trackOf = (id: string | undefined): Track | undefined => studio.project.tr
 const idOf = (e: Element) => e.closest<HTMLElement>("[data-track]")?.dataset.track;
 
 let onSelect: () => void = () => {};
+/** Whether the fader being dragged has been remembered for undo yet. */
+let dragging = false;
 
 /** Marks the selected track's header, lane and mixer strip, and redraws the inspector. */
 export function select(id: string): void {
@@ -50,6 +53,7 @@ function onClick(e: Event): void {
   const t = trackOf(idOf(target));
   const action = target.closest<HTMLElement>("button[data-action]")?.dataset.action;
   if (!t || (action !== "mute" && action !== "solo")) return;
+  checkpoint();
   t[action] = !t[action];
   changed();
 }
@@ -65,17 +69,24 @@ export function initControls(selected: () => void): void {
   root.addEventListener("input", (e) => {
     const r = e.target as HTMLInputElement;
     const id = idOf(r);
-    if (id && r.dataset.action) setLevel(id, r.dataset.action, Number(r.value), r);
+    if (!id || !r.dataset.action || r.dataset.action === "rename") return;
+    if (!dragging) checkpoint();
+    dragging = true;
+    setLevel(id, r.dataset.action, Number(r.value), r);
   });
   root.addEventListener("dblclick", (e) => {
     const r = e.target as HTMLInputElement;
     const id = idOf(r);
-    if (id && r.matches("input[type=range][data-action]")) setLevel(id, r.dataset.action!, 0);
+    if (!id || !r.matches("input[type=range][data-action]")) return;
+    checkpoint();
+    setLevel(id, r.dataset.action!, 0);
   });
   root.addEventListener("change", (e) => {
     const input = e.target as HTMLInputElement;
+    dragging = false;
     const t = trackOf(idOf(input));
     if (!t || input.dataset.action !== "rename") return;
+    checkpoint();
     t.name = input.value.trim() || t.name;
     changed();
   });

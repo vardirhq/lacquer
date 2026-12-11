@@ -3,17 +3,20 @@
 import { $ } from "../../lib/dom";
 import { initFileInput } from "../../lib/drop";
 import { trackFor, upgrade, type Track } from "../../studio/model";
-import { forgetSource, loadSource, memoryMb } from "../../studio/sources";
+import { checkpoint, clearHistory, onCheckpoint } from "../../studio/history";
+import { loadSource, memoryMb } from "../../studio/sources";
 import { changed, onChange, onSaveFailed, selectedTrack, studio } from "../../studio/state";
-import { deleteSourceFile, getSourceFile, loadLastProject, putSourceFile } from "../../studio/store";
+import { deleteSourceFile, getSourceFile, loadLastProject, putSourceFile, sourceFileIds } from "../../studio/store";
+import { initClips } from "./clips";
+import { initCommands, showCommands } from "./commands";
 import { initControls } from "./controls";
 import { initCycle } from "./cycle";
-import { showInspector } from "./inspector";
+import { initInspector, showInspector } from "./inspector";
 import { initKeys } from "./keys";
 import { showMixer } from "./mixer";
 import { initPanels } from "./panels";
 import { showTimeline } from "./timeline";
-import { initTransport, showTime } from "./transport";
+import { initTransport, restart, showTime } from "./transport";
 
 /** Above this much decoded audio, say that the browser may run short of memory. */
 const MEMORY_WARN_MB = 1500;
@@ -43,6 +46,7 @@ async function addFile(file: File): Promise<void> {
   try {
     const source = await loadSource(file, file.name);
     await putSourceFile(source.id, file);
+    checkpoint();
     studio.project.sources.push(source);
     const track = trackFor(source);
     studio.project.tracks.push(track);
@@ -54,20 +58,23 @@ async function addFile(file: File): Promise<void> {
   }
 }
 
+/** Removes a track. Its audio stays stored until the project is next opened, so the removal can be undone. */
 function removeTrack(t: Track): void {
-  if (!confirm(`Remove the track “${t.name}”? This can't be undone yet.`)) return;
+  checkpoint();
   const p = studio.project;
   const at = p.tracks.indexOf(t);
   p.tracks = p.tracks.filter((x) => x !== t);
   studio.selected = p.tracks[Math.min(at, p.tracks.length - 1)]?.id ?? "";
   const used = new Set(p.tracks.flatMap((x) => x.clips.map((c) => c.sourceId)));
-  for (const s of p.sources.filter((x) => !used.has(x.id))) {
-    forgetSource(s.id);
-    void deleteSourceFile(s.id);
-  }
   p.sources = p.sources.filter((x) => used.has(x.id));
   changed();
-  showMemory();
+  restart();
+}
+
+/** Deletes stored files that no clip of the project uses any more, such as those of removed tracks. */
+async function pruneFiles(): Promise<void> {
+  const keep = new Set(studio.project.sources.map((s) => s.id));
+  for (const id of await sourceFileIds()) if (!keep.has(id)) await deleteSourceFile(id);
 }
 
 /** Reopens the last project, decoding its audio one file at a time. */
@@ -75,6 +82,8 @@ async function openLast(): Promise<void> {
   const p = await loadLastProject().catch(() => undefined);
   if (!p) return;
   studio.project = upgrade(p);
+  clearHistory();
+  void pruneFiles().catch(() => undefined);
   $<HTMLInputElement>("project-name").value = p.name;
   const missing: string[] = [];
   for (const [i, s] of p.sources.entries()) {
@@ -84,6 +93,7 @@ async function openLast(): Promise<void> {
     else missing.push(s.name);
   }
   changed(false);
+  showCommands();
   showTime();
   showMemory();
   if (missing.length) status(`Couldn't open ${missing.join(", ")}. Their clips are silent; add the files again.`);
@@ -94,11 +104,16 @@ export function initStudio(): void {
   onChange(showTimeline);
   onChange(showMixer);
   onChange(showInspector);
+  onChange(showCommands);
+  onCheckpoint(showCommands);
   onSaveFailed(() => status("Couldn't save in this browser. Its storage may be full or turned off."));
   initPanels();
   initControls(showInspector);
   initTransport();
   initCycle();
+  initClips();
+  initCommands();
+  initInspector();
   initKeys(removeTrack);
   $("inspector").addEventListener("click", (e) => {
     const t = selectedTrack();
@@ -108,6 +123,7 @@ export function initStudio(): void {
   initFileInput(ids, (file) => (queue = queue.then(() => addFile(file))));
   $("add-audio-empty").addEventListener("click", () => $<HTMLInputElement>("file").click());
   $("project-name").addEventListener("change", (e) => {
+    checkpoint();
     studio.project.name = (e.target as HTMLInputElement).value.trim() || "Untitled project";
     changed();
   });

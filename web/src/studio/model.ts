@@ -24,6 +24,9 @@ export interface Clip {
   duration: number;
   /** Clip volume, as a linear gain. */
   gain: number;
+  /** Fade lengths at each end, in seconds. Together never longer than the clip. */
+  fadeIn: number;
+  fadeOut: number;
 }
 
 export interface Track {
@@ -56,6 +59,8 @@ export interface Project {
   /** The master fader, in dB. */
   masterDb: number;
   cycle: Cycle;
+  /** Whether moving, trimming and the cycle snap to the beat grid. */
+  snap: boolean;
   sources: Source[];
   tracks: Track[];
   savedAt: number;
@@ -65,14 +70,27 @@ export const newId = () => crypto.randomUUID();
 
 export function newProject(): Project {
   const cycle = { on: false, start: 0, end: 8 };
-  return { id: newId(), name: "Untitled project", tempo: 120, beatsPerBar: 4, masterDb: 0, cycle, ...EMPTY };
+  return {
+    id: newId(),
+    name: "Untitled project",
+    tempo: 120,
+    beatsPerBar: 4,
+    masterDb: 0,
+    cycle,
+    snap: true,
+    ...EMPTY,
+  };
 }
 
 const EMPTY = { sources: [], tracks: [], savedAt: 0 };
 
 /** Fills in fields that projects saved by older versions don't have. */
 export function upgrade(p: Project): Project {
-  return { ...newProject(), ...p };
+  const tracks = p.tracks.map((t) => ({
+    ...t,
+    clips: t.clips.map((c) => ({ ...c, fadeIn: c.fadeIn ?? 0, fadeOut: c.fadeOut ?? 0 })),
+  }));
+  return { ...newProject(), ...p, tracks };
 }
 
 export const secondsPerBeat = (p: Project) => 60 / p.tempo;
@@ -87,10 +105,19 @@ export function barsBeats(p: Project, seconds: number): string {
   return `${bar} ${beat} ${sixteenth}`;
 }
 
+const PLAIN = { gain: 1, fadeIn: 0, fadeOut: 0 };
+
+/** A clip's gain `t` seconds into it, with its fades: what the player plays and the waveform shows. */
+export function clipGainAt(c: Clip, t: number): number {
+  const fadeIn = c.fadeIn > 0 ? Math.min(1, Math.max(0, t / c.fadeIn)) : 1;
+  const fadeOut = c.fadeOut > 0 ? Math.min(1, Math.max(0, (c.duration - t) / c.fadeOut)) : 1;
+  return c.gain * Math.min(fadeIn, fadeOut);
+}
+
 /** A new track holding all of `source`, starting at `start`. */
 export function trackFor(source: Source, start = 0): Track {
   const name = source.name.replace(/\.[^.]+$/, "");
-  const clip: Clip = { id: newId(), sourceId: source.id, start, offset: 0, duration: source.duration, gain: 1 };
+  const clip: Clip = { id: newId(), sourceId: source.id, start, offset: 0, duration: source.duration, ...PLAIN };
   return { id: newId(), name, kind: "audio", volumeDb: 0, pan: 0, mute: false, solo: false, clips: [clip] };
 }
 

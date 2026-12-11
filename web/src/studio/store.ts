@@ -44,3 +44,9 @@ export async function getSourceFile(id: string): Promise<Blob | undefined> {
 export async function deleteSourceFile(id: string): Promise<void> {
   await request("studio-sources", "readwrite", (s) => s.delete(id));
 }
+
+/** The ids of every stored source file. */
+export async function sourceFileIds(): Promise<string[]> {
+  const keys = await request<IDBValidKey[]>("studio-sources", "readonly", (s) => s.getAllKeys());
+  return keys.map(String);
+}

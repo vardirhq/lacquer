@@ -82,9 +82,9 @@ sample rate and bit depth; **Match loudness**, for a batch of tracks; and **Stem
 
 **[Studio](https://vardirhq.github.io/lacquer/studio.html)** is in preview: a multitrack editor that will master in one
 click. It's laid out like a DAW: a control bar with the position in bars and beats, a ruler with a cycle range, an
-inspector, and a mixer with faders, pan and level meters. Today it imports audio files as tracks and plays and mixes
-them. The project is saved in your browser, with its files, and reopens where you left it. Editing, recording and export come
-next; see the [roadmap](docs/ROADMAP.md#studio).
+inspector, and a mixer with faders, pan and level meters. Import audio files as tracks, then move, trim, split and fade
+clips, with undo for every edit, and play and mix them. The project is saved in your browser, with its files, and
+reopens where you left it. Effects, recording and export come next; see the [roadmap](docs/ROADMAP.md#studio).
 
 ## Status
 

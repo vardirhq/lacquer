@@ -63,7 +63,10 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
   volume, mute and solo, and reopen the project after a reload
 - [x] A DAW-style layout: control bar with a bar/beat display, tempo and time signature; inspector; ruler in bars and
   beats with a beat grid; cycle (loop) range; mixer with pan, faders, level meters and a master fader; the usual keys
-- [ ] Step 2, editing: move, trim and split clips, fades, snap to the beat grid, undo and redo
+- [x] Step 2, editing: move clips (to other tracks too), trim, split at the playhead, duplicate and delete them, fade
+  in and out, clip gain, snap to the beat grid (Alt places freely), and undo and redo for every edit
+- [ ] Editing, next: crossfades where clips overlap (today both play), a pointer tool for selecting several clips,
+  and clips that follow the tempo
 - [ ] Step 3, effects: a few per track in the mixer (EQ, compressor, reverb)
 - [ ] Step 4, recording: record from a microphone or interface, a metronome, latency correction
 - [ ] Step 5, out: export the mix as WAV, master it in one click, save a project to a file and open it again

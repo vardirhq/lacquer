@@ -2,6 +2,7 @@
 
 import { $ } from "../../lib/dom";
 import { secondsPerBeat } from "../../studio/model";
+import { checkpoint } from "../../studio/history";
 import { changed, studio } from "../../studio/state";
 import { drawCycle, snap } from "./ruler";
 import { secondsAt } from "./timeline";
@@ -11,6 +12,7 @@ import { restart } from "./transport";
 const CLICK_PX = 4;
 
 export function toggleCycle(): void {
+  checkpoint();
   const { cycle } = studio.project;
   cycle.on = !cycle.on;
   drawCycle();
@@ -25,6 +27,7 @@ function dragCycle(down: PointerEvent): void {
   let moved = false;
   const move = (e: PointerEvent) => {
     if (!moved && Math.abs(e.clientX - down.clientX) < CLICK_PX) return;
+    if (!moved) checkpoint();
     moved = true;
     const at = snap(secondsAt(e.clientX));
     const { cycle } = studio.project;
