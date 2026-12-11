@@ -70,7 +70,10 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
 - [x] Step 3, effects: an EQ (low cut, low and high shelves, a mid bell, with its curve) and a compressor (with gain
   reduction shown) on every track, and a reverb send on every track to one shared reverb with its own return strip
 - [ ] Effects, next: more insert slots and effect types (delay, saturation), effects on the master, and automation
-- [ ] Step 4, recording: record from a microphone or interface, a metronome, latency correction
+- [x] Step 4, recording: arm a track (or let Record make one), record from a microphone or audio interface with the
+  input unprocessed, a metronome and a one-bar count-in, the other tracks playing, and takes moved earlier by the
+  latency the browser reports plus an offset you can set; each take is saved as a WAV file and can be undone
+- [ ] Recording, next: input monitoring, punch in and out, takes stacked while cycling, and a guided latency check
 - [ ] Step 5, out: export the mix as WAV, master it in one click, save a project to a file and open it again
 - [ ] Step 6, smaller screens: a layout for tablets and phones
 

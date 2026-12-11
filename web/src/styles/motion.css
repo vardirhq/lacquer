@@ -70,6 +70,10 @@ body.dragging .dropzone { border-color: var(--master); }
 .chart.draw path.series { stroke-dasharray: 1; animation: draw 1.1s cubic-bezier(0.4, 0, 0.2, 1) both; }
 .adjust.updating .chips { opacity: 0.85; }
 
+/* Studio: the record button pulses while recording. */
+@keyframes rec-pulse { from { opacity: 1; } to { opacity: 0.6; } }
+.t-record.recording { animation: rec-pulse 0.9s ease-in-out infinite alternate; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

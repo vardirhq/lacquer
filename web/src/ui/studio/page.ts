@@ -13,9 +13,12 @@ import { initControls } from "./controls";
 import { initCycle } from "./cycle";
 import { initFxWindow, showFxWindow } from "./fx-window";
 import { initInspector, showInspector } from "./inspector";
+import { initRecSettings } from "./rec-settings";
+import { initRecord } from "./record";
 import { initKeys } from "./keys";
 import { showMixer } from "./mixer";
 import { initPanels } from "./panels";
+import { status } from "./status";
 import { showTimeline } from "./timeline";
 import { initTransport, restart, showTime } from "./transport";
 
@@ -23,10 +26,6 @@ import { initTransport, restart, showTime } from "./transport";
 const MEMORY_WARN_MB = 1500;
 
 let queue = Promise.resolve();
-
-function status(text: string): void {
-  $("studio-status").textContent = text;
-}
 
 function showMemory(): void {
   const mb = memoryMb();
@@ -117,6 +116,8 @@ export function initStudio(): void {
   initCommands();
   initInspector();
   initFxWindow();
+  initRecord();
+  initRecSettings();
   initKeys(removeTrack);
   $("inspector").addEventListener("click", (e) => {
     const t = selectedTrack();

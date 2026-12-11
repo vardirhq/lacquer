@@ -19,6 +19,10 @@ export const studio = {
   selected: "",
   /** The selected clip's id, if any. */
   selectedClip: "",
+  /** The track armed for recording, if any. */
+  armed: "",
+  /** Set while recording: stops it and keeps the take. Play and Space call this instead of pausing. */
+  stopRecording: undefined as (() => Promise<void>) | undefined,
 };
 
 type Listener = () => void;
