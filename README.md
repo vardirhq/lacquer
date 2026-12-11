@@ -27,8 +27,8 @@ For example:
 
 > **Sounds beat-driven:** a steady beat over solid sub bass.
 >
-> - The mix was darker than most beat-driven masters, so Lacquer tilted it brighter around 1 kHz: up to +2.6 dB on top
->   and −3.0 dB at the bottom.
+> - Moved the tonal balance part of the way toward released beat-driven music: up to +2.6 dB from 5 kHz to 12.5 kHz,
+>   and up to −1.8 dB around 315 Hz.
 > - Tamed the loudest moments band by band: up to 1.3 dB in the lows (below 150 Hz), up to 0.2 dB in the mids.
 > - Glued the mix with firm compression (3:1): about 1.7 dB on average, and up to 4.9 dB on the loudest passages.
 > - Raised the level by 17.4 dB to reach −11 LUFS.
@@ -38,12 +38,12 @@ For example:
 
 | Stage | What it does for your track |
 | --- | --- |
-| **Tone** | A gentle linear-phase EQ toward what's usual for the style (only if the mix is outside that range), or toward your reference track. Never more than ±6 dB. |
+| **Tone** | A gentle linear-phase EQ that moves the mix part of the way toward the average tonal balance of released music in its genre (measured on 7,962 releases), or toward your reference track. Broad strokes only, never more than ±3 dB in auto mode or ±6 dB toward a reference. |
 | **Mono low end** | Keeps the bass below 80 or 120 Hz centred, so it stays solid on club systems and when played in mono. The mono sum is untouched. |
 | **Stereo width** | Optional: Wider or Widest raises the sides above 300 Hz by 2 or 4 dB, and never so far that they come within 3 dB of the centre. The mono sum is untouched, so it can't hurt mono playback. |
 | **Multiband compression** | Three bands that catch a boomy note or a harsh cymbal without squashing the rest. |
 | **Glue compression** | Gentle 2:1 or firm 3:1, stereo-linked, with a detector that ignores the bass so the mix doesn't pump. |
-| **Loudness** | Gain to the target you choose (−16 to −9 LUFS), measured with the same standard streaming services use (EBU R128 / BS.1770). |
+| **Loudness** | Gain to the target you choose (−16 to −9 LUFS), measured with the same standard streaming services use (EBU R128 / BS.1770). Auto mode never turns a mix down: one already louder than its style's level goes to the next step up. |
 | **Intensity** | One slider, 0–150%, for how hard the tone and compression work. 100% is Lacquer's pick. At 0% only the mono bass, level and peaks are set. Loudness doesn't change with it. |
 | **True-peak limiting** | A look-ahead limiter that catches peaks *between* samples too, checked after rendering, which leaves headroom for conversion to MP3 or AAC. |
 

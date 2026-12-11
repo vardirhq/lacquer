@@ -39,7 +39,7 @@ export function showTone(r: Report, s: Settings): void {
   $("tone-caption").textContent =
     s.tone === 2
       ? `The EQ that moved your mix toward “${app.reference?.name}”. Above the line is a boost, below is a cut.`
-      : `A gentle tilt toward the tonal balance usual for ${lower(STYLE_NAMES[s.style])} masters. Above the line is a boost, below is a cut.`;
+      : `Part of the way toward the average tonal balance of released ${lower(STYLE_NAMES[s.style])} music. Above the line is a boost, below is a cut.`;
   const lines = series(r);
   $("legend-side").hidden = lines.length < 2;
   $("tone-legend").hidden = lines.length < 2;

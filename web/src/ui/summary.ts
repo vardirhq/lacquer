@@ -9,34 +9,57 @@ import { formatDb, formatHz } from "./chart";
 /** True when no EQ ran, or it changed nothing that matters. */
 export const eqIsFlat = (r: Report) => !r.eqMid.length || r.eqMid.every((v) => Math.abs(v) < 0.05);
 
-/** Index of the 10 kHz band in the engine's 1/3-octave bands. */
-const BAND_10K = 27;
-
-function autoToneLine(r: Report, s: Settings): string {
-  const style = lower(STYLE_NAMES[s.style]);
-  if (eqIsFlat(r)) return `Tone left as mixed: its balance already sits where ${style} masters usually do.`;
-  const max = formatDb(Math.max(...r.eqMid));
-  const min = formatDb(Math.min(...r.eqMid));
-  return r.eqMid[BAND_10K] > 0
-    ? `The mix was darker than most ${style} masters, so Lacquer tilted it brighter around 1 kHz: up to ${max} on top and ${min} at the bottom.`
-    : `The mix was brighter than most ${style} masters, so Lacquer tilted it warmer around 1 kHz: ${min} on top and up to ${max} at the bottom.`;
+/** Frequency ranges of consecutive band indices, e.g. "from 200 Hz to 315 Hz and from 4 kHz to 16 kHz". */
+function ranges(r: Report, bands: number[]): string {
+  const runs: number[][] = [];
+  for (const b of bands) {
+    const last = runs.at(-1);
+    if (last && b === last[last.length - 1] + 1) last.push(b);
+    else runs.push([b]);
+  }
+  const text = runs.map((run) => {
+    const lo = formatHz(r.bandCenters[run[0]]);
+    const hi = formatHz(r.bandCenters[run[run.length - 1]]);
+    return lo === hi ? `around ${lo}` : `from ${lo} to ${hi}`;
+  });
+  return text.join(" and ");
 }
 
-/** Describes the biggest boost and cut, naming every band within 0.5 dB of each. */
-function referenceLine(r: Report): string {
-  const name = `“${app.reference?.name ?? "the reference"}”`;
+/** The biggest boost and cut of the EQ, each naming the bands within 0.5 dB of it; empty when nothing moved 0.5 dB. */
+function eqExtremes(r: Report): string[] {
   const v = r.eqMid;
-  const describe = (extreme: number, near: (x: number) => boolean) => {
-    const bands = v.map((x, i) => (near(x) ? i : -1)).filter((i) => i >= 0);
-    const lo = formatHz(r.bandCenters[bands[0]]);
-    const hi = formatHz(r.bandCenters[bands[bands.length - 1]]);
-    return `${formatDb(extreme)} ${lo === hi ? `around ${lo}` : `from ${lo} to ${hi}`}`;
-  };
+  const near = (keep: (x: number) => boolean) => v.map((x, i) => (keep(x) ? i : -1)).filter((i) => i >= 0);
   const max = Math.max(...v);
   const min = Math.min(...v);
   const parts: string[] = [];
-  if (max >= 0.5) parts.push(`up to ${describe(max, (x) => x >= max - 0.5)}`);
-  if (min <= -0.5) parts.push(`up to ${describe(min, (x) => x <= min + 0.5)}`);
+  if (max >= 0.5)
+    parts.push(
+      `up to ${formatDb(max)} ${ranges(
+        r,
+        near((x) => x >= max - 0.5),
+      )}`,
+    );
+  if (min <= -0.5)
+    parts.push(
+      `up to ${formatDb(min)} ${ranges(
+        r,
+        near((x) => x <= min + 0.5),
+      )}`,
+    );
+  return parts;
+}
+
+function autoToneLine(r: Report, s: Settings): string {
+  const style = lower(STYLE_NAMES[s.style]);
+  const parts = eqExtremes(r);
+  if (eqIsFlat(r) || !parts.length)
+    return `Tone left as mixed: its balance already sits close to released ${style} music.`;
+  return `Moved the tonal balance part of the way toward released ${style} music: ${parts.join(", and ")}.`;
+}
+
+function referenceLine(r: Report): string {
+  const name = `“${app.reference?.name ?? "the reference"}”`;
+  const parts = eqExtremes(r);
   if (!parts.length)
     return `Your mix's tone was already close to ${name}, so the EQ changed less than 0.5 dB anywhere.`;
   return `Moved the tonal balance toward ${name}: ${parts.join(", and ")}.`;

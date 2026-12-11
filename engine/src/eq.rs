@@ -51,21 +51,30 @@ fn mean_level(bands: &Bands) -> f64 {
     10.0 * (range.iter().sum::<f64>() / range.len() as f64).log10()
 }
 
-fn match_bands(mix: &Bands, reference: &Bands, strength: f64) -> Bands {
-    // Level both, so only the shape differs.
-    let (m0, r0) = (mean_level(mix), mean_level(reference));
-    let raw: Vec<f64> = (0..BANDS).map(|b| (reference[b] - r0) - (mix[b] - m0)).collect();
-    // Smooth across neighbours (1-2-1), twice.
-    let mut smooth = raw;
-    for _ in 0..2 {
-        smooth = (0..BANDS)
-            .map(|b| {
-                let prev = smooth[b.saturating_sub(1)];
-                let next = smooth[(b + 1).min(BANDS - 1)];
-                0.25 * prev + 0.5 * smooth[b] + 0.25 * next
-            })
-            .collect();
+/// Smoothing passes for tone matching to a reference.
+const MATCH_SMOOTHING: usize = 2;
+
+/// `target` minus `mix`, per band in dB, with both levelled on their mean
+/// from 100 Hz to 10 kHz, so only the shape differs.
+pub fn level_difference(mix: &Bands, target: &Bands) -> Bands {
+    let (m0, t0) = (mean_level(mix), mean_level(target));
+    std::array::from_fn(|b| (target[b] - t0) - (mix[b] - m0))
+}
+
+/// Smooths per-band values across neighbours (1-2-1), `passes` times. More
+/// passes keep only broader shapes.
+pub fn smooth(mut bands: Bands, passes: usize) -> Bands {
+    for _ in 0..passes {
+        let prev = bands;
+        bands = std::array::from_fn(|b| {
+            0.25 * prev[b.saturating_sub(1)] + 0.5 * prev[b] + 0.25 * prev[(b + 1).min(BANDS - 1)]
+        });
     }
+    bands
+}
+
+fn match_bands(mix: &Bands, reference: &Bands, strength: f64) -> Bands {
+    let smooth = smooth(level_difference(mix, reference), MATCH_SMOOTHING);
     let mut out = [0.0; BANDS];
     for b in 0..BANDS {
         let f = BAND_CENTERS[b];
