@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101112" />
+    <meta name="description" content="A simple multitrack editor in your browser: arrange and mix audio files, then master them. Nothing is uploaded." />
+    <title>Studio · Lacquer</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./">
+        <img class="logo" src="./logo.svg" alt="Lacquer" width="120" height="28" />
+        <span class="badge">Studio · Preview</span>
+      </a>
+      <div class="topbar-meta">
+        <span class="private">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+          </svg>
+          <span class="wide-only">Saved on this device.</span> Nothing is uploaded.
+        </span>
+        <a href="./"><span class="wide-only">All tools</span><span class="narrow-only">Tools</span></a>
+      </div>
+    </header>
+
+    <main class="studio-main">
+      <section class="studio-bar" aria-label="Project and transport">
+        <input class="project-name" id="project-name" value="Untitled project" aria-label="Project name" />
+        <div class="transport">
+          <button type="button" class="icon-btn" id="to-start" aria-label="Back to the start">
+            <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="2.5" height="12" rx="1" fill="currentColor" /><path d="M17 4v12L7 10z" fill="currentColor" /></svg>
+          </button>
+          <button type="button" class="play" id="play" aria-label="Play">
+            <svg class="icon-play" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5v13l11-6.5z" fill="currentColor" /></svg>
+            <svg class="icon-pause" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3" width="4" height="14" rx="1" fill="currentColor" /><rect x="12" y="3" width="4" height="14" rx="1" fill="currentColor" /></svg>
+          </button>
+          <span class="mono studio-time" id="time" aria-label="Playhead position">0:00.0</span>
+        </div>
+        <div class="studio-tools">
+          <div class="zoom" role="group" aria-label="Zoom">
+            <button type="button" class="icon-btn" id="zoom-out" aria-label="Zoom out">−</button>
+            <button type="button" class="icon-btn" id="zoom-in" aria-label="Zoom in">+</button>
+          </div>
+          <button type="button" class="btn btn-ghost" id="add-audio">Add audio</button>
+          <input type="file" id="file" accept="audio/*,.wav,.flac,.mp3" multiple hidden />
+        </div>
+      </section>
+
+      <section class="dropzone studio-empty" id="studio-empty">
+        <h1>Arrange and mix in your browser</h1>
+        <p class="lede">Add audio files: each becomes a track you can play, mute, solo and level. Moving, trimming and fading clips, effects and export come next. The project is saved in this browser; nothing is uploaded.</p>
+        <div class="drop-actions">
+          <button type="button" class="btn btn-primary btn-lg" id="add-audio-empty">Add audio files</button>
+          <span class="muted small">or drag them anywhere on this page</span>
+        </div>
+      </section>
+
+      <section class="arrange" id="arrange" aria-label="Tracks" hidden>
+        <div class="arrange-inner">
+          <div class="ruler-row">
+            <div class="ruler-corner label">Tracks</div>
+            <div class="ruler" id="ruler" title="Click to move the playhead"></div>
+          </div>
+          <div id="lanes"></div>
+          <div class="playhead" id="playhead" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <p class="muted small studio-status" id="studio-status" aria-live="polite"></p>
+      <p class="muted small studio-keys">Space plays and pauses. Home goes back to the start. Click the ruler to move the playhead.</p>
+    </main>
+
+    <div class="drag-overlay" id="drag-overlay" hidden><span>Drop to add tracks</span></div>
+    <script type="module" src="./src/studio.ts"></script>
+  </body>
+</html>

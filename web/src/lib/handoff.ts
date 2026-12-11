@@ -4,33 +4,13 @@
  * until the next page takes it, and removed then.
  */
 
-const DB = "lacquer";
-const STORE = "handoff";
+import { request } from "./idb";
+
 const KEY = "file";
 /** The query parameter that tells a page a file is waiting for it. */
 export const HANDOFF_PARAM = "from";
 
-function open(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
-    req.addEventListener("upgradeneeded", () => req.result.createObjectStore(STORE));
-    req.addEventListener("success", () => resolve(req.result));
-    req.addEventListener("error", () => reject(req.error ?? new Error("IndexedDB unavailable")));
-  });
-}
-
-async function run<T>(mode: IDBTransactionMode, act: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const db = await open();
-  try {
-    return await new Promise<T>((resolve, reject) => {
-      const req = act(db.transaction(STORE, mode).objectStore(STORE));
-      req.addEventListener("success", () => resolve(req.result));
-      req.addEventListener("error", () => reject(req.error ?? new Error("IndexedDB request failed")));
-    });
-  } finally {
-    db.close();
-  }
-}
+const run = <T>(mode: IDBTransactionMode, act: (s: IDBObjectStore) => IDBRequest<T>) => request("handoff", mode, act);
 
 /** Keeps `file` for the next page, replacing any file already waiting. */
 export async function handOff(file: File): Promise<void> {

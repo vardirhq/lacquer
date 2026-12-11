@@ -8,7 +8,7 @@ export default defineConfig({
   worker: { format: "es" },
   build: {
     rollupOptions: {
-      input: { home: "index.html", master: "master.html", analyze: "analyze.html", listen: "listen.html" },
+      input: { home: "index.html", master: "master.html", analyze: "analyze.html", studio: "studio.html", listen: "listen.html" },
     },
   },
 });

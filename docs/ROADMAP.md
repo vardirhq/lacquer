@@ -48,10 +48,24 @@ The same engine, the same privacy: everything runs in the browser and nothing is
 
 - [x] A home page that lists the tools, takes a file and hands it to the tool you pick (kept in the browser's IndexedDB, never uploaded), and remembers recent files on this device
 - [x] Analyzer: is a track ready to release? Loudness, true peak, clipping, dynamics, mono compatibility and tonal balance, each checked against released music in its genre from the survey, with a plain-language verdict
-- [ ] Studio: a simple multitrack editor (record, arrange, trim, mix), then master in one click
+- [ ] Studio: a simple multitrack editor (record, arrange, trim, mix), then master in one click. See below.
 - [ ] Convert: format, sample rate and bit depth, with dither
 - [ ] Match loudness: bring a batch of tracks to one loudness for an album or a set
 - [ ] Stems: split a mix into vocals, drums, bass and the rest
+
+## Studio
+
+Decided: mixing audio comes first, and MIDI may come later (every track has a `kind`, so instrument tracks can be added
+without changing saved projects). Desktop first; phones can play a project back, and editing on a small screen comes
+last. Projects are saved in the browser's IndexedDB, with the original files, so nothing is uploaded.
+
+- [x] Step 1, preview: import audio files as tracks, see them on a timeline, play, pause and seek, set each track's
+  volume, mute and solo, and reopen the project after a reload
+- [ ] Step 2, editing: move, trim and split clips, fades, snap to the beat grid, undo and redo
+- [ ] Step 3, mixer: pan and level meters per track, a few effects per track (EQ, compressor, reverb)
+- [ ] Step 4, recording: record from a microphone or interface, a metronome, latency correction
+- [ ] Step 5, out: export the mix as WAV, master it in one click, save a project to a file and open it again
+- [ ] Step 6, smaller screens: a layout for tablets and phones
 
 ## Stage 4: close the gap
 

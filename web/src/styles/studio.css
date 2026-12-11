@@ -1,0 +1,55 @@
+/* The Studio page (studio.html): project bar, track headers, lanes, clips and the playhead. */
+
+main.studio-main { max-width: none; padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 14px; }
+
+/* Project bar and transport */
+.studio-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.project-name { flex: 1 1 220px; min-width: 0; height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--fg); font: 600 20px var(--display); }
+.project-name:hover, .project-name:focus { border-color: var(--line-strong); background: var(--well); }
+.transport { display: flex; align-items: center; gap: 10px; }
+.studio-time { min-width: 76px; font-size: 18px; }
+.studio-tools { display: flex; align-items: center; gap: 12px; }
+.zoom { display: flex; gap: 4px; }
+.icon-btn { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--raised); display: grid; place-items: center; font: 500 18px var(--mono); }
+.icon-btn:hover { border-color: var(--muted); }
+.studio-empty { padding: 56px 24px; }
+
+/* Arrangement: one scroll box; headers stick to the left, the ruler to the top */
+.arrange { position: relative; overflow: auto; max-height: calc(100vh - 230px); min-height: 220px; border: 1px solid var(--line); border-radius: 14px; background: var(--well); }
+.arrange-inner { position: relative; width: max-content; min-width: 100%; }
+.ruler-row { position: sticky; top: 0; z-index: 3; display: flex; height: 32px; background: var(--deep); border-bottom: 1px solid var(--line); }
+.ruler-corner { position: sticky; left: 0; z-index: 4; flex: none; width: 232px; display: flex; align-items: center; padding-left: 14px; background: var(--deep); border-right: 1px solid var(--line); }
+.ruler { position: relative; flex: none; cursor: pointer; }
+.tick { position: absolute; top: 0; bottom: 0; padding: 7px 0 0 5px; border-left: 1px solid var(--line-strong); font: 11px var(--mono); color: var(--muted); white-space: nowrap; }
+.track-row { display: flex; height: 96px; border-bottom: 1px solid var(--line); }
+.lane { position: relative; flex: none; }
+
+/* Track headers */
+.track-head { position: sticky; left: 0; z-index: 2; flex: none; width: 232px; box-sizing: border-box; padding: 8px 10px; display: flex; flex-direction: column; justify-content: center; gap: 6px; background: var(--panel); border-right: 1px solid var(--line); }
+.track-top { display: flex; align-items: center; gap: 4px; }
+.track-name { flex: 1; min-width: 0; height: 32px; padding: 0 6px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--fg); font: 500 14px var(--sans); }
+.track-name:hover, .track-name:focus { border-color: var(--line-strong); background: var(--well); }
+.track-controls { display: flex; align-items: center; gap: 6px; }
+.track-controls input[type="range"] { flex: 1; min-width: 0; accent-color: var(--original); }
+.track-btn { flex: none; width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--raised); font: 600 12px var(--mono); color: var(--body); }
+.track-btn:hover { border-color: var(--muted); color: var(--fg); }
+.track-mute[aria-pressed="true"] { background: var(--master-tint); border-color: var(--master); color: var(--master); }
+.track-solo[aria-pressed="true"] { background: rgba(242, 181, 68, 0.12); border-color: var(--original); color: var(--original); }
+.track-remove { border-color: transparent; background: transparent; font-size: 18px; color: var(--muted); }
+.track-db { flex: none; width: 54px; text-align: right; font-size: 11px; color: var(--muted); }
+
+/* Clips */
+.clip { position: absolute; top: 6px; bottom: 6px; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(242, 181, 68, 0.45); background: rgba(242, 181, 68, 0.08); overflow: hidden; }
+.clip-name { position: absolute; top: 3px; left: 8px; right: 8px; font: 11px var(--mono); color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.clip canvas { position: absolute; left: 0; top: 18px; width: 100%; height: calc(100% - 20px); }
+
+/* Playhead */
+.playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; margin-left: -1px; background: var(--master); z-index: 1; pointer-events: none; }
+
+.studio-status, .studio-keys { margin: 0; }
+
+@media (max-width: 640px) {
+  main.studio-main { padding: 16px 12px 24px; }
+  .ruler-corner, .track-head { width: 150px; }
+  .track-db { display: none; }
+}
