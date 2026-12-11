@@ -1,6 +1,7 @@
 /** The results log on the setup screen: every session so far, summarised, with export. */
 
 import { summarise } from "../../lib/blind";
+import { saveBlob } from "../../lib/save";
 import { $ } from "../../lib/dom";
 import { clearLog, loadLog, toCsv } from "../../lib/results-log";
 import { scoreChart } from "./views";
@@ -23,11 +24,8 @@ export function showLog(): void {
 }
 
 function download(): void {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([toCsv(loadLog())], { type: "text/csv" }));
-  a.download = `Lacquer listening log ${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  const name = `Lacquer listening log ${new Date().toISOString().slice(0, 10)}.csv`;
+  saveBlob(new Blob([toCsv(loadLog())], { type: "text/csv" }), name);
 }
 
 export function initLog(): void {

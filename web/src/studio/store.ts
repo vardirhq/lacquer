@@ -32,6 +32,12 @@ export async function loadLastProject(): Promise<Project | undefined> {
   return p && Array.isArray(p.tracks) ? p : undefined;
 }
 
+/** Removes a project and its files from this browser. */
+export async function deleteProject(p: Project): Promise<void> {
+  await request("studio-projects", "readwrite", (s) => s.delete(p.id));
+  for (const s of p.sources) await deleteSourceFile(s.id);
+}
+
 export async function putSourceFile(id: string, file: Blob): Promise<void> {
   await request("studio-sources", "readwrite", (s) => s.put(file, id));
 }

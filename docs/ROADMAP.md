@@ -74,7 +74,10 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
   input unprocessed, a metronome and a one-bar count-in, the other tracks playing, and takes moved earlier by the
   latency the browser reports plus an offset you can set; each take is saved as a WAV file and can be undone
 - [ ] Recording, next: input monitoring, punch in and out, takes stacked while cycling, and a guided latency check
-- [ ] Step 5, out: export the mix as WAV, master it in one click, save a project to a file and open it again
+- [x] Step 5, out: export the mix (the whole song with the reverb's tail, or the cycle range) as a 24-bit or dithered
+  16-bit WAV at 48 or 44.1 kHz, rendered faster than real time; Master it opens the mix in Master; save a project, with
+  its audio, as one `.lacquer` file, open it again, or start a new one
+- [ ] Out, next: export each track as its own file (stems), and master inside Studio without leaving the page
 - [ ] Step 6, smaller screens: a layout for tablets and phones
 
 ## Stage 4: close the gap

@@ -53,6 +53,12 @@ export function changed(save = true): void {
   saveTimer = window.setTimeout(() => saveProject(studio.project).catch(onSaveError), SAVE_DELAY_MS);
 }
 
+/** Saves now, instead of after the usual pause: before leaving the page or replacing the project. */
+export async function saveNow(): Promise<void> {
+  clearTimeout(saveTimer);
+  await saveProject(studio.project);
+}
+
 /** Saves soon without redrawing, for changes the page has already shown (a fader being dragged). */
 export function changedQuietly(): void {
   studio.player.mix(studio.project);

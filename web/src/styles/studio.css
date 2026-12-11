@@ -152,20 +152,21 @@ select.lcd-input { width: 48px; cursor: pointer; }
 .fx-window.off .fx-params, .fx-window.off .fx-curve { opacity: 0.5; }
 .fx-gr { margin: 0; padding: 0 14px 12px; font-size: 11px; color: var(--muted); }
 
-/* Recording: the record button, armed tracks, the take being recorded, and the settings dialog */
+/* Dialogs; recording: the record button, armed tracks, the take being recorded */
 .t-record { color: #e5484d; }
 .t-record.recording { background: #e5484d; border-color: #e5484d; color: #101112; }
 .track-btn[data-action="arm"][aria-pressed="true"] { background: rgba(229, 72, 77, 0.16); border-color: #e5484d; color: #e5484d; }
 .clip.recording { border-color: #e5484d; background: rgba(229, 72, 77, 0.22); pointer-events: none; }
-.rec-settings { width: min(420px, calc(100vw - 32px)); padding: 20px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--raised); color: var(--body); }
-.rec-settings::backdrop { background: rgba(0, 0, 0, 0.55); }
-.rec-settings h2 { margin: 0 0 14px; font: 600 17px var(--display); color: var(--fg); }
+.studio-dialog { width: min(420px, calc(100vw - 32px)); padding: 20px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--raised); color: var(--body); }
+.studio-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.studio-dialog h2 { margin: 0 0 14px; font: 600 17px var(--display); color: var(--fg); }
 .rec-field { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 14px; }
 .rec-field select, .rec-field input { height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--well); color: var(--fg); font: 14px var(--sans); min-width: 0; }
 .rec-ms input { width: 80px; font-family: var(--mono); }
 .rec-check { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; accent-color: var(--original); }
-.rec-settings p { margin: 0 0 10px; }
-.rec-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+.studio-dialog p { margin: 0 0 10px; }
+.rec-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.project-actions { display: grid; gap: 8px; margin: 16px 0; }
 
 /* Footer: status and keys */
 .studio-foot { flex: none; margin-top: auto; display: flex; justify-content: space-between; gap: 16px; padding: 6px 16px; border-top: 1px solid var(--line); background: var(--deep); }
@@ -186,7 +187,7 @@ select.lcd-input { width: 48px; cursor: pointer; }
   .track-num, .track-head input[type="range"] { display: none; }
   /* Phones play and mix; editing needs a mouse or trackpad for now. */
   .inspector, #toggle-inspector, .lcd-cell:nth-child(n+3), #undo, #redo, #split, #snap, .cb-gap { display: none; }
-  .project-name { margin-left: 0; }
+  .project-name { display: none; }
   .mixer { height: 46vh; overflow: auto; }
   .strip-master { position: static; }
   .fx-window { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; }

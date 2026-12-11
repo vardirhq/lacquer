@@ -42,6 +42,9 @@
             <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11" /><path d="M16 7.5H8a4.5 4.5 0 0 0 0 9h3" /></svg>
           </button>
           <input class="project-name" id="project-name" value="Untitled project" aria-label="Project name" />
+          <button type="button" class="t-btn" id="project-menu" aria-label="Project: save, open or new" title="Project: save as a file, open one, or start a new one">
+            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.5l2 2H16a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5z" /></svg>
+          </button>
         </div>
         <div class="cb-centre">
           <div class="transport">
@@ -85,15 +88,17 @@
             <button type="button" class="t-btn" id="zoom-in" aria-label="Zoom in" title="Zoom in (+)">+</button>
           </div>
           <button type="button" class="btn btn-ghost btn-sm" id="add-audio">Add audio</button>
+          <button type="button" class="btn btn-primary btn-sm" id="export" title="Export the mix as a WAV file, or master it">Export</button>
           <input type="file" id="file" accept="audio/*,.wav,.flac,.mp3" multiple hidden />
         </div>
       </section>
 
       <section class="dropzone studio-empty" id="studio-empty">
         <h1>Arrange and mix in your browser</h1>
-        <p class="lede">Add audio files: each becomes a track you can play, mute, solo, pan and level. Or press Record to record from a microphone. Then move, trim, split and fade clips, and mix with effects. The project is saved in this browser; nothing is uploaded.</p>
+        <p class="lede">Add audio files: each becomes a track you can play, mute, solo, pan and level. Or press Record to record from a microphone. Then move, trim, split and fade clips, and mix with effects, then export the mix or master it. The project is saved in this browser; nothing is uploaded.</p>
         <div class="drop-actions">
           <button type="button" class="btn btn-primary btn-lg" id="add-audio-empty">Add audio files</button>
+          <button type="button" class="btn btn-ghost btn-lg" id="open-project-empty">Open a project file</button>
           <span class="muted small">or drag them anywhere on this page</span>
         </div>
       </section>
@@ -128,7 +133,7 @@
         <p class="fx-gr mono" id="fx-gr" aria-live="off" hidden></p>
       </section>
 
-      <dialog class="rec-settings" id="rec-settings" aria-labelledby="rec-settings-title">
+      <dialog class="studio-dialog" id="rec-settings" aria-labelledby="rec-settings-title">
         <h2 id="rec-settings-title">Recording</h2>
         <label class="rec-field"><span>Input</span><select id="rec-input"><option value="">Browser default</option></select></label>
         <label class="rec-check"><input type="checkbox" id="rec-countin" /> Count in one bar before recording</label>
@@ -138,9 +143,35 @@
         <div class="rec-actions"><button type="button" class="btn btn-primary btn-sm" id="rec-done">Done</button></div>
       </dialog>
 
+      <dialog class="studio-dialog" id="export-dialog" aria-labelledby="export-title">
+        <h2 id="export-title">Export the mix</h2>
+        <label class="rec-field"><span>Range</span><select id="export-range"><option value="song">Whole song</option><option value="cycle">Cycle range</option></select></label>
+        <label class="rec-field"><span>Format</span><select id="export-bits"><option value="24">WAV, 24-bit</option><option value="16">WAV, 16-bit, dithered</option></select></label>
+        <label class="rec-field"><span>Sample rate</span><select id="export-rate"><option value="48000">48 kHz</option><option value="44100">44.1 kHz</option></select></label>
+        <p class="muted small" id="export-note"></p>
+        <p class="muted small">Master it opens the mix in Master, which sets its loudness and tone for release.</p>
+        <div class="rec-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="export-cancel">Cancel</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="export-master">Master it</button>
+          <button type="button" class="btn btn-primary btn-sm" id="export-download">Download WAV</button>
+        </div>
+      </dialog>
+
+      <dialog class="studio-dialog" id="project-dialog" aria-labelledby="project-title">
+        <h2 id="project-title">Project</h2>
+        <p class="muted small">This project is saved in this browser as you work. Save it as a file, with its audio, to keep a copy or carry on on another computer.</p>
+        <div class="project-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="project-save">Save project file</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="project-open">Open project file…</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="project-new">New project</button>
+        </div>
+        <input type="file" id="project-file" accept=".lacquer" hidden />
+        <div class="rec-actions"><button type="button" class="btn btn-primary btn-sm" id="project-close">Done</button></div>
+      </dialog>
+
       <footer class="studio-foot">
         <p class="muted small" id="studio-status" aria-live="polite"></p>
-        <p class="muted small studio-keys wide-only">Space play/stop · R record · K metronome · Return start · C cycle · ⌘T split · ⌘D duplicate · ⌘Z undo · Delete · Alt-drag places freely · I inspector · X mixer · M/S mute/solo</p>
+        <p class="muted small studio-keys wide-only">Space play/stop · R record · K metronome · Return start · C cycle · ⌘T split · ⌘D duplicate · ⌘Z undo · ⌘S save file · Delete · Alt-drag places freely · I inspector · X mixer · M/S mute/solo</p>
       </footer>
     </main>
 
