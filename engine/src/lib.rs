@@ -3,6 +3,7 @@
 #![warn(clippy::too_many_lines)]
 
 pub mod analysis;
+pub mod auto_tone;
 pub mod chain;
 pub mod compressor;
 pub mod dynamics;
@@ -18,6 +19,7 @@ pub mod profile;
 pub mod resample;
 pub mod spectrum;
 pub mod stereo;
+pub mod targets;
 mod wasm;
 pub mod width;
 pub mod yamnet;

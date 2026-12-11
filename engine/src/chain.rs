@@ -3,12 +3,12 @@
 //! gain to a loudness target and the true-peak limiter.
 
 use crate::analysis::{from_db, measure, to_db, Measurement};
+use crate::auto_tone;
 use crate::compressor::{self, compress, Glue, GlueReport};
 use crate::eq::{self, Curve};
-use crate::features;
 use crate::limiter::{limit, LimiterSettings};
 use crate::multiband::{self, MultibandReport};
-use crate::profile::{self, Style};
+use crate::profile::Style;
 use crate::spectrum;
 use crate::stereo::{mono_low_end, BassReport};
 use crate::width::{widen, Width, WidthReport};
@@ -165,8 +165,7 @@ fn tone(
             Some(eq::match_curve(&mix, &spectrum::balance(r.left, r.right, r.sample_rate), strength))
         }
         (None, Some(style)) => {
-            let tilt = features::tilt(&spectrum::balance(left, right, sample_rate).mid);
-            Some(profile::tone_curve(style, tilt).scaled(s.intensity))
+            Some(auto_tone::curve(style, &spectrum::balance(left, right, sample_rate)).scaled(s.intensity))
         }
         _ => None,
     };
@@ -390,7 +389,7 @@ mod tests {
             master(&dark, &dark, sr, MasterSettings { auto_tone: Some(Style::Rock), ..Default::default() }).unwrap();
         let eq = m.report.eq.expect("auto EQ reported");
         assert!(eq.mid[27] > 2.0, "{:?}", eq.mid);
-        assert!(tilt_of(&m.left) > before + 1.0, "{before} -> {}", tilt_of(&m.left));
+        assert!(tilt_of(&m.left) > before + 0.5, "{before} -> {}", tilt_of(&m.left));
         assert!((m.report.output.integrated_lufs - -14.0).abs() < 0.3 && m.report.output.true_peak_dbtp <= -1.0);
 
         // Without auto tone, no EQ.

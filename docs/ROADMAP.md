@@ -12,11 +12,12 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [x] Spectral analysis: long-term average spectrum, smoothed to 1/3 octave, mid and side separately
 - [x] Corrective EQ toward a target curve (linear-phase, capped at ±6 dB, no sub-bass boosts)
 - [x] Auto mode: listen to the mix (dynamics, tonal tilt, sub bass, beat strength, width), pick one of four broad styles (acoustic, pop, rock, beat-driven) and that style's settings; adjust everything afterwards with live re-mastering
-- [x] Auto tone: tilt the mix back toward its style's usual range only when it falls outside it (ranges measured on 54 freely licensed releases)
+- [x] Auto tone: tilt the mix back toward its style's usual range only when it falls outside it (ranges measured on 54 freely licensed releases); replaced by the genre target curves below
 - [x] Finer genre detection: YAMNet (Apache-2.0), cut down to its 60 music genres and run in the browser, decides the style when it is clear (above half of the genre evidence in one family); the measured features decide otherwise. On 58 tagged Creative Commons tracks, the right family rose from 41% to 60%
 - [ ] Genre target curves built from statistics of commercial masters (statistics only, no audio stored)
   - [x] Survey tool and a first run on 7,962 Creative Commons clips (FMA small): loudness, dynamics, width and the 1/3-octave curve per genre, in [docs/survey](survey/README.md)
-  - [ ] Aim the automatic EQ at the genre curve
+  - [x] Aim the automatic EQ at the genre curve: 40% of the way, broad shapes only, at most ±3 dB, moving less where releases disagree
+  - [x] Loudness from the survey: acoustic at −14 LUFS (releases: −14.3), and auto mode never turns a mix down
 - [x] Reference-track mode (match a track you upload), with an EQ chart in the results
 - [x] Glue compression: stereo-linked, soft knee, bass-filtered detector, threshold set from the track's own levels (off / gentle 2:1 / firm 3:1)
 - [x] Multiband compression: three bands (150 Hz and 4 kHz crossovers that sum back exactly), each with its own threshold from the track's levels, catching brief outliers such as a boomy note or a harsh hit; on for every style but acoustic

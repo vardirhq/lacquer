@@ -66,7 +66,7 @@ function resetStages(): void {
 
 /** Marks the first processing step that will run as active. */
 function activateFirstStep(s: Settings): void {
-  if (s.tone) stage("tone", "active", s.tone === 2 ? `Toward ${app.reference?.name}` : "Checking the tonal tilt");
+  if (s.tone) stage("tone", "active", s.tone === 2 ? `Toward ${app.reference?.name}` : "Comparing with the genre");
   else if (s.bass) stage("bass", "active", `Below ${s.bass} Hz`);
   else if (s.width) stage("width", "active", "Above 300 Hz");
   else if (s.multiband) stage("multiband", "active", "Lows, mids and highs");

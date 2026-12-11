@@ -2,10 +2,8 @@
 //! that suit it, and the automatic EQ.
 
 use crate::compressor::Glue;
-use crate::eq::Curve;
 use crate::features::Features;
 use crate::genre::Genres;
-use crate::spectrum::{BANDS, BAND_CENTERS};
 use crate::width::Width;
 
 /// Broad families of music, which differ in the settings that suit them.
@@ -85,12 +83,28 @@ pub struct Plan {
     pub width: Width,
 }
 
+/// The loudness choices the page offers (`index.html`), quietest first.
+pub const LOUDNESS_STEPS: [f64; 4] = [-16.0, -14.0, -11.0, -9.0];
+/// A mix within this much of a step counts as already at it.
+const LOUDNESS_SLACK_LU: f64 = 0.5;
+
+/// The style's loudness, or for a mix that is already louder, the next step
+/// up from where it is: auto mode never turns a mix down, except one louder
+/// than the loudest step.
+fn loudness_target(style_lufs: f64, mix_lufs: f64) -> f64 {
+    let floor = style_lufs.max(mix_lufs - LOUDNESS_SLACK_LU);
+    LOUDNESS_STEPS.into_iter().find(|&t| t >= floor).unwrap_or(LOUDNESS_STEPS[LOUDNESS_STEPS.len() - 1])
+}
+
 pub fn plan(style: Style, f: &Features) -> Plan {
-    let (target_lufs, mono_bass_hz) = match style {
-        Style::Acoustic => (-16.0, 80.0),
+    // Acoustic aims for -14 LUFS: released acoustic music in the genre
+    // survey measured -14.3 LUFS (median).
+    let (style_lufs, mono_bass_hz) = match style {
+        Style::Acoustic => (-14.0, 80.0),
         Style::Pop => (-14.0, 120.0),
         Style::Rock | Style::Beat => (-11.0, 120.0),
     };
+    let target_lufs = loudness_target(style_lufs, f.loudness.integrated_lufs);
     let glue = match style {
         // Very dynamic acoustic recordings keep their swings.
         Style::Acoustic if f.loudness.loudness_range_lu >= 10.0 => Glue::Off,
@@ -106,40 +120,11 @@ pub fn plan(style: Style, f: &Features) -> Plan {
     Plan { style, target_lufs, glue, mono_bass_hz, multiband, width }
 }
 
-/// Most the automatic EQ moves any band, in dB.
-pub const AUTO_TONE_MAX_DB: f64 = 3.0;
-/// Share of the distance back into the family's range that the EQ covers.
-const AUTO_TONE_AMOUNT: f64 = 0.6;
-
-/// Automatic EQ: if the mix is darker or brighter than masters in its
-/// family usually are, tilts it part of the way back, pivoting at 1 kHz.
-/// Inside the range it does nothing.
-pub fn tone_curve(style: Style, tilt_db_per_octave: f64) -> Curve {
-    let (lo, hi) = style.tilt_range();
-    let correction = AUTO_TONE_AMOUNT
-        * if tilt_db_per_octave < lo {
-            lo - tilt_db_per_octave
-        } else if tilt_db_per_octave > hi {
-            hi - tilt_db_per_octave
-        } else {
-            0.0
-        };
-    let mut mid = [0.0; BANDS];
-    for (g, f) in mid.iter_mut().zip(BAND_CENTERS) {
-        let mut v = (correction * (f / 1000.0).log2()).clamp(-AUTO_TONE_MAX_DB, AUTO_TONE_MAX_DB);
-        // Never boost the deep sub or the very top.
-        if !(30.0..=16_000.0).contains(&f) {
-            v = v.min(0.0);
-        }
-        *g = v;
-    }
-    Curve { mid, side: mid }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::analysis::Measurement;
+    use crate::spectrum::BANDS;
 
     fn with(pulse: f64, sub: f64, air: f64, tilt: f64, plr: f64, lra: f64) -> Features {
         let loudness = Measurement {
@@ -198,25 +183,27 @@ mod tests {
     fn plans_suit_the_style() {
         let dynamic = with(0.2, -30.0, -30.0, -4.5, 16.0, 12.0);
         let p = plan(Style::Acoustic, &dynamic);
-        assert_eq!((p.target_lufs, p.glue, p.mono_bass_hz, p.multiband), (-16.0, Glue::Off, 80.0, false));
+        assert_eq!((p.target_lufs, p.glue, p.mono_bass_hz, p.multiband), (-14.0, Glue::Off, 80.0, false));
         let p = plan(Style::Beat, &with(0.75, -10.0, -20.0, -2.0, 11.0, 5.0));
         assert_eq!((p.target_lufs, p.glue, p.mono_bass_hz, p.multiband), (-11.0, Glue::Gentle, 120.0, true));
         assert_eq!(plan(Style::Pop, &with(0.3, -25.0, -30.0, -3.5, 16.0, 6.0)).glue, Glue::Firm);
     }
 
     #[test]
-    fn auto_tone_only_corrects_outliers() {
-        // Inside the range: flat.
-        assert!(tone_curve(Style::Pop, -2.0).mid.iter().all(|g| *g == 0.0));
-        // A dull rock mix gets brighter: highs up, lows down, pivot at 1 kHz.
-        let c = tone_curve(Style::Rock, -4.5);
-        let at = |hz: f64| c.mid[BAND_CENTERS.iter().position(|f| *f == hz).unwrap()];
-        assert!(at(8000.0) > 2.0 && at(100.0) < -2.0 && at(1000.0) == 0.0, "{:?}", c.mid);
-        assert!(c.mid.iter().all(|g| g.abs() <= AUTO_TONE_MAX_DB));
-        assert!(at(20.0) <= 0.0 && at(20_000.0) <= 3.0);
-        // A harsh mix gets darker.
-        let c = tone_curve(Style::Pop, 1.0);
-        assert!(c.mid[27] < 0.0 && c.mid[7] > 0.0);
-        assert!(c.mid[0] <= 0.0, "no deep-sub boost");
+    fn never_turns_a_mix_down() {
+        let at = |lufs: f64| {
+            let mut f = with(0.2, -30.0, -30.0, -4.5, 12.0, 6.0);
+            f.loudness.integrated_lufs = lufs;
+            f
+        };
+        // Quieter than the style's level: raised to it.
+        assert_eq!(plan(Style::Acoustic, &at(-20.0)).target_lufs, -14.0);
+        // Within 0.5 LU of it: counts as there.
+        assert_eq!(plan(Style::Acoustic, &at(-13.7)).target_lufs, -14.0);
+        // Louder: the next step up, never down.
+        assert_eq!(plan(Style::Acoustic, &at(-12.4)).target_lufs, -11.0);
+        assert_eq!(plan(Style::Rock, &at(-10.0)).target_lufs, -9.0);
+        // Louder than the loudest step: the loudest step.
+        assert_eq!(plan(Style::Rock, &at(-7.0)).target_lufs, -9.0);
     }
 }
