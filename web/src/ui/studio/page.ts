@@ -2,11 +2,11 @@
 
 import { $ } from "../../lib/dom";
 import { initFileInput } from "../../lib/drop";
-import { trackFor, upgrade, type Track } from "../../studio/model";
-import { checkpoint, clearHistory, onCheckpoint } from "../../studio/history";
-import { loadSource, memoryMb } from "../../studio/sources";
+import { trackFor, type Track } from "../../studio/model";
+import { checkpoint, onCheckpoint } from "../../studio/history";
+import { loadSource } from "../../studio/sources";
 import { changed, onChange, onSaveFailed, selectedTrack, studio } from "../../studio/state";
-import { deleteSourceFile, getSourceFile, loadLastProject, putSourceFile, sourceFileIds } from "../../studio/store";
+import { putSourceFile } from "../../studio/store";
 import { initClips } from "./clips";
 import { initCommands, showCommands } from "./commands";
 import { initControls } from "./controls";
@@ -15,24 +15,17 @@ import { initFxWindow, showFxWindow } from "./fx-window";
 import { initInspector, showInspector } from "./inspector";
 import { initRecSettings } from "./rec-settings";
 import { initRecord } from "./record";
+import { initExport } from "./export";
 import { initKeys } from "./keys";
 import { showMixer } from "./mixer";
+import { openLast, showMemory } from "./open";
 import { initPanels } from "./panels";
+import { initProjectMenu } from "./project-menu";
 import { status } from "./status";
 import { showTimeline } from "./timeline";
-import { initTransport, restart, showTime } from "./transport";
-
-/** Above this much decoded audio, say that the browser may run short of memory. */
-const MEMORY_WARN_MB = 1500;
+import { initTransport, restart } from "./transport";
 
 let queue = Promise.resolve();
-
-function showMemory(): void {
-  const mb = memoryMb();
-  const note =
-    mb > MEMORY_WARN_MB ? " That's a lot for a browser tab: if it slows down, remove tracks you don't need." : "";
-  status(mb ? `${Math.round(mb)} MB of audio in memory. Saved in this browser.${note}` : "");
-}
 
 function showEmpty(): void {
   const empty = studio.project.tracks.length === 0;
@@ -71,34 +64,6 @@ function removeTrack(t: Track): void {
   restart();
 }
 
-/** Deletes stored files that no clip of the project uses any more, such as those of removed tracks. */
-async function pruneFiles(): Promise<void> {
-  const keep = new Set(studio.project.sources.map((s) => s.id));
-  for (const id of await sourceFileIds()) if (!keep.has(id)) await deleteSourceFile(id);
-}
-
-/** Reopens the last project, decoding its audio one file at a time. */
-async function openLast(): Promise<void> {
-  const p = await loadLastProject().catch(() => undefined);
-  if (!p) return;
-  studio.project = upgrade(p);
-  clearHistory();
-  void pruneFiles().catch(() => undefined);
-  $<HTMLInputElement>("project-name").value = p.name;
-  const missing: string[] = [];
-  for (const [i, s] of p.sources.entries()) {
-    status(`Opening “${p.name}”: ${i + 1} of ${p.sources.length} files…`);
-    const file = await getSourceFile(s.id).catch(() => undefined);
-    if (file) await loadSource(file, s.name, s.id).catch(() => missing.push(s.name));
-    else missing.push(s.name);
-  }
-  changed(false);
-  showCommands();
-  showTime();
-  showMemory();
-  if (missing.length) status(`Couldn't open ${missing.join(", ")}. Their clips are silent; add the files again.`);
-}
-
 export function initStudio(): void {
   onChange(showEmpty);
   onChange(showTimeline);
@@ -118,6 +83,8 @@ export function initStudio(): void {
   initFxWindow();
   initRecord();
   initRecSettings();
+  initExport();
+  initProjectMenu();
   initKeys(removeTrack);
   $("inspector").addEventListener("click", (e) => {
     const t = selectedTrack();

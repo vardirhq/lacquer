@@ -85,11 +85,11 @@ export function newProject(): Project {
     cycle,
     snap: true,
     reverb: newReverb(),
-    ...EMPTY,
+    sources: [],
+    tracks: [],
+    savedAt: 0,
   };
 }
-
-const EMPTY = { sources: [], tracks: [], savedAt: 0 };
 
 /** Fills in fields that projects saved by older versions don't have. */
 export function upgrade(p: Project): Project {

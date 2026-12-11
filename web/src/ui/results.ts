@@ -1,6 +1,7 @@
 /** The results screen: file details, meters and the written report. */
 
 import type { FromWorker, Report, Settings } from "../engine/protocol";
+import { saveBlob } from "../lib/save";
 import { encodeWav, type BitDepth } from "../lib/audio";
 import { $, bind, countTo } from "../lib/dom";
 import { khz, num, time } from "../lib/format";
@@ -114,12 +115,8 @@ export function showResults(msg: Done, inline: boolean): void {
 /** Saves the master as a WAV file next to the original's name. */
 function download(bits: BitDepth): void {
   if (!app.mastered) return;
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(encodeWav(app.mastered, bits));
   const suffix = bits === 16 ? ", 16-bit" : "";
-  a.download = `${app.fileName.replace(/\.[^.]+$/, "")} (Lacquer master${suffix}).wav`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  saveBlob(encodeWav(app.mastered, bits), `${app.fileName.replace(/\.[^.]+$/, "")} (Lacquer master${suffix}).wav`);
 }
 
 export function initResults(): void {

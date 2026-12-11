@@ -11,7 +11,7 @@ import { HIGH_SHELF_HZ, LOW_SHELF_HZ, MID_Q, MIN_LOW_CUT, type Eq, type Reverb, 
 /** Smoothing for parameter changes, in seconds. */
 const SMOOTHING = 0.02;
 /** The longest reverb tail made, in seconds. */
-const MAX_TAIL = 8;
+export const MAX_TAIL = 8;
 /** A high-pass this low passes everything we can hear. */
 const OPEN_HZ = 5;
 
@@ -44,7 +44,7 @@ export class TrackChain {
   private eq: BiquadFilterNode[];
   readonly comp: DynamicsCompressorNode;
 
-  constructor(ctx: AudioContext) {
+  constructor(ctx: BaseAudioContext) {
     this.input = ctx.createGain();
     this.eq = filters(ctx);
     this.comp = ctx.createDynamicsCompressor();
@@ -54,10 +54,12 @@ export class TrackChain {
     for (const n of [...this.eq, this.comp, this.output]) node = node.connect(n);
   }
 
-  apply(fx: TrackFx, now: number): void {
+  /** Sets the effects: smoothly from context time `now`, or at once when rendering (no `now`). */
+  apply(fx: TrackFx, now?: number): void {
     setEq(this.eq, fx.eq, now);
     const c = fx.comp;
-    const smooth = (p: AudioParam, v: number) => p.setTargetAtTime(v, now, SMOOTHING);
+    const smooth = (p: AudioParam, v: number) =>
+      now === undefined ? (p.value = v) : p.setTargetAtTime(v, now, SMOOTHING);
     smooth(this.comp.threshold, c.on ? c.threshold : 0);
     smooth(this.comp.ratio, c.on ? c.ratio : 1);
     smooth(this.comp.attack, c.attack / 1000);
@@ -92,7 +94,7 @@ export class ReverbBus {
   private convolver: ConvolverNode;
   private made = "";
 
-  constructor(private ctx: AudioContext) {
+  constructor(private ctx: BaseAudioContext) {
     this.input = ctx.createGain();
     this.convolver = ctx.createConvolver();
     this.output = ctx.createGain();

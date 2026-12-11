@@ -4,7 +4,7 @@
  * solo the selected track, the arrow keys move between tracks, and Delete
  * removes the selected clip, or the selected track if no clip is selected.
  * With Ctrl (⌘ on a Mac): Z undoes, Shift Z or Y redoes, T splits at the
- * playhead and D duplicates the selected clip.
+ * playhead, D duplicates the selected clip and S saves the project as a file.
  */
 
 import type { Track } from "../../studio/model";
@@ -15,6 +15,7 @@ import { toggleCycle } from "./cycle";
 import { toggleRecord } from "./record";
 import { toggleMetronome } from "./rec-settings";
 import { togglePanel } from "./panels";
+import { saveProjectFile } from "./project-menu";
 import { toStart, togglePlay, zoom, ZOOM_STEP } from "./transport";
 
 /** Typing in these keeps its keys. Buttons keep Space and Return, which press them. */
@@ -64,6 +65,7 @@ const WITH_MOD: Record<string, () => void> = {
   y: redoEdit,
   t: splitAtPlayhead,
   d: duplicateSelected,
+  s: () => void saveProjectFile(),
 };
 
 function modKey(e: KeyboardEvent): boolean {
