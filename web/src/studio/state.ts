@@ -3,7 +3,7 @@
  * UI modules change the project, then call `changed()` to redraw and save.
  */
 
-import { newProject, type Project } from "./model";
+import { newProject, type Project, type Track } from "./model";
 import { StudioPlayer } from "./player";
 import { saveProject } from "./store";
 
@@ -15,6 +15,8 @@ export const studio = {
   player: new StudioPlayer(),
   /** Timeline zoom. */
   pxPerSecond: 40,
+  /** The selected track's id, shown in the inspector. */
+  selected: "",
 };
 
 type Listener = () => void;
@@ -30,11 +32,24 @@ export function onSaveFailed(fn: (err: unknown) => void): void {
   onSaveError = fn;
 }
 
+/** The selected track, or the first one if none is selected. */
+export function selectedTrack(): Track | undefined {
+  const { tracks } = studio.project;
+  return tracks.find((t) => t.id === studio.selected) ?? tracks[0];
+}
+
 /** Redraws everything that shows the project, updates the mix and saves soon. */
 export function changed(save = true): void {
   for (const fn of listeners) fn();
   studio.player.mix(studio.project);
   if (!save) return;
+  clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => saveProject(studio.project).catch(onSaveError), SAVE_DELAY_MS);
+}
+
+/** Saves soon without redrawing, for changes the page has already shown (a fader being dragged). */
+export function changedQuietly(): void {
+  studio.player.mix(studio.project);
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => saveProject(studio.project).catch(onSaveError), SAVE_DELAY_MS);
 }

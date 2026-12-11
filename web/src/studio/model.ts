@@ -40,12 +40,22 @@ export interface Track {
   clips: Clip[];
 }
 
+/** The range played over and over while cycle is on, in seconds. */
+export interface Cycle {
+  on: boolean;
+  start: number;
+  end: number;
+}
+
 export interface Project {
   id: string;
   name: string;
   /** Beats per minute and beats per bar, for the grid. */
   tempo: number;
   beatsPerBar: number;
+  /** The master fader, in dB. */
+  masterDb: number;
+  cycle: Cycle;
   sources: Source[];
   tracks: Track[];
   savedAt: number;
@@ -54,7 +64,27 @@ export interface Project {
 export const newId = () => crypto.randomUUID();
 
 export function newProject(): Project {
-  return { id: newId(), name: "Untitled project", tempo: 120, beatsPerBar: 4, sources: [], tracks: [], savedAt: 0 };
+  const cycle = { on: false, start: 0, end: 8 };
+  return { id: newId(), name: "Untitled project", tempo: 120, beatsPerBar: 4, masterDb: 0, cycle, ...EMPTY };
+}
+
+const EMPTY = { sources: [], tracks: [], savedAt: 0 };
+
+/** Fills in fields that projects saved by older versions don't have. */
+export function upgrade(p: Project): Project {
+  return { ...newProject(), ...p };
+}
+
+export const secondsPerBeat = (p: Project) => 60 / p.tempo;
+export const secondsPerBar = (p: Project) => (60 / p.tempo) * p.beatsPerBar;
+
+/** A time as bar, beat and sixteenth, counted from 1 as on a DAW's display: "3 2 1". */
+export function barsBeats(p: Project, seconds: number): string {
+  const beats = seconds / secondsPerBeat(p) + 1e-9;
+  const bar = Math.floor(beats / p.beatsPerBar) + 1;
+  const beat = Math.floor(beats % p.beatsPerBar) + 1;
+  const sixteenth = Math.floor((beats % 1) * 4) + 1;
+  return `${bar} ${beat} ${sixteenth}`;
 }
 
 /** A new track holding all of `source`, starting at `start`. */

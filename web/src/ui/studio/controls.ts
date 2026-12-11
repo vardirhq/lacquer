@@ -1,0 +1,82 @@
+/**
+ * One set of listeners for every track control on the page: the headers, the
+ * inspector and the mixer all mark their controls with `data-action` inside
+ * an element with `data-track`, so a fader moved in one place moves in all.
+ */
+
+import { $ } from "../../lib/dom";
+import type { Track } from "../../studio/model";
+import { changed, changedQuietly, studio } from "../../studio/state";
+import { panText, volumeText } from "./strip";
+
+const trackOf = (id: string | undefined): Track | undefined => studio.project.tracks.find((t) => t.id === id);
+const idOf = (e: Element) => e.closest<HTMLElement>("[data-track]")?.dataset.track;
+
+let onSelect: () => void = () => {};
+
+/** Marks the selected track's header, lane and mixer strip, and redraws the inspector. */
+export function select(id: string): void {
+  studio.selected = id;
+  for (const e of document.querySelectorAll<HTMLElement>(".track-row, .strip")) {
+    e.classList.toggle("selected", e.dataset.track === id);
+  }
+  onSelect();
+}
+
+/** Shows a volume or pan value everywhere it appears, except in the control being moved. */
+function sync(id: string, action: string, value: number, from?: Element): void {
+  for (const box of document.querySelectorAll<HTMLElement>(`[data-track="${id}"]`)) {
+    for (const r of box.querySelectorAll<HTMLInputElement>(`input[data-action="${action}"]`)) {
+      if (r !== from) r.value = String(value);
+    }
+    for (const t of box.querySelectorAll<HTMLElement>(`[data-show="${action}"]`)) {
+      t.textContent = action === "pan" ? panText(value) : volumeText(value);
+    }
+  }
+}
+
+function setLevel(id: string, action: string, value: number, from?: Element): void {
+  const t = trackOf(id);
+  if (id === "master" && action === "volume") studio.project.masterDb = value;
+  else if (t && action === "volume") t.volumeDb = value;
+  else if (t && action === "pan") t.pan = value;
+  else return;
+  sync(id, action, value, from);
+  changedQuietly();
+}
+
+function onClick(e: Event): void {
+  const target = e.target as HTMLElement;
+  const t = trackOf(idOf(target));
+  const action = target.closest<HTMLElement>("button[data-action]")?.dataset.action;
+  if (!t || (action !== "mute" && action !== "solo")) return;
+  t[action] = !t[action];
+  changed();
+}
+
+export function initControls(selected: () => void): void {
+  onSelect = selected;
+  const root = $("studio-app");
+  root.addEventListener("click", onClick);
+  root.addEventListener("pointerdown", (e) => {
+    const id = idOf(e.target as HTMLElement);
+    if (id && id !== "master" && id !== studio.selected) select(id);
+  });
+  root.addEventListener("input", (e) => {
+    const r = e.target as HTMLInputElement;
+    const id = idOf(r);
+    if (id && r.dataset.action) setLevel(id, r.dataset.action, Number(r.value), r);
+  });
+  root.addEventListener("dblclick", (e) => {
+    const r = e.target as HTMLInputElement;
+    const id = idOf(r);
+    if (id && r.matches("input[type=range][data-action]")) setLevel(id, r.dataset.action!, 0);
+  });
+  root.addEventListener("change", (e) => {
+    const input = e.target as HTMLInputElement;
+    const t = trackOf(idOf(input));
+    if (!t || input.dataset.action !== "rename") return;
+    t.name = input.value.trim() || t.name;
+    changed();
+  });
+}
