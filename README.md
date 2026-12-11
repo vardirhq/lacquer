@@ -77,9 +77,13 @@ are kept in a log in your browser and can be exported as CSV.
 
 ## Coming soon
 
-The [home page](https://vardirhq.github.io/lacquer/) lists the tools, and the ones on the way: **Studio**, a simple
-multitrack editor that masters in one click; **Convert**, for format, sample rate and bit depth; **Match loudness**, for
-a batch of tracks; and **Stems**, to split a mix into its parts.
+The [home page](https://vardirhq.github.io/lacquer/) lists the tools, and the ones on the way: **Convert**, for format,
+sample rate and bit depth; **Match loudness**, for a batch of tracks; and **Stems**, to split a mix into its parts.
+
+**[Studio](https://vardirhq.github.io/lacquer/studio.html)** is in preview: a multitrack editor that will master in one
+click. Today it imports audio files as tracks, plays them together, and sets each track's volume, mute and solo. The
+project is saved in your browser, with its files, and reopens where you left it. Editing, recording and export come
+next; see the [roadmap](docs/ROADMAP.md#studio).
 
 ## Status
 

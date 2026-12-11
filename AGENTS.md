@@ -66,6 +66,7 @@ A user-facing setting passes through every layer. The multiband commit (`git log
 - For UI changes, run `npm run build && npx vite preview`. Load a track at desktop and phone (390 px) widths and check the
   console for errors. Playwright works well for this: on `master.html`, set a file on `#file`, wait for `#view-results` to show, then read
   `#summary`; on `analyze.html`, wait for `#view-report`, then read `#checks`.
+  On `studio.html`, set several files on `#file` and wait for one `.track-row` per file.
 - Write user-facing text plainly: say what Lacquer did and why, with numbers ("Raised the level by 7.8 dB to reach −11 LUFS").
 
 ## Commits and pull requests

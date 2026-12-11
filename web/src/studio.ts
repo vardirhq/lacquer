@@ -1,0 +1,9 @@
+/** Entry point of the Studio page: loads the styles and wires the page together. */
+
+import "./styles/base.css";
+import "./styles/components.css";
+import "./styles/views.css";
+import "./styles/studio.css";
+import { initStudio } from "./ui/studio/page";
+
+initStudio();

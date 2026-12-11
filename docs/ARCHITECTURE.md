@@ -57,6 +57,15 @@ A second page, built from the same styles, for blind comparisons of finished mas
 - `lib/results-log.ts` keeps finished sessions in `localStorage` and writes them out as CSV.
 - `ui/listen/` has one module per view: `setup`, `trial`, `done` and the results `log`. `listen-state.ts` holds the test's state, and `styles/listen.css` its layout.
 
+### Studio (`studio.html`, preview)
+
+A multitrack editor, built for mixing audio first; MIDI may come later. It plays with Web Audio directly and doesn't run the engine yet.
+
+- `studio/model.ts` is the project: sources (imported files), tracks (`kind: "audio"`, volume, pan, mute, solo) and clips (where a stretch of a source sits on the timeline). Edits never change the audio itself.
+- `studio/store.ts` saves the project and the original files in IndexedDB (`lib/idb.ts`, shared with the home page's hand-off), so a reload reopens it. `studio/sources.ts` decodes each file once and keeps the audio and its waveform levels in memory.
+- `studio/player.ts` plays the project: every clip is scheduled to the sample on one clock, through a gain and pan per track. `studio/state.ts` holds the project and saves it shortly after each change.
+- `ui/studio/` draws it: `timeline` (ruler, track rows, clips and their waveforms, the playhead), `tracks` (each track's name, mute, solo and volume), `transport` (play, seek, zoom and keys) and `page`, which adds files and reopens the last project.
+
 See [CODE_STYLE.md](CODE_STYLE.md) for the rules that keep this tidy.
 
 ## Design rules

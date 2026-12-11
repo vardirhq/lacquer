@@ -1,0 +1,98 @@
+/** The Studio page: opening the last project, adding audio, removing tracks and saving. */
+
+import { $ } from "../../lib/dom";
+import { initFileInput } from "../../lib/drop";
+import { trackFor, type Track } from "../../studio/model";
+import { forgetSource, loadSource, memoryMb } from "../../studio/sources";
+import { changed, onChange, onSaveFailed, studio } from "../../studio/state";
+import { deleteSourceFile, getSourceFile, loadLastProject, putSourceFile } from "../../studio/store";
+import { showTimeline } from "./timeline";
+import { initTracks } from "./tracks";
+import { initTransport } from "./transport";
+
+/** Above this much decoded audio, say that the browser may run short of memory. */
+const MEMORY_WARN_MB = 1500;
+
+let queue = Promise.resolve();
+
+function status(text: string): void {
+  $("studio-status").textContent = text;
+}
+
+function showMemory(): void {
+  const mb = memoryMb();
+  const note =
+    mb > MEMORY_WARN_MB ? " That's a lot for a browser tab: if it slows down, remove tracks you don't need." : "";
+  status(mb ? `${Math.round(mb)} MB of audio in memory. Saved in this browser.${note}` : "");
+}
+
+function showEmpty(): void {
+  const empty = studio.project.tracks.length === 0;
+  $("studio-empty").hidden = !empty;
+  $("arrange").hidden = empty;
+}
+
+/** Stores and decodes one file, then adds it as a new track. */
+async function addFile(file: File): Promise<void> {
+  status(`Adding “${file.name}”…`);
+  try {
+    const source = await loadSource(file, file.name);
+    await putSourceFile(source.id, file);
+    studio.project.sources.push(source);
+    studio.project.tracks.push(trackFor(source));
+    changed();
+    showMemory();
+  } catch {
+    status(`Couldn't read “${file.name}”. Try a WAV, FLAC or MP3 file.`);
+  }
+}
+
+function removeTrack(t: Track): void {
+  if (!confirm(`Remove the track “${t.name}”? This can't be undone yet.`)) return;
+  const p = studio.project;
+  p.tracks = p.tracks.filter((x) => x !== t);
+  const used = new Set(p.tracks.flatMap((x) => x.clips.map((c) => c.sourceId)));
+  for (const s of p.sources.filter((x) => !used.has(x.id))) {
+    forgetSource(s.id);
+    void deleteSourceFile(s.id);
+  }
+  p.sources = p.sources.filter((x) => used.has(x.id));
+  changed();
+  showMemory();
+}
+
+/** Reopens the last project, decoding its audio one file at a time. */
+async function openLast(): Promise<void> {
+  const p = await loadLastProject().catch(() => undefined);
+  if (!p) return;
+  studio.project = p;
+  $<HTMLInputElement>("project-name").value = p.name;
+  const missing: string[] = [];
+  for (const [i, s] of p.sources.entries()) {
+    status(`Opening “${p.name}”: ${i + 1} of ${p.sources.length} files…`);
+    const file = await getSourceFile(s.id).catch(() => undefined);
+    if (file) await loadSource(file, s.name, s.id).catch(() => missing.push(s.name));
+    else missing.push(s.name);
+  }
+  changed(false);
+  showMemory();
+  if (missing.length) status(`Couldn't open ${missing.join(", ")}. Their clips are silent; add the files again.`);
+}
+
+export function initStudio(): void {
+  onChange(showTimeline);
+  onChange(showEmpty);
+  onSaveFailed(() => status("Couldn't save in this browser. Its storage may be full or turned off."));
+  initTracks(removeTrack);
+  initTransport();
+  const ids = { choose: "add-audio", input: "file", overlay: "drag-overlay", multiple: true };
+  initFileInput(ids, (file) => (queue = queue.then(() => addFile(file))));
+  $("add-audio-empty").addEventListener("click", () => $<HTMLInputElement>("file").click());
+  $("project-name").addEventListener("change", (e) => {
+    studio.project.name = (e.target as HTMLInputElement).value.trim() || "Untitled project";
+    changed();
+  });
+  window.addEventListener("resize", () => changed(false));
+  showEmpty();
+  void openLast();
+}

@@ -5,7 +5,7 @@ import { $ } from "./dom";
 const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? false;
 
 /** Shows `overlay` over the page while a file is dragged over it, and passes on a dropped file. */
-function initDragAndDrop(overlay: HTMLElement, onFile: (file: File) => void): void {
+function initDragAndDrop(overlay: HTMLElement, onFile: (file: File) => void, multiple: boolean): void {
   let depth = 0;
   const setDragging = (on: boolean) => {
     overlay.hidden = !on;
@@ -26,21 +26,31 @@ function initDragAndDrop(overlay: HTMLElement, onFile: (file: File) => void): vo
     e.preventDefault();
     depth = 0;
     setDragging(false);
-    const file = e.dataTransfer?.files[0];
-    if (file) onFile(file);
+    const files = [...(e.dataTransfer?.files ?? [])];
+    for (const file of multiple ? files : files.slice(0, 1)) onFile(file);
   });
 }
 
+interface FileInputIds {
+  choose: string;
+  input: string;
+  overlay: string;
+  /** Pass on every file chosen or dropped, not only the first. */
+  multiple?: boolean;
+}
+
 /**
- * Wires the button `chooseId` to the hidden file input `inputId`, and a drop
- * anywhere on the page (showing `overlayId` while dragging) to `onFile`.
+ * Wires the button `choose` to the hidden file input `input`, and a drop
+ * anywhere on the page (showing `overlay` while dragging) to `onFile`.
  */
-export function initFileInput(ids: { choose: string; input: string; overlay: string }, onFile: (file: File) => void) {
+export function initFileInput(ids: FileInputIds, onFile: (file: File) => void) {
   const input = $<HTMLInputElement>(ids.input);
+  const multiple = ids.multiple ?? false;
   $(ids.choose).addEventListener("click", () => input.click());
   input.addEventListener("change", () => {
-    if (input.files?.[0]) onFile(input.files[0]);
+    const files = [...(input.files ?? [])];
+    for (const file of multiple ? files : files.slice(0, 1)) onFile(file);
     input.value = "";
   });
-  initDragAndDrop($(ids.overlay), onFile);
+  initDragAndDrop($(ids.overlay), onFile, multiple);
 }
