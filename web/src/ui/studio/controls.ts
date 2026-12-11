@@ -8,7 +8,7 @@ import { $ } from "../../lib/dom";
 import type { Track } from "../../studio/model";
 import { checkpoint } from "../../studio/history";
 import { changed, changedQuietly, studio } from "../../studio/state";
-import { panText, volumeText } from "./strip";
+import { MIN_DB, panText, sendText, volumeText } from "./strip";
 
 const trackOf = (id: string | undefined): Track | undefined => studio.project.tracks.find((t) => t.id === id);
 const idOf = (e: Element) => e.closest<HTMLElement>("[data-track]")?.dataset.track;
@@ -33,7 +33,8 @@ function sync(id: string, action: string, value: number, from?: Element): void {
       if (r !== from) r.value = String(value);
     }
     for (const t of box.querySelectorAll<HTMLElement>(`[data-show="${action}"]`)) {
-      t.textContent = action === "pan" ? panText(value) : volumeText(value);
+      t.textContent =
+        action === "pan" ? panText(value) : action === "send" ? `Rev ${sendText(value)}` : volumeText(value);
     }
   }
 }
@@ -41,7 +42,9 @@ function sync(id: string, action: string, value: number, from?: Element): void {
 function setLevel(id: string, action: string, value: number, from?: Element): void {
   const t = trackOf(id);
   if (id === "master" && action === "volume") studio.project.masterDb = value;
+  else if (id === "reverb" && action === "volume") studio.project.reverb.returnDb = value;
   else if (t && action === "volume") t.volumeDb = value;
+  else if (t && action === "send") t.fx.send = value;
   else if (t && action === "pan") t.pan = value;
   else return;
   sync(id, action, value, from);
@@ -64,7 +67,7 @@ export function initControls(selected: () => void): void {
   root.addEventListener("click", onClick);
   root.addEventListener("pointerdown", (e) => {
     const id = idOf(e.target as HTMLElement);
-    if (id && id !== "master" && id !== studio.selected) select(id);
+    if (id && trackOf(id) && id !== studio.selected) select(id);
   });
   root.addEventListener("input", (e) => {
     const r = e.target as HTMLInputElement;
@@ -79,7 +82,8 @@ export function initControls(selected: () => void): void {
     const id = idOf(r);
     if (!id || !r.matches("input[type=range][data-action]")) return;
     checkpoint();
-    setLevel(id, r.dataset.action!, 0);
+    // Faders and pan go back to 0 (unity, centre); a send goes back to off.
+    setLevel(id, r.dataset.action!, r.dataset.action === "send" ? MIN_DB : 0);
   });
   root.addEventListener("change", (e) => {
     const input = e.target as HTMLInputElement;

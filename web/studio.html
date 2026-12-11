@@ -108,6 +108,17 @@
 
       <section class="mixer" id="mixer" aria-label="Mixer" hidden><div class="mixer-strips" id="mixer-strips"></div></section>
 
+      <section class="fx-window" id="fx-window" role="dialog" aria-labelledby="fx-title" hidden>
+        <header class="fx-head" id="fx-head">
+          <h2 class="fx-title" id="fx-title"></h2>
+          <button type="button" class="fx-power" id="fx-power" aria-pressed="false" title="Turn the effect on or off">On</button>
+          <button type="button" class="fx-close" id="fx-close" aria-label="Close" title="Close (Esc)">×</button>
+        </header>
+        <canvas class="fx-curve" id="fx-curve" aria-label="EQ curve: gain from 20 Hz to 20 kHz" hidden></canvas>
+        <div class="fx-params" id="fx-params"></div>
+        <p class="fx-gr mono" id="fx-gr" aria-live="off" hidden></p>
+      </section>
+
       <footer class="studio-foot">
         <p class="muted small" id="studio-status" aria-live="polite"></p>
         <p class="muted small studio-keys wide-only">Space play/stop · Return start · C cycle · ⌘T split · ⌘D duplicate · ⌘Z undo · Delete · Alt-drag places freely · I inspector · X mixer · M/S mute/solo</p>

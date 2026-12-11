@@ -1,11 +1,13 @@
 /**
- * Plays a project through the Web Audio graph: each track has a gain, a pan
- * and a level meter into the master fader. Playback is a run of segments
+ * Plays a project through the Web Audio graph: each track has its effects
+ * (fx.ts), a fader, a pan, a level meter and a reverb send, into the master
+ * fader; the shared reverb returns through a strip of its own. Playback is a run of segments
  * (one stretch of the timeline each), so cycle mode can queue the next pass
  * to the sample before the current one ends.
  */
 
 import { audible, clipGainAt, dbToGain, type Clip, type Project, type Track } from "./model";
+import { ReverbBus, TrackChain } from "./fx";
 import { sourceAudio } from "./sources";
 
 /** Queue the next cycle pass this long before the current one ends, in seconds. */
@@ -15,9 +17,14 @@ const START_DELAY = 0.05;
 const SMOOTHING = 0.01;
 
 interface Strip {
+  /** Where sound enters: the effects chain on a track, the fader elsewhere. */
+  input: AudioNode;
+  chain?: TrackChain;
   gain: GainNode;
   pan: StereoPannerNode;
   meter: AnalyserNode;
+  /** Post-fader send to the reverb. */
+  send?: GainNode;
 }
 
 /** A stretch of the timeline, `from`–`to` seconds, playing from context time `at`. */
@@ -44,6 +51,8 @@ function fadeGain(g: AudioParam, c: Clip, from: number, at: number): void {
 export class StudioPlayer {
   private ctx: AudioContext | undefined;
   private master: Strip | undefined;
+  private reverb: ReverbBus | undefined;
+  private reverbStrip: Strip | undefined;
   private strips = new Map<string, Strip>();
   private sources = new Set<AudioBufferSourceNode>();
   private segments: Segment[] = [];
@@ -71,16 +80,27 @@ export class StudioPlayer {
     if (!this.ctx) {
       this.ctx = new AudioContext({ latencyHint: "playback" });
       this.master = this.newStrip(this.ctx.destination);
+      this.reverb = new ReverbBus(this.ctx);
+      this.reverbStrip = this.newStrip(this.master.gain);
+      this.reverb.output.connect(this.reverbStrip.input);
     }
     return this.ctx;
   }
 
-  private newStrip(out: AudioNode): Strip {
+  private newStrip(out: AudioNode, track = false): Strip {
     const ctx = this.ctx!;
-    const s = { gain: ctx.createGain(), pan: ctx.createStereoPanner(), meter: ctx.createAnalyser() };
+    const gain = ctx.createGain();
+    const s: Strip = { input: gain, gain, pan: ctx.createStereoPanner(), meter: ctx.createAnalyser() };
     s.meter.fftSize = this.buf.length;
     s.gain.connect(s.pan).connect(out);
     s.pan.connect(s.meter);
+    if (track) {
+      s.chain = new TrackChain(ctx);
+      s.chain.output.connect(gain);
+      s.input = s.chain.input;
+      s.send = ctx.createGain();
+      s.pan.connect(s.send).connect(this.reverb!.input);
+    }
     return s;
   }
 
@@ -88,7 +108,7 @@ export class StudioPlayer {
     let s = this.strips.get(track.id);
     if (!s) {
       this.context();
-      s = this.newStrip(this.master!.gain);
+      s = this.newStrip(this.master!.gain, true);
       this.strips.set(track.id, s);
     }
     return s;
@@ -102,18 +122,28 @@ export class StudioPlayer {
       const s = this.strip(t);
       s.gain.gain.setTargetAtTime(audible(p, t) ? dbToGain(t.volumeDb) : 0, now, SMOOTHING);
       s.pan.pan.setTargetAtTime(t.pan, now, SMOOTHING);
+      s.chain!.apply(t.fx, now);
+      s.send!.gain.setTargetAtTime(dbToGain(t.fx.send), now, SMOOTHING);
     }
     this.master!.gain.gain.setTargetAtTime(dbToGain(p.masterDb), now, SMOOTHING);
+    this.reverb!.apply(p.reverb);
+    this.reverbStrip!.gain.gain.setTargetAtTime(dbToGain(p.reverb.returnDb), now, SMOOTHING);
     for (const [id, s] of this.strips) {
       if (p.tracks.some((t) => t.id === id)) continue;
       s.pan.disconnect();
+      s.send!.disconnect();
       this.strips.delete(id);
     }
   }
 
-  /** The peak level of a track (or "master") over the last few ms, 0–1 and up. */
+  /** How much a track's compressor is turning it down right now, in dB (0 or less). */
+  reduction(id: string): number {
+    return this.playing ? (this.strips.get(id)?.chain?.comp.reduction ?? 0) : 0;
+  }
+
+  /** The peak level of a track, "reverb" or "master" over the last few ms, 0–1 and up. */
   level(id: string): number {
-    const s = id === "master" ? this.master : this.strips.get(id);
+    const s = id === "master" ? this.master : id === "reverb" ? this.reverbStrip : this.strips.get(id);
     if (!s || !this.playing) return 0;
     s.meter.getFloatTimeDomainData(this.buf);
     let peak = 0;
@@ -161,7 +191,7 @@ export class StudioPlayer {
     src.buffer = audio.buffer;
     const clipGain = ctx.createGain();
     fadeGain(clipGain.gain, c, start - c.start, seg.at + start - seg.from);
-    src.connect(clipGain).connect(this.strip(t).gain);
+    src.connect(clipGain).connect(this.strip(t).input);
     src.start(seg.at + start - seg.from, c.offset + start - c.start, stop - start);
     src.addEventListener("ended", () => this.sources.delete(src));
     this.sources.add(src);
