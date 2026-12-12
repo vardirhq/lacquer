@@ -1,7 +1,7 @@
 /**
  * Recording, as in most DAWs: arm a track (R on its header), press Record
  * (or the R key) and play along; Space or Record again stops. Without an
- * armed track, Record makes a new one. A bar of clicks counts in, the other
+ * armed track, Record makes a new one; New track adds an empty one, armed. A bar of clicks counts in, the other
  * tracks play, and the take is moved earlier by the latency the browser
  * reports plus the offset in the recording settings, so it lands where it
  * was played. Each take is one step to undo, and is saved as a WAV file.
@@ -57,6 +57,26 @@ export async function toggleArm(t: Track): Promise<void> {
   changed(false);
 }
 
+/** "Audio 3": the first number no track's name uses yet. */
+function newTrackName(): string {
+  const names = new Set(studio.project.tracks.map((t) => t.name));
+  let n = studio.project.tracks.length + 1;
+  while (names.has(`Audio ${n}`)) n++;
+  return `Audio ${n}`;
+}
+
+/** Adds an empty audio track and arms it, ready to record onto. One step to undo. */
+export async function newTrack(): Promise<void> {
+  if (studio.stopRecording) return;
+  checkpoint();
+  const t = emptyTrack(newTrackName());
+  studio.project.tracks.push(t);
+  studio.selected = t.id;
+  changed();
+  status(`Added “${t.name}”, armed for recording. Press Record to record onto it.`);
+  if (studio.armed !== t.id) await toggleArm(t);
+}
+
 /** The growing red box on the armed track's lane while recording. */
 function showTake(): void {
   if (!take) return;
@@ -78,7 +98,7 @@ export async function startRecording(): Promise<void> {
   checkpoint();
   let track = p.tracks.find((t) => t.id === studio.armed);
   if (!track) {
-    track = emptyTrack(`Audio ${p.tracks.length + 1}`);
+    track = emptyTrack(newTrackName());
     p.tracks.push(track);
     studio.armed = studio.selected = track.id;
     changed();
@@ -149,6 +169,8 @@ export function toggleRecord(): void {
 
 export function initRecord(): void {
   $("record").addEventListener("click", toggleRecord);
+  for (const id of ["new-track", "new-track-empty", "m-new-track"])
+    $(id).addEventListener("click", () => void newTrack());
   $("studio-app").addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-action=arm]");
     const id = b?.closest<HTMLElement>("[data-track]")?.dataset.track;

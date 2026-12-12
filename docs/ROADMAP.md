@@ -73,6 +73,8 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
 - [x] Step 4, recording: arm a track (or let Record make one), record from a microphone or audio interface with the
   input unprocessed, a metronome and a one-bar count-in, the other tracks playing, and takes moved earlier by the
   latency the browser reports plus an offset you can set; each take is saved as a WAV file and can be undone
+- [x] New track: an empty track, armed and ready to record onto, from the control bar, the empty page or the phone's
+  Tracks view
 - [ ] Recording, next: input monitoring, punch in and out, takes stacked while cycling, and a guided latency check
 - [x] Step 5, out: export the mix (the whole song with the reverb's tail, or the cycle range) as a 24-bit or dithered
   16-bit WAV at 48 or 44.1 kHz, rendered faster than real time; Master it opens the mix in Master; save a project, with

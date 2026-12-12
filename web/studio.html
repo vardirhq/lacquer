@@ -95,6 +95,7 @@
             <button type="button" class="t-btn" id="zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button>
             <button type="button" class="t-btn" id="zoom-in" aria-label="Zoom in" title="Zoom in (+)">+</button>
           </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="new-track" title="Add an empty track, armed for recording">New track</button>
           <button type="button" class="btn btn-ghost btn-sm" id="add-audio">Add audio</button>
           <button type="button" class="btn btn-primary btn-sm" id="export" title="Export the mix as a WAV file, or master it">Export</button>
           <input type="file" id="file" accept="audio/*,.wav,.flac,.mp3" multiple hidden />
@@ -106,6 +107,7 @@
         <p class="lede">Add audio files: each becomes a track you can play, mute, solo, pan and level. Or press Record to record from a microphone. Then move, trim, split and fade clips, and mix with effects, then export the mix or master it. The project is saved in this browser; nothing is uploaded.</p>
         <div class="drop-actions">
           <button type="button" class="btn btn-primary btn-lg" id="add-audio-empty">Add audio files</button>
+          <button type="button" class="btn btn-ghost btn-lg" id="new-track-empty">Record a new track</button>
           <button type="button" class="btn btn-ghost btn-lg" id="open-project-empty">Open a project file</button>
           <span class="muted small">or drag them anywhere on this page</span>
         </div>
@@ -131,6 +133,7 @@
       <section class="m-tracks" id="m-tracks" aria-label="Tracks" hidden>
         <div class="m-cards" id="m-cards"></div>
         <div class="m-add">
+          <button type="button" class="btn btn-ghost btn-sm" id="m-new-track">New track</button>
           <button type="button" class="btn btn-ghost btn-sm" id="m-add-audio">Add audio</button>
           <button type="button" class="btn btn-ghost btn-sm" id="m-rec-settings">Recording settings</button>
         </div>
