@@ -55,8 +55,9 @@ The same engine, the same privacy: everything runs in the browser and nothing is
 
 ## Studio
 
-Decided: mixing audio comes first, and MIDI may come later (every track has a `kind`, so instrument tracks can be added
-without changing saved projects). Desktop first; phones can play a project back, and editing on a small screen comes
+Decided: mixing audio came first; MIDI follows, with instrument tracks (every track has a `kind`, so they were added
+without changing saved projects). Instruments are recorded samples where it matters (the piano) and small built-in
+synths otherwise, loaded only when a track uses them. Desktop first; phones can play a project back, and editing on a small screen comes
 last. Projects are saved in the browser's IndexedDB, with the original files, so nothing is uploaded.
 
 - [x] Step 1, preview: import audio files as tracks, see them on a timeline, play, pause and seek, set each track's
@@ -95,6 +96,17 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
 - [x] Clip gain on phones: the edit bar's clip button opens a sheet with the selected clip's start, length, fades and a
   gain slider, one undo step per drag
 - [ ] Smaller screens, next: a Record view, and mastering as a full-screen view
+- [x] MIDI, step 1, instrument tracks: open a `.mid` file and each part becomes a track of notes, played by a sampled
+  grand piano (the Salamander Grand Piano, three loudness layers) or a built-in synth (electric piano, bass, pad,
+  lead), chosen from the file's instruments and changed in the inspector; the sustain pedal is kept; clips of notes
+  move, trim, split, duplicate, mix, export and master like audio
+- [ ] MIDI, step 2: a piano roll to draw, move, resize and delete notes, with velocity and quantize, and new empty
+  instrument tracks
+- [ ] MIDI, step 3: play notes in from a MIDI keyboard (Web MIDI), the computer keyboard, or on-screen keys on phones,
+  and record them
+- [ ] MIDI, step 4: more instruments: a drum kit (drum parts in `.mid` files are left out until then), strings and
+  others from CC0 sample libraries (VSCO 2 CE, VCSL); notes that follow tempo changes
+- [ ] Plugins: VST plugins can't run in a browser; Web Audio Modules (WAM 2), the web's plugin format, may come later
 
 ## Stage 4: close the gap
 

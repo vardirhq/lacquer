@@ -109,15 +109,15 @@
           <button type="button" class="btn btn-ghost btn-sm" id="new-track" title="Add an empty track, armed for recording">New track</button>
           <button type="button" class="btn btn-ghost btn-sm" id="add-audio">Add audio</button>
           <button type="button" class="btn btn-primary btn-sm" id="export" title="Export the mix as a WAV file, or master it">Export</button>
-          <input type="file" id="file" accept="audio/*,.wav,.flac,.mp3" multiple hidden />
+          <input type="file" id="file" accept="audio/*,.wav,.flac,.mp3,.mid,.midi" multiple hidden />
         </div>
       </section>
 
       <section class="dropzone studio-empty" id="studio-empty">
         <h1>Arrange and mix in your browser</h1>
-        <p class="lede">Add audio files: each becomes a track you can play, mute, solo, pan and level. Or press Record to record from a microphone. Then move, trim, split and fade clips, and mix with effects, then export the mix or master it. The project is saved in this browser; nothing is uploaded.</p>
+        <p class="lede">Add audio files, or MIDI files played by a grand piano or a synth: each part becomes a track you can play, mute, solo, pan and level. Or press Record to record from a microphone. Then move, trim, split and fade clips, and mix with effects, then export the mix or master it. The project is saved in this browser; nothing is uploaded.</p>
         <div class="drop-actions">
-          <button type="button" class="btn btn-primary btn-lg" id="add-audio-empty">Add audio files</button>
+          <button type="button" class="btn btn-primary btn-lg" id="add-audio-empty">Add audio or MIDI files</button>
           <button type="button" class="btn btn-ghost btn-lg" id="new-track-empty">Record a new track</button>
           <button type="button" class="btn btn-ghost btn-lg" id="open-project-empty">Open a project file</button>
           <span class="muted small">or drag them anywhere on this page</span>

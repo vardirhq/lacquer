@@ -12,7 +12,8 @@ import { checkpoint } from "../../studio/history";
 import { barsBeats, type Clip, type Source } from "../../studio/model";
 import { changed, changedQuietly, selectedTrack, studio } from "../../studio/state";
 import { deleteSelectedClip, duplicateSelected, splitAtPlayhead } from "./commands";
-import { el, trackStrip } from "./strip";
+import { heardNotes } from "./notes-draw";
+import { el, instrumentPicker, trackStrip } from "./strip";
 import { restart } from "./transport";
 
 /** Clip gain range, in dB. */
@@ -43,8 +44,12 @@ function clipParts(c: Clip, actions = true): HTMLElement[] {
   const rows: [string, string][] = [
     ["Starts", `Bar ${barsBeats(studio.project, c.start)}`],
     ["Length", `${num(c.duration, 2)} s`],
-    ["Fade in", ms(c.fadeIn)],
-    ["Fade out", ms(c.fadeOut)],
+    ...((c.notes
+      ? [["Notes", heardNotes(c).length.toLocaleString()]]
+      : [
+          ["Fade in", ms(c.fadeIn)],
+          ["Fade out", ms(c.fadeOut)],
+        ]) as [string, string][]),
   ];
   const db = gainDb(c.gain);
   const gain = el("input", "insp-gain");
@@ -80,6 +85,7 @@ export function showInspector(): void {
   const clip = found?.track === t ? found.clip : undefined;
   const source = studio.project.sources.find((s) => s.id === (clip ?? t.clips[0])?.sourceId);
   const parts: HTMLElement[] = [el("h2", "insp-title", t.name), trackStrip(t)];
+  if (t.kind === "instrument") parts.push(instrumentPicker(t));
   if (clip) parts.push(...clipParts(clip));
   if (source) parts.push(...sourceFacts(source));
   const remove = el("button", "btn btn-ghost btn-sm", "Remove track");

@@ -69,7 +69,10 @@ function dragTo(d: Drag, e: PointerEvent): void {
   const at = secondsAt(e.clientX);
   const c = d.clip;
   if (d.part === "move") {
-    const to = trackAt(e.clientY) ?? findClip(p, c.id)!.track;
+    // Audio stays on audio tracks, and notes on instrument tracks.
+    const here = findClip(p, c.id)!.track;
+    const under = trackAt(e.clientY);
+    const to = under?.kind === here.kind ? under : here;
     moveClip(p, c.id, to, snap(at - d.grab, e.altKey));
     // Shift it into the row under the pointer; the redraw after the drag puts it in that lane.
     const row = document.querySelector(`.track-row[data-track="${to.id}"]`)!;

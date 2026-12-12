@@ -9,7 +9,8 @@ import { $ } from "../../lib/dom";
 import { audible, clipGainAt, projectEnd, type Track } from "../../studio/model";
 import { PEAKS_PER_SECOND, sourceAudio } from "../../studio/sources";
 import { studio } from "../../studio/state";
-import { el, panText, range, sendText, slot, toggle, volumeText } from "./strip";
+import { paintNotes } from "./notes-draw";
+import { el, instrumentPicker, panText, range, sendText, slot, toggle, volumeText } from "./strip";
 import { onTick, seek } from "./transport";
 
 const WAVE_COLOR = "#f2b544";
@@ -26,6 +27,10 @@ function drawOverview(canvas: HTMLCanvasElement, t: Track): void {
   g.fillStyle = WAVE_COLOR;
   const perPx = span() / w;
   for (const c of t.clips) {
+    if (c.notes) {
+      paintNotes(g, c, { x0: c.start / perPx, w: c.duration / perPx, h });
+      continue;
+    }
     const peaks = sourceAudio(c.sourceId)?.peaks;
     if (!peaks) continue;
     const x0 = Math.floor(c.start / perPx);
@@ -53,6 +58,7 @@ function head(t: Track): HTMLElement {
   arm.dataset.action = "arm";
   arm.setAttribute("aria-pressed", String(studio.armed === t.id));
   arm.setAttribute("aria-label", `Arm ${t.name} for recording`);
+  if (t.kind === "instrument") arm.style.visibility = "hidden";
   box.append(name, arm, toggle("mute", t.mute, t.name), toggle("solo", t.solo, t.name));
   return box;
 }
@@ -123,6 +129,7 @@ function openSheet(t: Track): void {
   actions.append(remove, done);
   box.append(
     name,
+    ...(t.kind === "instrument" ? [instrumentPicker(t)] : []),
     slots,
     row("Pan", range("pan", t.pan, `${t.name} pan`), "pan", panText(t.pan)),
     row("Reverb", range("send", t.fx.send, `${t.name} reverb send`), "send", `Rev ${sendText(t.fx.send)}`),

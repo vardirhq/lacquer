@@ -7,8 +7,11 @@
 import { $ } from "../../lib/dom";
 import type { Track } from "../../studio/model";
 import { checkpoint } from "../../studio/history";
+import { loadInstrument } from "../../studio/instruments";
 import { changed, changedQuietly, studio } from "../../studio/state";
+import { status } from "./status";
 import { MIN_DB, panText, sendText, volumeText } from "./strip";
+import { restart } from "./transport";
 
 const trackOf = (id: string | undefined): Track | undefined => studio.project.tracks.find((t) => t.id === id);
 const idOf = (e: Element) => e.closest<HTMLElement>("[data-track]")?.dataset.track;
@@ -61,6 +64,18 @@ function onClick(e: Event): void {
   changed();
 }
 
+/** Plays an instrument track on another instrument, loading its samples if it has any. */
+function setInstrument(t: Track, id: string): void {
+  checkpoint();
+  t.instrument = id;
+  changed();
+  restart();
+  loadInstrument(id).then(
+    () => changed(false),
+    () => status("Couldn't load the instrument's sounds. Check your connection."),
+  );
+}
+
 export function initControls(selected: () => void): void {
   onSelect = selected;
   const root = $("studio-app");
@@ -89,6 +104,7 @@ export function initControls(selected: () => void): void {
     const input = e.target as HTMLInputElement;
     dragging = false;
     const t = trackOf(idOf(input));
+    if (t && input.dataset.action === "instrument") return setInstrument(t, input.value);
     if (!t || input.dataset.action !== "rename") return;
     checkpoint();
     t.name = input.value.trim() || t.name;

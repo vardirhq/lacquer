@@ -4,6 +4,7 @@ import { $ } from "../../lib/dom";
 import { initFileInput } from "../../lib/drop";
 import { trackFor, type Track } from "../../studio/model";
 import { checkpoint, onCheckpoint } from "../../studio/history";
+import { loadInstrument, missingInstruments } from "../../studio/instruments";
 import { loadSource } from "../../studio/sources";
 import { changed, onChange, onSaveFailed, studio } from "../../studio/state";
 import { putSourceFile } from "../../studio/store";
@@ -18,6 +19,7 @@ import { initRecord } from "./record";
 import { initExport } from "./export";
 import { initKeys } from "./keys";
 import { initMasterPanel } from "./master-panel";
+import { addMidiFile, isMidiFile } from "./midi-import";
 import { showMixer } from "./mixer";
 import { initMobile } from "./mobile";
 import { openLast, showMemory } from "./open";
@@ -36,8 +38,9 @@ function showEmpty(): void {
   $("studio-body").hidden = empty;
 }
 
-/** Stores and decodes one file, then adds it as a new track. */
+/** Stores and decodes one file, then adds it as a new track; a .mid file adds instrument tracks. */
 async function addFile(file: File): Promise<void> {
+  if (isMidiFile(file)) return addMidiFile(file);
   status(`Adding “${file.name}”…`);
   try {
     const source = await loadSource(file, file.name);
@@ -50,7 +53,7 @@ async function addFile(file: File): Promise<void> {
     changed();
     showMemory();
   } catch {
-    status(`Couldn't read “${file.name}”. Try a WAV, FLAC or MP3 file.`);
+    status(`Couldn't read “${file.name}”. Try a WAV, FLAC, MP3 or MIDI file.`);
   }
 }
 
@@ -67,8 +70,19 @@ function removeTrack(t: Track): void {
   restart();
 }
 
+/** Starts loading the samples of any instrument the project uses, so Play doesn't wait for them. */
+function preloadInstruments(): void {
+  // Redrawn once loaded, to show the samples' credit.
+  for (const i of missingInstruments(studio.project))
+    loadInstrument(i.id).then(
+      () => changed(false),
+      () => {},
+    );
+}
+
 export function initStudio(): void {
   onChange(showEmpty);
+  onChange(preloadInstruments);
   onChange(showTimeline);
   onChange(showMixer);
   onChange(showInspector);
