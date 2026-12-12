@@ -123,6 +123,23 @@ select.lcd-input { width: 48px; cursor: pointer; }
 /* Playhead */
 .playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; margin-left: -1px; background: var(--master); z-index: 1; pointer-events: none; }
 
+/* Keyboard: white keys share the width; each black key sits inside the white key below it, on its right edge */
+.kb { flex: none; height: 160px; display: flex; flex-direction: column; background: var(--deep); border-top: 1px solid var(--line-strong); }
+.kb[hidden] { display: none; }
+.kb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.kb-target { flex: 1; min-width: 0; font: 600 13px var(--sans); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-octave { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--body); }
+.kb-octave span { min-width: 28px; text-align: center; }
+.kb-bar .t-btn { width: 30px; height: 28px; }
+.kb-hint { font-size: 12px; color: var(--muted); }
+.kb-keys { flex: 1; min-height: 0; display: flex; padding: 0 2px 2px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.kb-white { position: relative; flex: 1; border: 1px solid #2b2a27; border-top: 0; border-radius: 0 0 4px 4px; background: #e9e4d8; }
+.kb-black { position: absolute; z-index: 1; top: 0; right: -30%; width: 60%; height: 60%; border-radius: 0 0 3px 3px; background: #1d1c1a; box-shadow: inset 0 -3px 0 #34322e; }
+.kb-white::after { content: attr(data-label); position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 9px var(--mono); color: #6b665b; pointer-events: none; }
+.kb-black::after { content: attr(data-label); position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 8px var(--mono); color: #9a958a; pointer-events: none; }
+.kb-white.on { background: var(--original); }
+.kb-black.on { background: var(--master); box-shadow: none; }
+
 /* Mixer and channel strips (the inspector shows one too) */
 .mixer { flex: none; height: 360px; overflow: auto hidden; background: var(--deep); border-top: 1px solid var(--line-strong); }
 .mixer[hidden] { display: none; }

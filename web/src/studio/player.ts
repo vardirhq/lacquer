@@ -73,7 +73,7 @@ export class StudioPlayer {
 
   private context(): AudioContext {
     if (!this.ctx) {
-      this.ctx = new AudioContext({ latencyHint: "playback" });
+      this.ctx = new AudioContext({ latencyHint: "interactive" });
       this.master = this.newStrip(this.ctx.destination);
       this.reverb = new ReverbBus(this.ctx);
       this.reverbStrip = this.newStrip(this.master.gain);
@@ -146,13 +146,18 @@ export class StudioPlayer {
     return peak;
   }
 
-  /** Plays one note on a track now, through its effects and fader: for hearing a note as it is placed. */
-  audition(p: Project, t: Track, pitch: number, velocity: number): void {
-    const ctx = this.context();
-    void ctx.resume();
+  /** Where a track's sound goes in, for notes played now: through its effects and fader, with the mix applied. */
+  liveInput(p: Project, t: Track): AudioNode {
+    void this.context().resume();
     this.mix(p);
-    const n = { pitch, velocity, when: ctx.currentTime + 0.01, length: AUDITION_S, gain: 1 };
-    playNote(t.instrument, this.strip(t).input, n);
+    return this.strip(t).input;
+  }
+
+  /** Plays one note on a track now: for hearing a note as it is placed. */
+  audition(p: Project, t: Track, pitch: number, velocity: number): void {
+    const dest = this.liveInput(p, t);
+    const n = { pitch, velocity, when: dest.context.currentTime + 0.01, length: AUDITION_S, gain: 1 };
+    playNote(t.instrument, dest, n);
   }
 
   /** The audio context, made on first use; recording captures on the same clock. */

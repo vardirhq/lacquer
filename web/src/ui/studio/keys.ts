@@ -4,9 +4,11 @@
  * inspector, X the mixer, P the piano roll, M and S mute and solo the
  * selected track, the arrow keys move between tracks, and Delete removes the
  * selected clip, or the selected track if no clip is selected. While the
- * piano roll is open, its own keys come first (see roll-controls.ts).
+ * piano roll is open, its own keys come first (see roll-controls.ts); while
+ * the keyboard is open, the letter keys play notes (see keyboard.ts).
  * With Ctrl (⌘ on a Mac): Z undoes, Shift Z or Y redoes, T splits at the
- * playhead, D duplicates the selected clip and S saves the project as a file.
+ * playhead, D duplicates the selected clip, S saves the project as a file
+ * and K opens the keyboard.
  */
 
 import type { Track } from "../../studio/model";
@@ -18,6 +20,7 @@ import { toggleRecord } from "./record";
 import { toggleMetronome } from "./rec-settings";
 import { togglePanel } from "./panels";
 import { toggleRoll } from "./piano-roll";
+import { toggleKeyboard, typingKey } from "./keyboard";
 import { rollKey } from "./roll-controls";
 import { saveProjectFile } from "./project-menu";
 import { toStart, togglePlay, zoom, ZOOM_STEP } from "./transport";
@@ -71,6 +74,7 @@ const WITH_MOD: Record<string, () => void> = {
   t: splitAtPlayhead,
   d: duplicateSelected,
   s: () => void saveProjectFile(),
+  k: toggleKeyboard,
 };
 
 function modKey(e: KeyboardEvent): boolean {
@@ -93,6 +97,7 @@ export function initKeys(onRemove: (t: Track) => void): void {
   ACTIONS.Delete = remove;
   ACTIONS.Backspace = remove;
   document.addEventListener("keydown", (e) => {
+    if (!ownsKey(e.target, e.key) && typingKey(e)) return e.preventDefault();
     if (!e.altKey && !ownsKey(e.target, e.key) && rollKey(e)) return e.preventDefault();
     if (modKey(e)) return;
     if (e.metaKey || e.ctrlKey || e.altKey || ownsKey(e.target, e.key)) return;
