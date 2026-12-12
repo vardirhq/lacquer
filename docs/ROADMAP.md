@@ -90,7 +90,9 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
   project and Export), a Tracks view of cards (the whole song's waveform, tap to move the playhead; record arm, mute,
   solo, volume and a meter; tap the name for a sheet with effects, pan, reverb and removal), the Timeline, and the
   Mixer, one at a time from a tab bar at the bottom, with the transport above it, and beside it on a phone held sideways
-- [ ] Smaller screens, next: editing clips on phones, with an undo button there
+- [x] Clip editing on phones: in the Timeline, tap a clip to select it, then drag it, its edges or its fades, with an
+  edit bar (undo, redo, split, duplicate, delete, snap) above the transport, or in the app bar on a phone held sideways
+- [ ] Smaller screens, next: clip gain on phones, a Record view, and mastering as a full-screen view
 
 ## Stage 4: close the gap
 

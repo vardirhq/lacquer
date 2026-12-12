@@ -5,7 +5,7 @@
  * place freely. Each drag is one step to undo.
  *
  * On touch screens a swipe over a clip scrolls, so a tap selects it first;
- * then it can be dragged. Phones only select: editing needs a bigger screen.
+ * then it can be dragged, on phones too.
  */
 
 import { $ } from "../../lib/dom";
@@ -13,6 +13,7 @@ import { findClip, moveClip, setFade, trimEnd, trimStart } from "../../studio/ed
 import { checkpoint } from "../../studio/history";
 import type { Clip, Track } from "../../studio/model";
 import { changed, studio } from "../../studio/state";
+import { showCommands } from "./commands";
 import { select } from "./controls";
 import { snap } from "./ruler";
 import { drawWave, secondsAt } from "./timeline";
@@ -20,8 +21,6 @@ import { restart } from "./transport";
 
 /** Movement under this many px is a click, not a drag. */
 const DRAG_PX = 3;
-/** Screens this small play and mix but don't edit clips by touch. Keep in step with studio.css. */
-const PHONE = matchMedia("(max-width: 640px), (max-height: 500px)");
 
 type Part = "move" | "trimStart" | "trimEnd" | "fadeIn" | "fadeOut";
 
@@ -43,6 +42,7 @@ export function selectClip(id: string): void {
     c.classList.toggle("selected", c.dataset.clip === id);
   const found = id ? findClip(studio.project, id) : undefined;
   select(found?.track.id ?? studio.selected);
+  showCommands();
 }
 
 /** The track whose row is under a pointer's y position. */
@@ -88,7 +88,7 @@ function startDrag(e: PointerEvent, el: HTMLElement): void {
   if (!found) return;
   const wasSelected = studio.selectedClip === found.clip.id;
   selectClip(found.clip.id);
-  if (e.pointerType !== "mouse" && (!wasSelected || PHONE.matches)) return;
+  if (e.pointerType !== "mouse" && !wasSelected) return;
   const target = e.target as HTMLElement;
   const part = (target.dataset.part as Part | undefined) ?? "move";
   const grab = secondsAt(e.clientX) - found.clip.start;

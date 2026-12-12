@@ -205,4 +205,4 @@ select.lcd-input { width: 48px; cursor: pointer; }
 }
 
 /* Phone views (studio-mobile.css) are hidden on bigger screens. */
-.m-appbar, .m-tracks, .m-tabs { display: none; }
+.m-appbar, .m-tracks, .m-tabs, .m-editbar { display: none; }
