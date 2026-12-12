@@ -1,10 +1,10 @@
 /**
  * Notes played live, from a MIDI keyboard, the computer keyboard or the
  * on-screen keys: each sounds on a track until it is let go (or the sustain
- * pedal is), then dies away as the instrument does. Recording listens here.
+ * pedal is), then dies away as the instrument does. A drum hit rings out. Recording listens here.
  */
 
-import { loadInstrument, playNote, releaseTime } from "./instruments";
+import { DEFAULT_INSTRUMENT, instrumentReady, loadInstrument, oneShot, playNote, releaseTime } from "./instruments";
 import type { Project, Track } from "./model";
 import type { StudioPlayer } from "./player";
 
@@ -15,6 +15,8 @@ interface Voice {
   gate: GainNode;
   nodes: AudioScheduledSourceNode[];
   release: number;
+  /** A drum hit: it rings out when let go. */
+  rings: boolean;
 }
 
 /** `age` is how long ago it was played, in seconds: a MIDI keyboard's messages can arrive a little late. */
@@ -35,6 +37,7 @@ function release(pitch: number, age = 0): void {
   if (!v) return;
   voices.delete(pitch);
   for (const fn of listeners) fn(pitch, 0, false, age);
+  if (v.rings) return;
   const now = v.gate.context.currentTime;
   v.gate.gain.setTargetAtTime(0, now, v.release / 4);
   for (const n of v.nodes) {
@@ -60,6 +63,10 @@ export interface LiveTarget {
 export function noteOn({ player, project, track: t }: LiveTarget, pitch: number, velocity: number, age = 0): boolean {
   release(pitch, age);
   sustained.delete(pitch);
+  if (!instrumentReady(t.instrument)) {
+    void loadInstrument(t.instrument ?? DEFAULT_INSTRUMENT).catch(() => {});
+    return false;
+  }
   const dest = player.liveInput(project, t);
   const gate = dest.context.createGain();
   gate.connect(dest);
@@ -70,11 +77,7 @@ export function noteOn({ player, project, track: t }: LiveTarget, pitch: number,
     length: HOLD_S,
     gain: 1,
   });
-  if (nodes.length === 0) {
-    void loadInstrument(t.instrument ?? "").catch(() => {});
-    return false;
-  }
-  voices.set(pitch, { gate, nodes, release: releaseTime(t.instrument) });
+  voices.set(pitch, { gate, nodes, release: releaseTime(t.instrument), rings: oneShot(t.instrument) });
   for (const fn of listeners) fn(pitch, velocity, true, age);
   return true;
 }

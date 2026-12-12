@@ -112,8 +112,12 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
   with the sustain pedal. Notes play on the armed instrument track, or the selected one. Record captures them, after
   the count-in, into a new clip rounded up to whole bars, timed by what was heard (the output latency is taken off).
   On phones the keys sit above the transport
-- [ ] MIDI, step 4: more instruments: a drum kit (drum parts in `.mid` files are left out until then), strings and
-  others from CC0 sample libraries (VSCO 2 CE, VCSL); notes that follow tempo changes
+- [x] MIDI, step 4, drums and strings: a drum kit (Virtuosity Drums, CC0) on the General MIDI drum notes, so drum
+  parts in `.mid` files now open on it, with the piano roll naming each row ("Kick", "Snare") and a closed hi-hat
+  cutting an open one; and strings (VSCO 2 CE, CC0) from double bass to violins, held as long as a note lasts. String
+  parts in `.mid` files open on the strings
+- [ ] MIDI, step 5: more instruments from CC0 libraries (VSCO 2 CE, VCSL: brass, woodwinds, more percussion); notes that
+  follow tempo changes
 - [ ] Plugins: VST plugins can't run in a browser; Web Audio Modules (WAM 2), the web's plugin format, may come later
 
 ## Stage 4: close the gap

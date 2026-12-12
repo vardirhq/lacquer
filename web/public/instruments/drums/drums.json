@@ -1,0 +1,161 @@
+{
+ "name": "Drum kit",
+ "credit": "Virtuosity Drums by Versilian Studios, CC0",
+ "release": 0.1,
+ "oneShot": true,
+ "chokes": {
+  "46": [
+   42,
+   44
+  ]
+ },
+ "layers": [
+  {
+   "file": "drums-p.mp3",
+   "maxVelocity": 60
+  },
+  {
+   "file": "drums-mf.mp3",
+   "maxVelocity": 95
+  },
+  {
+   "file": "drums-f.mp3",
+   "maxVelocity": 127
+  }
+ ],
+ "zones": [
+  {
+   "root": 36,
+   "keys": [
+    35,
+    36
+   ],
+   "name": "Kick",
+   "start": 0.5,
+   "length": 1.5
+  },
+  {
+   "root": 37,
+   "keys": [
+    37
+   ],
+   "name": "Side stick",
+   "start": 2.05,
+   "length": 1.0
+  },
+  {
+   "root": 38,
+   "keys": [
+    38
+   ],
+   "name": "Snare",
+   "start": 3.1,
+   "length": 1.78
+  },
+  {
+   "root": 40,
+   "keys": [
+    40
+   ],
+   "name": "Rimshot",
+   "start": 4.93,
+   "length": 1.78
+  },
+  {
+   "root": 43,
+   "keys": [
+    41,
+    43,
+    45
+   ],
+   "name": "Low tom",
+   "start": 6.76,
+   "length": 2.5
+  },
+  {
+   "root": 42,
+   "keys": [
+    42
+   ],
+   "name": "Closed hi-hat",
+   "start": 9.31,
+   "length": 0.66
+  },
+  {
+   "root": 44,
+   "keys": [
+    44
+   ],
+   "name": "Pedal hi-hat",
+   "start": 10.02,
+   "length": 1.0
+  },
+  {
+   "root": 46,
+   "keys": [
+    46
+   ],
+   "name": "Open hi-hat",
+   "start": 11.07,
+   "length": 3.0
+  },
+  {
+   "root": 48,
+   "keys": [
+    47,
+    48,
+    50
+   ],
+   "name": "High tom",
+   "start": 14.12,
+   "length": 1.95
+  },
+  {
+   "root": 49,
+   "keys": [
+    49,
+    52,
+    57
+   ],
+   "name": "Crash",
+   "start": 16.12,
+   "length": 5.0
+  },
+  {
+   "root": 51,
+   "keys": [
+    51
+   ],
+   "name": "Ride",
+   "start": 21.17,
+   "length": 4.5
+  },
+  {
+   "root": 53,
+   "keys": [
+    53
+   ],
+   "name": "Ride bell",
+   "start": 25.72,
+   "length": 4.0
+  },
+  {
+   "root": 55,
+   "keys": [
+    55
+   ],
+   "name": "Splash",
+   "start": 29.77,
+   "length": 4.0
+  },
+  {
+   "root": 59,
+   "keys": [
+    59
+   ],
+   "name": "Flat ride",
+   "start": 33.82,
+   "length": 4.0
+  }
+ ]
+}

@@ -7,7 +7,7 @@
  */
 
 import { $ } from "../../lib/dom";
-import { instrumentName } from "../../studio/instruments";
+import { DRUM_KIT, instrumentName, soundName } from "../../studio/instruments";
 import { allNotesOff, heldPitches, noteOff, noteOn, onLiveNote, setPedal } from "../../studio/live";
 import { connectMidi, midiAllowed, midiSupported } from "../../studio/midi-input";
 import type { Track } from "../../studio/model";
@@ -45,7 +45,16 @@ const VELOCITY_STEP = 20;
 /** Narrowest a white key is drawn, in px. */
 const WHITE_PX = 40;
 
-const kb = { octave: 3, velocity: 100 };
+const DEFAULT_OCTAVE = 3;
+/** On a drum kit the keys start at C1, the kick in General MIDI: A plays it, S the snare. */
+const DRUM_OCTAVE = 2;
+
+/** `instrument` is the one the octave was last chosen for: a new one picks its own. */
+const kb: { octave: number; velocity: number; instrument?: string | null } = {
+  octave: DEFAULT_OCTAVE,
+  velocity: 100,
+  instrument: null,
+};
 /** Which computer keys and pointers hold which notes, to let the right one go. */
 const typed = new Map<string, number>();
 const pointers = new Map<number, number>();
@@ -74,10 +83,12 @@ function showHeld(): void {
     k.classList.toggle("on", held.has(Number(k.dataset.pitch)));
 }
 
-function key(cls: string, pitch: number): HTMLElement {
+function key(cls: string, pitch: number, instrument: string | undefined): HTMLElement {
   const k = document.createElement("div");
   k.className = cls;
   k.dataset.pitch = String(pitch);
+  const sound = soundName(instrument, pitch);
+  if (sound) k.title = sound;
   const typing = pitch - lowest();
   const label = [pitch % 12 === 0 ? noteName(pitch) : "", LETTERS[typing] ?? ""].filter(Boolean);
   if (label.length) k.dataset.label = label.join(" ");
@@ -87,18 +98,22 @@ function key(cls: string, pitch: number): HTMLElement {
 /** Draws as many white keys as fit, from the panel's octave up. */
 export function showKeyboard(): void {
   if (!keyboardOpen()) return;
+  const t = liveTrack();
+  if (t && t.instrument !== kb.instrument) {
+    kb.instrument = t.instrument;
+    kb.octave = t.instrument === DRUM_KIT ? DRUM_OCTAVE : DEFAULT_OCTAVE;
+  }
   const box = $("kb-keys");
   const whites = Math.max(7, Math.min(36, Math.floor(box.clientWidth / WHITE_PX)));
   const keys: HTMLElement[] = [];
   for (let i = 0; i < whites; i++) {
     const step = WHITE_STEPS[i % 7];
     const pitch = lowest() + Math.floor(i / 7) * 12 + step;
-    const white = key("kb-white", pitch);
-    if (HAS_BLACK.has(step) && i < whites - 1) white.append(key("kb-black", pitch + 1));
+    const white = key("kb-white", pitch, t?.instrument);
+    if (HAS_BLACK.has(step) && i < whites - 1) white.append(key("kb-black", pitch + 1, t?.instrument));
     keys.push(white);
   }
   box.replaceChildren(...keys);
-  const t = liveTrack();
   const sound = t && instrumentName(t.instrument);
   $("kb-target").textContent = !t ? "No instrument track selected" : t.name === sound ? t.name : `${t.name} · ${sound}`;
   $("kb-octave").textContent = noteName(lowest());

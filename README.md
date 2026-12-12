@@ -86,7 +86,7 @@ inspector, and a mixer with faders, pan, level meters, an EQ and a compressor on
 Import audio files as tracks, or add an empty track and record onto it from a microphone, with a metronome and count-in.
 Open MIDI files too, or add an instrument track and draw notes in the piano roll, or play them in from a MIDI
 keyboard, the computer keyboard or the on-screen keys and record them: they're played by a sampled grand
-piano or a built-in synth. Then
+piano, strings, a drum kit (drum parts in MIDI files play on it) or a built-in synth. Then
 move, trim, split and fade clips, with undo for every edit, and play and mix them. It works with touch on a tablet, and phones get their own
 views (tracks as cards, the timeline and the mixer, with the transport at the bottom) to play, edit, mix, record and
 export. The project is saved in your browser, with its files, and
@@ -115,7 +115,9 @@ docs/     Architecture, roadmap, code style, and the genre survey results
 The genre classifier is YAMNet (Google, Apache-2.0), converted for Lacquer; see [web/src/models](web/src/models/README.md).
 
 Studio's grand piano is the [Salamander Grand Piano V3](https://github.com/sfzinstruments/SalamanderGrandPiano) by
-Alexander Holm (CC-BY 3.0), shortened for the web; see [web/public/instruments](web/public/instruments/README.md).
+Alexander Holm (CC-BY 3.0); its strings are from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and
+its drum kit is [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums), both by Versilian Studios
+(CC0). They're shortened for the web; see [web/public/instruments](web/public/instruments/README.md).
 
 Contributions follow [docs/CODE_STYLE.md](docs/CODE_STYLE.md): small files and functions, a fixed folder layout, and formatting and lint checks that CI enforces.
 
