@@ -69,11 +69,30 @@ export function toggleSnap(): void {
   changed();
 }
 
-/** Shows which commands can be used right now. */
+/** The phone's edit bar, by `data-cmd`. */
+const PHONE_COMMANDS: Record<string, () => unknown> = {
+  undo: undoEdit,
+  redo: redoEdit,
+  split: splitAtPlayhead,
+  duplicate: duplicateSelected,
+  delete: deleteSelectedClip,
+  snap: toggleSnap,
+};
+
+const each = (cmd: string, fn: (b: HTMLButtonElement) => void) =>
+  document.querySelectorAll<HTMLButtonElement>(`[data-cmd="${cmd}"]`).forEach(fn);
+
+/** Shows which commands can be used right now, on the control bar and the phone's edit bar. */
 export function showCommands(): void {
   $<HTMLButtonElement>("undo").disabled = !canUndo();
   $<HTMLButtonElement>("redo").disabled = !canRedo();
   $("snap").setAttribute("aria-pressed", String(studio.project.snap));
+  const clip = !!findClip(studio.project, studio.selectedClip);
+  each("undo", (b) => (b.disabled = !canUndo()));
+  each("redo", (b) => (b.disabled = !canRedo()));
+  each("duplicate", (b) => (b.disabled = !clip));
+  each("delete", (b) => (b.disabled = !clip));
+  each("snap", (b) => b.setAttribute("aria-pressed", String(studio.project.snap)));
 }
 
 export function initCommands(): void {
@@ -81,6 +100,8 @@ export function initCommands(): void {
   $("redo").addEventListener("click", redoEdit);
   $("split").addEventListener("click", splitAtPlayhead);
   $("snap").addEventListener("click", toggleSnap);
+  for (const b of document.querySelectorAll<HTMLElement>("[data-cmd]"))
+    b.addEventListener("click", () => PHONE_COMMANDS[b.dataset.cmd!]());
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && studio.selectedClip) selectClip("");
   });

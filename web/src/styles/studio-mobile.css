@@ -6,7 +6,7 @@
 
 @media (max-width: 640px), (max-height: 500px) {
   .studio-page .topbar, .control-bar .cb-side, #cycle, #rec-open-settings, .lcd-cell:nth-child(n+3), .studio-keys { display: none; }
-  body.studio-page { --transport-h: 60px; --tabs-h: 56px; }
+  body.studio-page { --transport-h: 60px; --tabs-h: 56px; --editbar-h: 52px; }
   main.studio-main { padding-bottom: calc(var(--transport-h) + var(--tabs-h) + env(safe-area-inset-bottom)); }
 
   /* App bar: home, the project (opens the project menu) and Export */
@@ -73,7 +73,12 @@
   .m-row span:last-child { font: 12px var(--mono); text-align: right; }
   .m-sheet .rec-actions { justify-content: space-between; margin-top: 14px; }
 
-  /* Timeline: narrow headers; clips are selected by tap, not dragged */
+  /* Timeline: narrow headers; tap a clip to select it, then drag it. The edit bar sits above the transport. */
+  .studio-main[data-mview="timeline"] { padding-bottom: calc(var(--transport-h) + var(--tabs-h) + var(--editbar-h) + env(safe-area-inset-bottom)); }
+  .studio-main[data-mview="timeline"] .m-editbar { display: flex; }
+  .m-editbar { display: none; position: fixed; left: 0; right: 0; bottom: calc(var(--transport-h) + var(--tabs-h) + env(safe-area-inset-bottom)); z-index: 10; height: var(--editbar-h); box-sizing: border-box; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; background: var(--panel); border-top: 1px solid var(--line); }
+  .m-editbar .t-btn { width: 42px; height: 40px; }
+  .m-sep { flex: none; width: 1px; height: 24px; margin: 0 4px; background: var(--line-strong); }
   .ruler-corner, .track-head { width: 112px; }
   .track-head { grid-template-columns: 1fr; padding: 6px 6px 6px 4px; }
   .track-num, .track-head input[type="range"] { display: none; }
@@ -91,7 +96,9 @@
 
 /* On their side: the tabs share the transport's row, so the view keeps the height */
 @media (max-height: 500px) {
-  body.studio-page { --transport-h: 52px; --tabs-h: 0px; --tabs-w: min(44%, 360px); }
+  body.studio-page { --transport-h: 52px; --tabs-h: 0px; --tabs-w: min(44%, 360px); --editbar-h: 0px; }
+  .m-editbar { position: static; height: 44px; padding: 0; gap: 4px; background: transparent; border: 0; }
+  .m-editbar .t-btn { width: 38px; height: 36px; }
   .m-appbar { height: 44px; }
   .cb-centre { right: var(--tabs-w); }
   .m-tabs { left: auto; width: var(--tabs-w); height: calc(var(--transport-h) + env(safe-area-inset-bottom)); border-top-color: var(--line-strong); }
