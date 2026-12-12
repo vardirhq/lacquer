@@ -19,7 +19,7 @@ const MAX_BPM = 300;
 let frame = 0;
 const tickers: (() => void)[] = [];
 
-/** Calls `fn` on every frame while playing, after the playhead moves. */
+/** Calls `fn` on every frame while playing, after the playhead moves, and whenever it is moved by hand. */
 export function onTick(fn: () => void): void {
   tickers.push(fn);
 }
@@ -63,6 +63,7 @@ export function setPlayingUi(on: boolean): void {
     resetMeters();
     showPlayhead();
     showTime();
+    for (const fn of tickers) fn();
   }
 }
 
@@ -86,6 +87,7 @@ export function seek(seconds: number): void {
   else player.setPosition(seconds);
   showPlayhead();
   showTime();
+  for (const fn of tickers) fn();
 }
 
 /** Picks up a change to the cycle while playing, from where the playhead is. */

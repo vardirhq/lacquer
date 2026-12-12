@@ -38,7 +38,8 @@ export function showMeters(): void {
     const level = Math.max(db, (shown.get(id) ?? FLOOR_DB) - FALL_DB, FLOOR_DB);
     shown.set(id, level);
     const fill = (level - FLOOR_DB) / (TOP_DB - FLOOR_DB);
-    (m.firstElementChild as HTMLElement).style.transform = `scaleY(${Math.min(1, fill).toFixed(3)})`;
+    const axis = m.classList.contains("h") ? "scaleX" : "scaleY";
+    (m.firstElementChild as HTMLElement).style.transform = `${axis}(${Math.min(1, fill).toFixed(3)})`;
     if (peak > 1) m.classList.add("over");
   }
 }
@@ -47,7 +48,7 @@ export function showMeters(): void {
 export function resetMeters(): void {
   shown.clear();
   for (const m of document.querySelectorAll<HTMLElement>("[data-meter]")) {
-    (m.firstElementChild as HTMLElement).style.transform = "scaleY(0)";
+    (m.firstElementChild as HTMLElement).style.transform = m.classList.contains("h") ? "scaleX(0)" : "scaleY(0)";
     m.classList.remove("over");
   }
 }

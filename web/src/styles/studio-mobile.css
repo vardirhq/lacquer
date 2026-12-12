@@ -1,0 +1,99 @@
+/*
+ * Studio on phones, upright or on their side: its own views rather than the desktop window squeezed. An app bar on top,
+ * then one view at a time (Tracks, Timeline or Mixer, chosen in the tab bar at the bottom), with the transport above
+ * the tabs, within thumb reach. Keep the media query in step with PHONE in ui/studio/mobile.ts.
+ */
+
+@media (max-width: 640px), (max-height: 500px) {
+  .studio-page .topbar, .control-bar .cb-side, #cycle, #rec-open-settings, .lcd-cell:nth-child(n+3), .studio-keys { display: none; }
+  body.studio-page { --transport-h: 60px; --tabs-h: 56px; }
+  main.studio-main { padding-bottom: calc(var(--transport-h) + var(--tabs-h) + env(safe-area-inset-bottom)); }
+
+  /* App bar: home, the project (opens the project menu) and Export */
+  .m-appbar { display: flex; align-items: center; gap: 10px; flex: none; height: 52px; padding: 0 12px; background: var(--deep); border-bottom: 1px solid var(--line); }
+  .m-home { flex: none; display: grid; place-items: center; width: 36px; height: 36px; }
+  .m-project { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--fg); font: 600 16px var(--display); text-align: left; }
+  .m-project span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-project svg { flex: none; color: var(--muted); }
+  .m-appbar .btn-sm { flex: none; white-space: nowrap; }
+
+  /* Transport, just above the tabs */
+  .control-bar { padding: 0; border: 0; }
+  .cb-centre { position: fixed; left: 0; right: 0; bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom)); z-index: 10; height: var(--transport-h); box-sizing: border-box; flex-wrap: nowrap; justify-content: center; gap: 8px; padding: 0 10px; background: var(--deep); border-top: 1px solid var(--line-strong); }
+  .transport { flex: none; flex-wrap: nowrap; gap: 6px; }
+  .transport .t-btn { width: 44px; height: 44px; }
+  .transport .t-play { width: 56px; }
+  .lcd { flex: 0 1 auto; min-width: 0; height: 44px; }
+  .lcd-cell { min-width: 0; padding: 0 8px; }
+  .lcd-pos .lcd-value, #time, .lcd-label { min-width: 0; white-space: nowrap; }
+
+  /* Tabs */
+  .m-tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; height: calc(var(--tabs-h) + env(safe-area-inset-bottom)); box-sizing: border-box; padding-bottom: env(safe-area-inset-bottom); background: var(--deep); border-top: 1px solid var(--line); }
+  .m-tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: transparent; color: var(--muted); font: 500 11px var(--sans); }
+  .m-tabs button[aria-selected="true"] { color: var(--fg); }
+  .m-tabs button[aria-selected="true"] svg { color: var(--original); }
+
+  /* One view at a time */
+  .studio-main[data-mview="tracks"] .studio-body, .studio-main[data-mview="tracks"] .mixer { display: none; }
+  .studio-main[data-mview="timeline"] .m-tracks, .studio-main[data-mview="timeline"] .mixer { display: none; }
+  .studio-main[data-mview="mixer"] .m-tracks, .studio-main[data-mview="mixer"] .studio-body { display: none; }
+  .mixer { flex: 1; height: auto; overflow: auto; border-top: 0; }
+  .strip-master { position: static; }
+  .inspector { display: none; }
+  .studio-empty { margin: 16px; padding: 32px 18px; }
+
+  /* Tracks: a card per track, with the whole song's waveform; tap it to move the playhead */
+  .m-tracks { display: block; flex: 1; min-height: 0; overflow-y: auto; padding: 12px; box-sizing: border-box; }
+  .m-tracks[hidden] { display: none; }
+  .m-cards { display: grid; gap: 10px; }
+  .m-card { padding: 10px 12px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--raised); }
+  .m-card.selected { border-color: var(--original-dim); }
+  .m-card.silent .m-overview { opacity: 0.35; }
+  .m-card-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .m-card-name { flex: 1; min-width: 0; height: 36px; padding: 0; border: 0; background: transparent; color: var(--fg); font: 600 15px var(--sans); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-card .track-btn { width: 40px; height: 36px; font-size: 13px; }
+  .m-wave { position: relative; height: 56px; border-radius: 8px; background: var(--well); overflow: hidden; touch-action: manipulation; }
+  .m-overview { display: block; width: 100%; height: 100%; }
+  .m-playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; margin-left: -1px; background: var(--master); pointer-events: none; }
+  .m-card-vol { display: grid; grid-template-columns: 1fr 64px; align-items: center; gap: 10px; margin-top: 8px; }
+  .m-card-vol input { min-width: 0; margin: 0; height: 32px; accent-color: var(--original); }
+  .m-card-vol span { font: 12px var(--mono); color: var(--body); text-align: right; }
+  .meter.h { width: auto; height: 4px; margin-top: 6px; }
+  .meter.h i { transform-origin: left; transform: scaleX(0); background: linear-gradient(to right, #4caf6a 0 70%, var(--original) 70% 90%, var(--master) 90%); }
+  .m-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .m-add .btn { flex: 1; white-space: nowrap; }
+
+  /* A track's sheet: name, effects, pan, reverb, volume and removal */
+  .m-sheet { margin: auto 0 0; width: 100%; max-width: none; box-sizing: border-box; border-radius: 16px 16px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .m-sheet .track-name { width: 100%; height: 40px; margin-bottom: 12px; box-sizing: border-box; border-color: var(--line-strong); background: var(--well); font-size: 16px; }
+  .m-sheet .fx-slots { flex-direction: row; gap: 8px; margin-bottom: 12px; }
+  .m-sheet .fx-slot { flex: 1; height: 40px; font-size: 14px; }
+  .m-row { display: grid; grid-template-columns: 72px 1fr 64px; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 14px; }
+  .m-row input { min-width: 0; margin: 0; height: 32px; accent-color: var(--original); }
+  .m-row span:last-child { font: 12px var(--mono); text-align: right; }
+  .m-sheet .rec-actions { justify-content: space-between; margin-top: 14px; }
+
+  /* Timeline: narrow headers; clips are selected by tap, not dragged */
+  .ruler-corner, .track-head { width: 112px; }
+  .track-head { grid-template-columns: 1fr; padding: 6px 6px 6px 4px; }
+  .track-num, .track-head input[type="range"] { display: none; }
+
+  .fx-window { top: auto; bottom: calc(var(--transport-h) + var(--tabs-h) + 12px); left: 12px; right: 12px; width: auto; }
+  .studio-foot { padding: 4px 12px; }
+  .studio-foot p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .master-styles { display: grid; grid-template-columns: 1fr 1fr; }
+}
+
+/* Upright: the position only, as bar and beat, so the transport never wraps, even with large text */
+@media (max-width: 440px) {
+  .lcd-cell:nth-child(2) { display: none; }
+}
+
+/* On their side: the tabs share the transport's row, so the view keeps the height */
+@media (max-height: 500px) {
+  body.studio-page { --transport-h: 52px; --tabs-h: 0px; --tabs-w: min(44%, 360px); }
+  .m-appbar { height: 44px; }
+  .cb-centre { right: var(--tabs-w); }
+  .m-tabs { left: auto; width: var(--tabs-w); height: calc(var(--transport-h) + env(safe-area-inset-bottom)); border-top-color: var(--line-strong); }
+  .m-tabs button { flex-direction: row; gap: 6px; font-size: 12px; }
+}
