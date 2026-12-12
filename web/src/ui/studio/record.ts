@@ -49,7 +49,7 @@ export async function openInput(): Promise<boolean> {
 }
 
 export async function toggleArm(t: Track): Promise<void> {
-  if (studio.stopRecording) return;
+  if (studio.stopRecording || t.kind === "instrument") return;
   const arming = studio.armed !== t.id;
   studio.armed = arming ? t.id : "";
   if (!arming) rec().close();

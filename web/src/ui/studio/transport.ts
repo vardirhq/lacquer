@@ -3,9 +3,11 @@
 import { $ } from "../../lib/dom";
 import { barsBeats, projectEnd } from "../../studio/model";
 import { checkpoint } from "../../studio/history";
+import { loadInstruments, missingInstruments } from "../../studio/instruments";
 import { changed, studio } from "../../studio/state";
 import { showReduction } from "./fx-window";
 import { resetMeters, showMeters } from "./mixer";
+import { status } from "./status";
 import { headerPx, secondsAt, showPlayhead, showTimeline } from "./timeline";
 
 /** Zoom limits and step, in px per second. */
@@ -67,6 +69,21 @@ export function setPlayingUi(on: boolean): void {
   }
 }
 
+/** Waits for the samples of the instruments the project uses, saying so. False if they can't be loaded. */
+export async function instrumentsReady(): Promise<boolean> {
+  const missing = missingInstruments(studio.project);
+  if (missing.length === 0) return true;
+  status(`Loading the ${missing.map((i) => i.name.toLowerCase()).join(" and ")}…`);
+  try {
+    await loadInstruments(studio.project);
+    status("");
+    return true;
+  } catch {
+    status("Couldn't load the instrument's sounds. Check your connection, then press Play again.");
+    return false;
+  }
+}
+
 export async function togglePlay(): Promise<void> {
   const { player, project } = studio;
   if (studio.stopRecording) return studio.stopRecording();
@@ -77,6 +94,7 @@ export async function togglePlay(): Promise<void> {
   const end = projectEnd(project);
   if (end === 0) return;
   if (player.position() >= end && !project.cycle.on) player.setPosition(0);
+  if (!(await instrumentsReady())) return;
   await player.play(project, player.position(), end);
   setPlayingUi(true);
 }

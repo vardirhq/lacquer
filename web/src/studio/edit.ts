@@ -22,7 +22,17 @@ export function findClip(p: Project, id: string): Found | undefined {
   return undefined;
 }
 
-const sourceLength = (p: Project, c: Clip) => p.sources.find((s) => s.id === c.sourceId)?.duration ?? c.duration;
+/** How far a clip can reach: the end of its audio; a clip of notes can be made as long as wanted. */
+const sourceLength = (p: Project, c: Clip) =>
+  c.notes ? Infinity : (p.sources.find((s) => s.id === c.sourceId)?.duration ?? c.duration);
+
+/** A copy of a clip with its own notes, so editing one doesn't change the other. */
+const copyOf = (c: Clip, changes: Partial<Clip>): Clip => ({
+  ...c,
+  id: newId(),
+  ...(c.notes && { notes: c.notes.map((n) => ({ ...n })) }),
+  ...changes,
+});
 
 /** Keeps fades inside the clip after its length changes. */
 function fitFades(c: Clip): void {
@@ -67,7 +77,7 @@ export function setFade(c: Clip, which: "fadeIn" | "fadeOut", seconds: number): 
 export function splitClip(t: Track, c: Clip, at: number): Clip | undefined {
   const cut = at - c.start;
   if (cut < MIN_CLIP || c.duration - cut < MIN_CLIP) return undefined;
-  const right: Clip = { ...c, id: newId(), start: at, offset: c.offset + cut, duration: c.duration - cut, fadeIn: 0 };
+  const right = copyOf(c, { start: at, offset: c.offset + cut, duration: c.duration - cut, fadeIn: 0 });
   c.duration = cut;
   c.fadeOut = 0;
   fitFades(c);
@@ -78,7 +88,7 @@ export function splitClip(t: Track, c: Clip, at: number): Clip | undefined {
 
 /** A copy of a clip placed straight after it on the same track. */
 export function duplicateClip(t: Track, c: Clip): Clip {
-  const copy: Clip = { ...c, id: newId(), start: c.start + c.duration };
+  const copy = copyOf(c, { start: c.start + c.duration });
   t.clips.push(copy);
   return copy;
 }

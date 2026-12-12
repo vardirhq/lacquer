@@ -1,7 +1,8 @@
 /**
  * Plays a project through the Web Audio graph: each track has its effects
  * (fx.ts), a fader, a pan, a level meter and a reverb send, into the master
- * fader; the shared reverb returns through a strip of its own. Playback is a run of segments
+ * fader; the shared reverb returns through a strip of its own. Instrument tracks' notes
+ * are scheduled a little ahead of the playhead, as the metronome is. Playback is a run of segments
  * (one stretch of the timeline each), so cycle mode can queue the next pass
  * to the sample before the current one ends.
  */
@@ -10,11 +11,12 @@ import { audible, dbToGain, type Clip, type Project, type Track } from "./model"
 import { playClip } from "./clip-play";
 import { ReverbBus, TrackChain } from "./fx";
 import { scheduleClicks, type ClickRule, type Segment } from "./metronome";
+import { scheduleNotes } from "./note-play";
 import { sourceAudio } from "./sources";
 
 /** Queue the next cycle pass this long before the current one ends, in seconds. */
 const LOOKAHEAD = 0.3;
-/** How often to schedule metronome clicks, and how far ahead, in ms and seconds. */
+/** How often to schedule metronome clicks and notes, and how far ahead, in ms and seconds. */
 const CLICK_EVERY_MS = 50;
 const CLICK_AHEAD = 0.25;
 /** Delay before the first sound, so every clip starts together, in seconds. */
@@ -46,6 +48,7 @@ export class StudioPlayer {
   private buf = new Float32Array(1024);
   private clickTimer = 0;
   private lastClick = 0;
+  private lastNotes = 0;
   private cycling = true;
   /** Which beats the metronome clicks on. */
   clicks: ClickRule = { on: false, until: -Infinity };
@@ -175,8 +178,28 @@ export class StudioPlayer {
     this.firstSegment = seg;
     this.queue(seg);
     this.lastClick = 0;
+    this.lastNotes = ctx.currentTime;
+    this.scheduleAhead();
+    this.clickTimer = window.setInterval(() => this.scheduleAhead(), CLICK_EVERY_MS);
+  }
+
+  private scheduleAhead(): void {
     this.scheduleClicks();
-    this.clickTimer = window.setInterval(() => this.scheduleClicks(), CLICK_EVERY_MS);
+    this.scheduleNotes();
+  }
+
+  private keep(nodes: AudioScheduledSourceNode[]): void {
+    for (const n of nodes) {
+      n.addEventListener("ended", () => this.sources.delete(n));
+      this.sources.add(n);
+    }
+  }
+
+  private scheduleNotes(): void {
+    const horizon = this.ctx!.currentTime + CLICK_AHEAD;
+    const span = { after: this.lastNotes, horizon };
+    this.keep(scheduleNotes(this.project!.tracks, this.segments, span, (t) => this.strip(t).input));
+    this.lastNotes = horizon;
   }
 
   private scheduleClicks(): void {
@@ -184,10 +207,7 @@ export class StudioPlayer {
     if (!this.clicks.on && this.clicks.until === -Infinity) return;
     const span = { after: this.lastClick, horizon: ctx.currentTime + CLICK_AHEAD };
     const made = scheduleClicks(ctx.destination, this.project!, this.segments, this.clicks, span);
-    for (const n of made.nodes) {
-      n.addEventListener("ended", () => this.sources.delete(n));
-      this.sources.add(n);
-    }
+    this.keep(made.nodes);
     this.lastClick = made.last;
   }
 

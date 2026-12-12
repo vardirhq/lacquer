@@ -17,6 +17,8 @@ export function trackHeader(t: Track, index: number): HTMLElement {
   arm.setAttribute("aria-pressed", String(studio.armed === t.id));
   arm.setAttribute("aria-label", `Arm ${t.name} for recording`);
   arm.title = "Arm for recording";
+  // Instrument tracks can't record audio: their place is kept so the buttons line up.
+  if (t.kind === "instrument") arm.style.visibility = "hidden";
   ms.append(arm, toggle("mute", t.mute, t.name), toggle("solo", t.solo, t.name));
   const volume = range("volume", t.volumeDb, `${t.name} volume`);
   volume.className = "";

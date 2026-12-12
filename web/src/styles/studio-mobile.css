@@ -66,6 +66,8 @@
   /* A track's sheet: name, effects, pan, reverb, volume and removal */
   .m-sheet { margin: auto 0 0; width: 100%; max-width: none; box-sizing: border-box; border-radius: 16px 16px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
   .m-sheet .track-name { width: 100%; height: 40px; margin-bottom: 12px; box-sizing: border-box; border-color: var(--line-strong); background: var(--well); font-size: 16px; }
+  .m-sheet .instrument-pick { margin-bottom: 12px; font-size: 14px; }
+  .m-sheet .instrument-pick select { height: 40px; font-size: 16px; }
   .m-sheet .fx-slots { flex-direction: row; gap: 8px; margin-bottom: 12px; }
   .m-sheet .fx-slot { flex: 1; height: 40px; font-size: 14px; }
   .m-row { display: grid; grid-template-columns: 72px 1fr 64px; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 14px; }

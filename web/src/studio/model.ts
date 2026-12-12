@@ -1,5 +1,6 @@
 /**
- * A Studio project: tracks of clips that point into source audio files.
+ * A Studio project: tracks of clips that point into source audio files, or
+ * hold notes for an instrument.
  * Edits change only this data, never the audio, so every edit can be undone.
  * Times are in seconds.
  */
@@ -15,10 +16,23 @@ export interface Source {
   channels: number;
 }
 
-/** A stretch of a source placed on a track. */
+/** One MIDI note. Times are in seconds from the start of the clip's notes, before any trim. */
+export interface Note {
+  /** MIDI note number: 60 is middle C. */
+  pitch: number;
+  start: number;
+  length: number;
+  /** 1–127. */
+  velocity: number;
+}
+
+/** A stretch of a source placed on a track, or, on an instrument track, a run of notes. */
 export interface Clip {
   id: string;
+  /** The audio it plays; empty for a clip of notes. */
   sourceId: string;
+  /** The notes, on an instrument track. Played from `offset`, like audio. */
+  notes?: Note[];
   /** Where the clip starts on the timeline. */
   start: number;
   /** Where in the source the clip starts playing. */
@@ -34,8 +48,10 @@ export interface Clip {
 export interface Track {
   id: string;
   name: string;
-  /** Only audio for now; MIDI tracks would add a kind here. */
-  kind: "audio";
+  /** Audio clips, or notes played by `instrument`. */
+  kind: "audio" | "instrument";
+  /** Which instrument plays the notes (see instruments.ts). */
+  instrument?: string;
   /** Fader level in dB. */
   volumeDb: number;
   /** −1 (left) to 1 (right). */
@@ -114,6 +130,8 @@ export function barsBeats(p: Project, seconds: number): string {
 }
 
 const PLAIN = { gain: 1, fadeIn: 0, fadeOut: 0 };
+/** The shortest clip of notes made from a file, in seconds. */
+const MIN_NOTES_CLIP = 1;
 
 /** A clip's gain `t` seconds into it, with its fades: what the player plays and the waveform shows. */
 export function clipGainAt(c: Clip, t: number): number {
@@ -125,6 +143,13 @@ export function clipGainAt(c: Clip, t: number): number {
 /** A new track with no clips yet, for recording into. */
 export function emptyTrack(name: string): Track {
   return { id: newId(), name, kind: "audio", volumeDb: 0, pan: 0, mute: false, solo: false, fx: newFx(), clips: [] };
+}
+
+/** A new instrument track holding one clip of `notes`, as long as they last. */
+export function instrumentTrack(name: string, instrument: string, notes: Note[]): Track {
+  const duration = notes.reduce((end, n) => Math.max(end, n.start + n.length), MIN_NOTES_CLIP);
+  const clip: Clip = { id: newId(), sourceId: "", notes, start: 0, offset: 0, duration, ...PLAIN };
+  return { ...emptyTrack(name), kind: "instrument", instrument, clips: [clip] };
 }
 
 /** A new track holding all of `source`, starting at `start`. */

@@ -1,9 +1,11 @@
 /** The arrangement: the ruler, one lane per track with its clips, and the playhead. */
 
 import { $ } from "../../lib/dom";
+import { instrumentName } from "../../studio/instruments";
 import { audible, clipGainAt, projectEnd, type Clip, type Track } from "../../studio/model";
 import { PEAKS_PER_SECOND, sourceAudio } from "../../studio/sources";
 import { selectedTrack, studio } from "../../studio/state";
+import { drawNotes } from "./notes-draw";
 import { drawRuler } from "./ruler";
 import { trackHeader } from "./tracks";
 
@@ -22,8 +24,9 @@ export function timelineSeconds(): number {
   return Math.max(projectEnd(studio.project) + TAIL_SECONDS, visible);
 }
 
-/** Draws a clip's waveform, shaped by its gain and fades. */
+/** Draws a clip's waveform, shaped by its gain and fades, or its notes. */
 export function drawWave(canvas: HTMLCanvasElement, clip: Clip, widthPx: number): void {
+  if (clip.notes) return drawNotes(canvas, clip, widthPx);
   const audio = sourceAudio(clip.sourceId);
   if (!audio) return;
   const scale = Math.min(window.devicePixelRatio || 1, 2);
@@ -74,6 +77,7 @@ function clipElement(clip: Clip, name: string): HTMLElement {
   const pps = studio.pxPerSecond;
   const el = document.createElement("div");
   el.className = clip.id === studio.selectedClip ? "clip selected" : "clip";
+  el.classList.toggle("notes", !!clip.notes);
   el.dataset.clip = clip.id;
   el.style.left = `${clip.start * pps}px`;
   el.style.width = `${clip.duration * pps}px`;
@@ -97,7 +101,8 @@ function lane(track: Track, seconds: number): HTMLElement {
   el.className = "lane";
   el.style.width = `${seconds * studio.pxPerSecond}px`;
   const names = new Map(studio.project.sources.map((s) => [s.id, s.name]));
-  el.append(...track.clips.map((c) => clipElement(c, names.get(c.sourceId) ?? "")));
+  const notes = instrumentName(track.instrument);
+  el.append(...track.clips.map((c) => clipElement(c, c.notes ? notes : (names.get(c.sourceId) ?? ""))));
   return el;
 }
 
