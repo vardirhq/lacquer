@@ -71,7 +71,7 @@ export const sendText = (db: number) => (db <= MIN_DB ? "Off" : `${num(db, 1, tr
 const SLOT_LABELS: Record<FxKind, string> = { eq: "EQ", comp: "Comp", reverb: "Room" };
 
 /** A button that opens an effect's window; lit while the effect is on. */
-function slot(kind: FxKind, on: boolean, owner: string): HTMLButtonElement {
+export function slot(kind: FxKind, on: boolean, owner: string): HTMLButtonElement {
   const b = el("button", on ? "fx-slot on" : "fx-slot", SLOT_LABELS[kind]);
   b.type = "button";
   b.dataset.fx = kind;

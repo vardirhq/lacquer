@@ -149,7 +149,7 @@ export function toggleRecord(): void {
 
 export function initRecord(): void {
   $("record").addEventListener("click", toggleRecord);
-  $("lanes").addEventListener("click", (e) => {
+  $("studio-app").addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-action=arm]");
     const id = b?.closest<HTMLElement>("[data-track]")?.dataset.track;
     const t = studio.project.tracks.find((x) => x.id === id);

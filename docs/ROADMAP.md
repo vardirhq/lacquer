@@ -84,7 +84,11 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
 - [x] Step 6, smaller screens: on touch screens, tap a clip to select it, then drag it, its edges or its fade
   handles; pinch to zoom; bigger buttons; split, duplicate and delete in the inspector. Phones play, mix, record and
   export, with the transport in a bar at the bottom, upright or on their side
-- [ ] Smaller screens, next: editing clips on phones, and an undo button there
+- [x] Phone views: Studio on a phone has its own layout rather than the desktop window squeezed: an app bar (the
+  project and Export), a Tracks view of cards (the whole song's waveform, tap to move the playhead; record arm, mute,
+  solo, volume and a meter; tap the name for a sheet with effects, pan, reverb and removal), the Timeline, and the
+  Mixer, one at a time from a tab bar at the bottom, with the transport above it, and beside it on a phone held sideways
+- [ ] Smaller screens, next: editing clips on phones, with an undo button there
 
 ## Stage 4: close the gap
 

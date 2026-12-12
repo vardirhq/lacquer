@@ -28,7 +28,7 @@ export function togglePanel(panel: Panel): void {
   changed(false);
 }
 
-export function initPanels(): void {
+function openSaved(): void {
   let open = { inspector: true, mixer: false };
   try {
     open = { ...open, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
@@ -37,6 +37,16 @@ export function initPanels(): void {
   }
   setPanel("inspector", open.inspector);
   setPanel("mixer", open.mixer);
+}
+
+/** Opens the panels as they were last left on a bigger screen. */
+export function restorePanels(): void {
+  openSaved();
+  changed(false);
+}
+
+export function initPanels(): void {
+  openSaved();
   $("toggle-inspector").addEventListener("click", () => togglePanel("inspector"));
   $("toggle-mixer").addEventListener("click", () => togglePanel("mixer"));
 }

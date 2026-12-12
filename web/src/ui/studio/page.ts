@@ -5,7 +5,7 @@ import { initFileInput } from "../../lib/drop";
 import { trackFor, type Track } from "../../studio/model";
 import { checkpoint, onCheckpoint } from "../../studio/history";
 import { loadSource } from "../../studio/sources";
-import { changed, onChange, onSaveFailed, selectedTrack, studio } from "../../studio/state";
+import { changed, onChange, onSaveFailed, studio } from "../../studio/state";
 import { putSourceFile } from "../../studio/store";
 import { initClips } from "./clips";
 import { initCommands, showCommands } from "./commands";
@@ -19,6 +19,7 @@ import { initExport } from "./export";
 import { initKeys } from "./keys";
 import { initMasterPanel } from "./master-panel";
 import { showMixer } from "./mixer";
+import { initMobile } from "./mobile";
 import { openLast, showMemory } from "./open";
 import { initPanels } from "./panels";
 import { initPinch } from "./pinch";
@@ -90,9 +91,11 @@ export function initStudio(): void {
   initMasterPanel();
   initProjectMenu();
   initKeys(removeTrack);
-  $("inspector").addEventListener("click", (e) => {
-    const t = selectedTrack();
-    if (t && (e.target as HTMLElement).closest("[data-action=remove]")) removeTrack(t);
+  initMobile();
+  $("studio-app").addEventListener("click", (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>("[data-action=remove]")?.dataset.track;
+    const t = studio.project.tracks.find((x) => x.id === id);
+    if (t) removeTrack(t);
   });
   const ids = { choose: "add-audio", input: "file", overlay: "drag-overlay", multiple: true };
   initFileInput(ids, (file) => (queue = queue.then(() => addFile(file))));
