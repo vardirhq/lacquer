@@ -3,3 +3,6 @@
 /web/dist/
 /web/src/wasm/
 .DS_Store
+/web/public/stems/
+/scripts/stems/.cache/
+__pycache__/

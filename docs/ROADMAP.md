@@ -52,6 +52,11 @@ The same engine, the same privacy: everything runs in the browser and nothing is
 - [ ] Convert: format, sample rate and bit depth, with dither
 - [ ] Match loudness: bring a batch of tracks to one loudness for an album or a set
 - [ ] Stems: split a mix into vocals, drums, bass and the rest
+  - [x] The model: Demucs v4 exported to ONNX (88 MB, 16-bit weights, the same stems as PyTorch), built by the deploy,
+    and run in the browser with ONNX Runtime Web on the graphics card or the CPU
+  - [ ] Splitting a whole song: the spectrogram and its inverse in the engine, overlapping segments, a worker
+  - [ ] The page: play, solo and download each stem, or open them in Studio as tracks
+  - [ ] Slower machines: the CPU path's speed, phones' memory, and saying plainly what to expect
 
 ## Studio
 

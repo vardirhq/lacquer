@@ -26,6 +26,21 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Restore the stems model
+        id: stems
+        uses: actions/cache@v6
+        with:
+          path: web/public/stems
+          key: stems-${{ hashFiles('scripts/stems/*') }}
+      - name: Export the stems model (scripts/stems/export.py)
+        if: steps.stems.outputs.cache-hit != 'true'
+        working-directory: scripts/stems
+        run: |
+          pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+          python export.py ../../web/public/stems
       - name: Build and lint web app
         working-directory: web
         run: npm ci && npm run build && npm run lint
