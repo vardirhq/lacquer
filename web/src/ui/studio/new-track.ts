@@ -5,13 +5,14 @@
 
 import { $ } from "../../lib/dom";
 import { checkpoint } from "../../studio/history";
-import { DEFAULT_INSTRUMENT, INSTRUMENTS, instrumentName, loadInstrument } from "../../studio/instruments";
+import { DEFAULT_INSTRUMENT, instrumentName, loadInstrument } from "../../studio/instruments";
 import { emptyTrack, type Track } from "../../studio/model";
 import { emptyNotesClip } from "../../studio/notes";
 import { changed, studio } from "../../studio/state";
 import { openRoll } from "./piano-roll";
 import { newTrack } from "./record";
 import { status } from "./status";
+import { instrumentOptions } from "./strip";
 
 const dialog = () => $<HTMLDialogElement>("new-track-dialog");
 
@@ -46,7 +47,7 @@ export function newInstrumentTrack(instrument: string): void {
 
 export function initNewTrack(): void {
   const pick = $<HTMLSelectElement>("new-track-instrument");
-  for (const i of INSTRUMENTS) pick.append(new Option(i.name, i.id, false, i.id === DEFAULT_INSTRUMENT));
+  pick.append(...instrumentOptions(DEFAULT_INSTRUMENT));
   for (const id of ["new-track", "m-new-track"]) $(id).addEventListener("click", () => dialog().showModal());
   $("new-audio-track").addEventListener("click", () => {
     dialog().close();

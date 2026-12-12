@@ -1,0 +1,87 @@
+{
+ "name": "Flute",
+ "credit": "VSCO 2 Community Edition by Versilian Studios, CC0",
+ "release": 0.2,
+ "layers": [
+  {
+   "file": "flute-p.mp3",
+   "maxVelocity": 80
+  },
+  {
+   "file": "flute-f.mp3",
+   "maxVelocity": 127
+  }
+ ],
+ "zones": [
+  {
+   "root": 60,
+   "start": 0.5,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 64,
+   "start": 4.7,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 69,
+   "start": 8.9,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 72,
+   "start": 13.1,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 76,
+   "start": 17.3,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 81,
+   "start": 21.5,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 84,
+   "start": 25.7,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 88,
+   "start": 29.9,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 93,
+   "start": 34.1,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 96,
+   "start": 38.3,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  }
+ ]
+}

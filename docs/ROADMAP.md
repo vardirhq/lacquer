@@ -116,8 +116,10 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
   parts in `.mid` files now open on it, with the piano roll naming each row ("Kick", "Snare") and a closed hi-hat
   cutting an open one; and strings (VSCO 2 CE, CC0) from double bass to violins, held as long as a note lasts. String
   parts in `.mid` files open on the strings
-- [ ] MIDI, step 5: more instruments from CC0 libraries (VSCO 2 CE, VCSL: brass, woodwinds, more percussion); notes that
-  follow tempo changes
+- [x] MIDI, step 5, brass and woodwinds (VSCO 2 CE, CC0): trumpet, trombone, French horn, tuba, flute, oboe, clarinet
+  and bassoon, each held as long as a note lasts and evened out in level; their General MIDI programs (and the
+  saxophones, on the clarinet) open on them. The instrument menus are grouped by family
+- [ ] MIDI, step 6: more percussion and others from CC0 libraries (VCSL); notes that follow tempo changes
 - [ ] Plugins: VST plugins can't run in a browser; Web Audio Modules (WAM 2), the web's plugin format, may come later
 
 ## Stage 4: close the gap

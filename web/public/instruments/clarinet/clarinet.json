@@ -1,0 +1,94 @@
+{
+ "name": "Clarinet",
+ "credit": "VSCO 2 Community Edition by Versilian Studios, CC0",
+ "release": 0.2,
+ "layers": [
+  {
+   "file": "clarinet-p.mp3",
+   "maxVelocity": 80
+  },
+  {
+   "file": "clarinet-f.mp3",
+   "maxVelocity": 127
+  }
+ ],
+ "zones": [
+  {
+   "root": 50,
+   "start": 0.5,
+   "length": 3.95,
+   "loopStart": 1.58,
+   "loopEnd": 3.95
+  },
+  {
+   "root": 53,
+   "start": 4.65,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 58,
+   "start": 8.85,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 62,
+   "start": 13.05,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 65,
+   "start": 17.25,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 70,
+   "start": 21.45,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 74,
+   "start": 25.65,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 77,
+   "start": 29.85,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 82,
+   "start": 34.05,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 86,
+   "start": 38.25,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 90,
+   "start": 42.45,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  }
+ ]
+}

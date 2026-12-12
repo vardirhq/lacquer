@@ -6,7 +6,7 @@
 
 import { num } from "../../lib/format";
 import type { Reverb } from "../../studio/fx-model";
-import { INSTRUMENTS, instrumentCredit } from "../../studio/instruments";
+import { DEFAULT_INSTRUMENT, INSTRUMENTS, instrumentCredit } from "../../studio/instruments";
 import type { Track } from "../../studio/model";
 import { TITLES, type FxKind } from "./fx-params";
 
@@ -49,6 +49,17 @@ export function range(action: "volume" | "pan" | "send", value: number, label: s
   return r;
 }
 
+/** Every instrument as options, grouped by family, with `selected` chosen. */
+export function instrumentOptions(selected: string): HTMLOptGroupElement[] {
+  const groups = new Map<string, HTMLOptGroupElement>();
+  for (const i of INSTRUMENTS) {
+    let group = groups.get(i.family);
+    if (!group) groups.set(i.family, (group = Object.assign(document.createElement("optgroup"), { label: i.family })));
+    group.append(new Option(i.name, i.id, false, i.id === selected));
+  }
+  return [...groups.values()];
+}
+
 /** An instrument track's choice of instrument, wired by `data-action` (see controls.ts), with its credit. */
 export function instrumentPicker(t: Track): HTMLElement {
   const box = el("label", "instrument-pick");
@@ -56,7 +67,7 @@ export function instrumentPicker(t: Track): HTMLElement {
   const pick = el("select", "");
   pick.dataset.action = "instrument";
   pick.setAttribute("aria-label", `${t.name} instrument`);
-  for (const i of INSTRUMENTS) pick.append(new Option(i.name, i.id, false, i.id === t.instrument));
+  pick.append(...instrumentOptions(t.instrument ?? DEFAULT_INSTRUMENT));
   box.append(el("span", "", "Instrument"), pick);
   const credit = instrumentCredit(t.instrument);
   if (credit) box.append(el("small", "instrument-credit", `Samples: ${credit}`));

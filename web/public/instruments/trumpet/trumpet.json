@@ -1,0 +1,87 @@
+{
+ "name": "Trumpet",
+ "credit": "VSCO 2 Community Edition by Versilian Studios, CC0",
+ "release": 0.2,
+ "layers": [
+  {
+   "file": "trumpet-p.mp3",
+   "maxVelocity": 80
+  },
+  {
+   "file": "trumpet-f.mp3",
+   "maxVelocity": 127
+  }
+ ],
+ "zones": [
+  {
+   "root": 53,
+   "start": 0.5,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 57,
+   "start": 4.7,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 60,
+   "start": 8.9,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 63,
+   "start": 13.1,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 67,
+   "start": 17.3,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 70,
+   "start": 21.5,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 74,
+   "start": 25.7,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 77,
+   "start": 29.9,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 81,
+   "start": 34.1,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 84,
+   "start": 38.3,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  }
+ ]
+}

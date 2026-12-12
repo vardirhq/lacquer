@@ -1,7 +1,7 @@
 /**
  * The instruments an instrument track can play: the sampled grand piano,
- * strings and drum kit, each loaded when first used, and the built-in synths.
- * One place plays a note on any of them.
+ * strings, brass, woodwinds and drum kit, each loaded when first used, and
+ * the built-in synths. One place plays a note on any of them.
  */
 
 import type { Project } from "./model";
@@ -11,20 +11,40 @@ import { SYNTHS, synthVoice } from "./synth";
 export interface Instrument {
   id: string;
   name: string;
+  /** The group it is listed in. */
+  family: "Keys" | "Strings" | "Brass" | "Woodwinds" | "Drums" | "Synths";
   /** Where its samples are, for a sampled instrument: a folder under public/instruments and its manifest. */
   pack?: { folder: string; manifest: string };
   /** Its level, so every instrument plays at about the same loudness: the samples' loudest note is at −1 dBFS. */
   gain?: number;
 }
 
+/** A sampled instrument whose folder and manifest share its id. */
+const sampled = (id: string, name: string, family: Instrument["family"], gain: number): Instrument => ({
+  id,
+  name,
+  family,
+  pack: { folder: id, manifest: `${id}.json` },
+  gain,
+});
+
+/** In the order they are listed, family by family. */
 export const INSTRUMENTS: Instrument[] = [
-  { id: "piano", name: "Grand piano", pack: { folder: "piano", manifest: "piano.json" }, gain: 0.5 },
-  { id: "strings", name: "Strings", pack: { folder: "strings", manifest: "strings.json" }, gain: 0.35 },
-  { id: "drums", name: "Drum kit", pack: { folder: "drums", manifest: "drums.json" }, gain: 0.5 },
-  { id: "keys", name: "Electric piano" },
-  { id: "bass", name: "Synth bass" },
-  { id: "pad", name: "Warm pad" },
-  { id: "lead", name: "Synth lead" },
+  sampled("piano", "Grand piano", "Keys", 0.5),
+  { id: "keys", name: "Electric piano", family: "Keys" },
+  sampled("strings", "Strings", "Strings", 0.35),
+  sampled("trumpet", "Trumpet", "Brass", 0.6),
+  sampled("trombone", "Trombone", "Brass", 0.7),
+  sampled("horn", "French horn", "Brass", 0.37),
+  sampled("tuba", "Tuba", "Brass", 1),
+  sampled("flute", "Flute", "Woodwinds", 0.37),
+  sampled("oboe", "Oboe", "Woodwinds", 0.52),
+  sampled("clarinet", "Clarinet", "Woodwinds", 0.34),
+  sampled("bassoon", "Bassoon", "Woodwinds", 0.36),
+  sampled("drums", "Drum kit", "Drums", 0.5),
+  { id: "bass", name: "Synth bass", family: "Synths" },
+  { id: "pad", name: "Warm pad", family: "Synths" },
+  { id: "lead", name: "Synth lead", family: "Synths" },
 ];
 
 export const DEFAULT_INSTRUMENT = "piano";
@@ -34,14 +54,33 @@ export const DRUM_CHANNEL = 9;
 
 export const DRUM_KIT = "drums";
 
-/** The nearest instrument to a General MIDI program: pianos, electric pianos, basses, strings, leads and pads. */
+/**
+ * General MIDI programs (counted from 0) and the nearest instrument: [first, last, instrument]. Saxophones play
+ * on the clarinet, the brass section and muted trumpet on the horn and trumpet, and the pipes on the flute.
+ */
+const PROGRAMS: [number, number, string][] = [
+  [4, 5, "keys"],
+  [32, 39, "bass"],
+  [40, 45, "strings"],
+  [48, 51, "strings"],
+  [52, 55, "pad"],
+  [56, 56, "trumpet"],
+  [57, 57, "trombone"],
+  [58, 58, "tuba"],
+  [59, 59, "trumpet"],
+  [60, 61, "horn"],
+  [64, 67, "clarinet"],
+  [68, 69, "oboe"],
+  [70, 70, "bassoon"],
+  [71, 71, "clarinet"],
+  [72, 79, "flute"],
+  [80, 87, "lead"],
+  [88, 95, "pad"],
+];
+
+/** The nearest instrument to a General MIDI program; anything without one plays on the piano. */
 export function instrumentForProgram(program: number): string {
-  if (program === 4 || program === 5) return "keys";
-  if (program >= 32 && program <= 39) return "bass";
-  if ((program >= 40 && program <= 45) || (program >= 48 && program <= 51)) return "strings";
-  if (program >= 80 && program <= 87) return "lead";
-  if ((program >= 88 && program <= 95) || (program >= 52 && program <= 55)) return "pad";
-  return DEFAULT_INSTRUMENT;
+  return PROGRAMS.find(([first, last]) => program >= first && program <= last)?.[2] ?? DEFAULT_INSTRUMENT;
 }
 
 export const instrumentName = (id: string | undefined) =>

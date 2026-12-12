@@ -1,0 +1,94 @@
+{
+ "name": "Trombone",
+ "credit": "VSCO 2 Community Edition by Versilian Studios, CC0",
+ "release": 0.25,
+ "layers": [
+  {
+   "file": "trombone-p.mp3",
+   "maxVelocity": 80
+  },
+  {
+   "file": "trombone-f.mp3",
+   "maxVelocity": 127
+  }
+ ],
+ "zones": [
+  {
+   "root": 34,
+   "start": 0.5,
+   "length": 3.15,
+   "loopStart": 1.26,
+   "loopEnd": 3.15
+  },
+  {
+   "root": 37,
+   "start": 3.85,
+   "length": 3.75,
+   "loopStart": 1.5,
+   "loopEnd": 3.75
+  },
+  {
+   "root": 39,
+   "start": 7.8,
+   "length": 3.85,
+   "loopStart": 1.54,
+   "loopEnd": 3.85
+  },
+  {
+   "root": 41,
+   "start": 11.85,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 46,
+   "start": 16.05,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 50,
+   "start": 20.25,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 53,
+   "start": 24.45,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 60,
+   "start": 28.65,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 61,
+   "start": 32.85,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 63,
+   "start": 37.05,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 65,
+   "start": 41.25,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  }
+ ]
+}
