@@ -19,10 +19,12 @@ pub mod oversample;
 pub mod profile;
 pub mod resample;
 pub mod spectrum;
+pub mod stems;
 pub mod stereo;
 pub mod targets;
 mod wasm;
 mod wasm_inspect;
+mod wasm_stems;
 pub mod width;
 pub mod yamnet;
 
