@@ -9,7 +9,7 @@
 
 import { $ } from "../../lib/dom";
 import { findClip } from "../../studio/edit";
-import { instrumentName } from "../../studio/instruments";
+import { drumSounds, instrumentName, soundName } from "../../studio/instruments";
 import { secondsPerBeat, type Clip, type Note, type Track } from "../../studio/model";
 import { DEFAULT_GRID } from "../../studio/notes";
 import { changed, selectedTrack, studio } from "../../studio/state";
@@ -73,22 +73,33 @@ function drawGrid(c: Clip, width: number): void {
   end.style.left = `${c.duration * roll.pxPerSecond}px`;
 }
 
-function drawKeys(): void {
+/** The keys down the side, labelled with each C, or on a drum kit with each drum. */
+function drawKeys(instrument: string | undefined): void {
   const row = rowPx();
   const keys = $("roll-keys");
   keys.style.height = `${128 * row}px`;
   keys.style.backgroundImage = rowsBackground(row, "#1b1c1f", "#d9d6cf");
-  const labels: HTMLElement[] = [];
-  for (let octave = 0; octave <= 10; octave++) {
-    const pitch = octave * 12;
+  const drums = drumSounds(instrument);
+  $("roll").classList.toggle("drums", drums.length > 0);
+  const marks = drums.length
+    ? drums.map((d) => ({ ...d, cls: "drum" }))
+    : Array.from({ length: 11 }, (_, octave) => ({ pitch: octave * 12, name: noteName(octave * 12), cls: "" }));
+  const labels = marks.map(({ pitch, name, cls }) => {
     const label = document.createElement("span");
-    label.textContent = noteName(pitch);
+    label.className = cls;
+    label.textContent = name;
     label.style.top = `${(127 - pitch) * row}px`;
     label.style.height = `${row}px`;
-    labels.push(label);
-  }
+    return label;
+  });
   keys.replaceChildren(...labels);
 }
+
+/** A note as the roll names it: "D2", or on a drum kit "Snare (D2)". */
+const noteLabel = (instrument: string | undefined, pitch: number) => {
+  const sound = soundName(instrument, pitch);
+  return sound ? `${sound} (${noteName(pitch)})` : noteName(pitch);
+};
 
 /** Puts a note's element where its data says. */
 export function placeNote(el: HTMLElement, c: Clip, n: Note): void {
@@ -101,12 +112,12 @@ export function placeNote(el: HTMLElement, c: Clip, n: Note): void {
   el.classList.toggle("selected", roll.selected.has(n));
 }
 
-function drawNotes(c: Clip): void {
+function drawNotes(c: Clip, instrument: string | undefined): void {
   const els = (c.notes ?? []).map((n, i) => {
     const el = document.createElement("div");
     el.className = "roll-note";
     el.dataset.i = String(i);
-    el.title = `${noteName(n.pitch)}, velocity ${n.velocity}`;
+    el.title = `${noteLabel(instrument, n.pitch)}, velocity ${n.velocity}`;
     placeNote(el, c, n);
     return el;
   });
@@ -155,9 +166,9 @@ export function showPianoRoll(): void {
   $("roll-title").textContent = track.name === instrument ? track.name : `${track.name} · ${instrument}`;
   const bar = secondsPerBeat(studio.project) * studio.project.beatsPerBar;
   const width = Math.max($("roll-scroll").clientWidth, (clip.duration + bar * ROOM_BARS) * roll.pxPerSecond);
-  drawKeys();
+  drawKeys(track.instrument);
   drawGrid(clip, width);
-  drawNotes(clip);
+  drawNotes(clip, track.instrument);
   showVelocity();
   showRollPlayhead();
 }

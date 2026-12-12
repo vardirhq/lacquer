@@ -1,11 +1,11 @@
 /**
  * The instruments an instrument track can play: the sampled grand piano,
- * loaded when first used, and the built-in synths. One place plays a note on
- * any of them.
+ * strings and drum kit, each loaded when first used, and the built-in synths.
+ * One place plays a note on any of them.
  */
 
 import type { Project } from "./model";
-import { loadPack, sampleVoice, type NoteEvent, type SamplePack } from "./sampler";
+import { loadPack, sampleVoice, zoneFor, type NoteEvent, type SamplePack } from "./sampler";
 import { SYNTHS, synthVoice } from "./synth";
 
 export interface Instrument {
@@ -19,6 +19,8 @@ export interface Instrument {
 
 export const INSTRUMENTS: Instrument[] = [
   { id: "piano", name: "Grand piano", pack: { folder: "piano", manifest: "piano.json" }, gain: 0.5 },
+  { id: "strings", name: "Strings", pack: { folder: "strings", manifest: "strings.json" }, gain: 0.35 },
+  { id: "drums", name: "Drum kit", pack: { folder: "drums", manifest: "drums.json" }, gain: 0.5 },
   { id: "keys", name: "Electric piano" },
   { id: "bass", name: "Synth bass" },
   { id: "pad", name: "Warm pad" },
@@ -30,12 +32,15 @@ export const DEFAULT_INSTRUMENT = "piano";
 /** The MIDI channel General MIDI keeps for drums, counted from 0. */
 export const DRUM_CHANNEL = 9;
 
-/** The nearest instrument to a General MIDI program: pianos, electric pianos, basses, leads, pads and strings. */
+export const DRUM_KIT = "drums";
+
+/** The nearest instrument to a General MIDI program: pianos, electric pianos, basses, strings, leads and pads. */
 export function instrumentForProgram(program: number): string {
   if (program === 4 || program === 5) return "keys";
   if (program >= 32 && program <= 39) return "bass";
+  if ((program >= 40 && program <= 45) || (program >= 48 && program <= 51)) return "strings";
   if (program >= 80 && program <= 87) return "lead";
-  if ((program >= 88 && program <= 95) || (program >= 48 && program <= 55)) return "pad";
+  if ((program >= 88 && program <= 95) || (program >= 52 && program <= 55)) return "pad";
   return DEFAULT_INSTRUMENT;
 }
 
@@ -71,6 +76,30 @@ export function missingInstruments(p: Project): Instrument[] {
 /** Loads every instrument the project uses. */
 export async function loadInstruments(p: Project): Promise<void> {
   await Promise.all(missingInstruments(p).map((i) => loadInstrument(i.id)));
+}
+
+/** Whether instrument `id` can play now: a synth always, a sampled one once its samples have loaded. */
+export function instrumentReady(id: string | undefined): boolean {
+  const key = id ?? DEFAULT_INSTRUMENT;
+  return key in SYNTHS || ready.has(key);
+}
+
+/** Whether a note on instrument `id` rings out however long it is held, as a drum hit does. */
+export const oneShot = (id: string | undefined) => ready.get(id ?? DEFAULT_INSTRUMENT)?.info.oneShot === true;
+
+/** What plays note `pitch` on a drum kit ("Snare"), once its samples have loaded; empty otherwise. */
+export function soundName(id: string | undefined, pitch: number): string {
+  const info = ready.get(id ?? DEFAULT_INSTRUMENT)?.info;
+  return info?.oneShot ? (zoneFor(info, pitch)?.name ?? "") : "";
+}
+
+/** The notes a drum kit plays, with what plays each, lowest first; empty for other instruments or until loaded. */
+export function drumSounds(id: string | undefined): { pitch: number; name: string }[] {
+  const info = ready.get(id ?? DEFAULT_INSTRUMENT)?.info;
+  if (!info?.oneShot) return [];
+  const sounds = info.zones.flatMap((z) => (z.keys ?? [z.root]).map((pitch) => ({ pitch, name: z.name ?? "" })));
+  sounds.sort((a, b) => a.pitch - b.pitch);
+  return sounds;
 }
 
 /** How long a note on instrument `id` takes to die away once let go, in seconds. */

@@ -1,0 +1,143 @@
+{
+ "name": "Strings",
+ "credit": "VSCO 2 Community Edition by Versilian Studios, CC0",
+ "release": 0.35,
+ "layers": [
+  {
+   "file": "strings-p.mp3",
+   "maxVelocity": 80
+  },
+  {
+   "file": "strings-f.mp3",
+   "maxVelocity": 127
+  }
+ ],
+ "zones": [
+  {
+   "root": 30,
+   "start": 0.5,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 31,
+   "start": 5.7,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 34,
+   "start": 10.9,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 36,
+   "start": 16.1,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 40,
+   "start": 21.3,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 43,
+   "start": 26.5,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 47,
+   "start": 31.7,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 50,
+   "start": 36.9,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 55,
+   "start": 42.1,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 59,
+   "start": 47.3,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 62,
+   "start": 52.5,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 66,
+   "start": 57.7,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 69,
+   "start": 62.9,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 72,
+   "start": 68.1,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 76,
+   "start": 73.3,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 79,
+   "start": 78.5,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 83,
+   "start": 83.7,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  },
+  {
+   "root": 86,
+   "start": 88.9,
+   "length": 5.0,
+   "loopStart": 1.6,
+   "loopEnd": 5.0
+  }
+ ]
+}

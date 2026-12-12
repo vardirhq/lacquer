@@ -159,6 +159,8 @@ select.lcd-input { width: 48px; cursor: pointer; }
 .roll-inner { display: flex; width: max-content; min-width: 100%; }
 .roll-keys { position: sticky; left: 0; z-index: 3; flex: none; width: 46px; box-shadow: 1px 0 0 var(--line-strong); cursor: pointer; }
 .roll-keys span { position: absolute; right: 4px; display: flex; align-items: center; font: 9px var(--mono); color: #3a3833; }
+.roll.drums .roll-keys { width: 96px; }
+.roll-keys span.drum { left: 0; right: 0; box-sizing: border-box; justify-content: flex-end; padding: 0 4px; background: rgba(217, 214, 207, 0.94); border-bottom: 1px solid #b9b5ab; font: 600 9px var(--sans); white-space: nowrap; overflow: hidden; }
 .roll-area { position: relative; flex: none; background-color: var(--well); cursor: crosshair; }
 .roll-end { position: absolute; top: 0; bottom: 0; right: 0; background: rgba(0, 0, 0, 0.3); pointer-events: none; }
 .roll-note { position: absolute; box-sizing: border-box; border-radius: 2px; border: 1px solid rgba(242, 181, 68, 0.95); background: rgba(242, 181, 68, var(--v, 0.8)); cursor: grab; touch-action: none; }

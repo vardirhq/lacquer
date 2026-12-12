@@ -2,8 +2,12 @@
  * A sampled instrument: recordings of some of its notes at a few loudnesses,
  * played back faster or slower for the notes between. Each loudness is one
  * file holding every note (see scripts/instruments/), with a manifest saying
- * where each note starts.
+ * where each note starts. A drum kit plays each sound on its own notes and
+ * lets each hit ring out; a sustained instrument loops, so a note can be held
+ * longer than its recording.
  */
+
+import { choke } from "./choke";
 
 /** What the manifest beside the files says. */
 export interface PackInfo {
@@ -14,7 +18,25 @@ export interface PackInfo {
   /** Quietest first: each plays velocities up to its `maxVelocity`. */
   layers: { file: string; maxVelocity: number }[];
   /** The recorded notes, in the order they sit in each file. */
-  zones: { root: number; start: number; length: number }[];
+  zones: Zone[];
+  /** Hits ring out however long the note is, as drums do. */
+  oneShot?: boolean;
+  /** Notes cut short by others, as an open hi-hat is by a closed one: note to the notes that cut it. */
+  chokes?: Record<string, number[]>;
+}
+
+export interface Zone {
+  root: number;
+  /** Where it starts in each file, and how long it is, in seconds. */
+  start: number;
+  length: number;
+  /** The only notes it plays, on a drum kit; without them, the nearest zone plays any note. */
+  keys?: number[];
+  /** What it is, on a drum kit ("Snare"). */
+  name?: string;
+  /** Where it loops while held, in seconds from its start. */
+  loopStart?: number;
+  loopEnd?: number;
 }
 
 export interface SamplePack {
@@ -83,13 +105,22 @@ export interface NoteEvent {
   gain: number;
 }
 
-/** Plays one note into `dest`. Returns the node to stop it early, or nothing while the pack is loading. */
+/** The zone that plays `pitch`: on a drum kit, the one mapped to it (if any); otherwise the nearest recorded note. */
+export function zoneFor(info: PackInfo, pitch: number): Zone | undefined {
+  if (info.zones.some((z) => z.keys)) return info.zones.find((z) => z.keys?.includes(pitch));
+  return info.zones.reduce((a, z) => (Math.abs(z.root - pitch) < Math.abs(a.root - pitch) ? z : a));
+}
+
+/**
+ * Plays one note into `dest`. Returns the node to stop it early, or nothing
+ * while the pack is loading or when no sound is mapped to the note.
+ */
 export function sampleVoice(pack: SamplePack, dest: AudioNode, n: NoteEvent): AudioBufferSourceNode | undefined {
   const layer = layerFor(pack, n.velocity);
   const buffer = pack.buffers[layer];
-  if (!buffer) return undefined;
-  const { zones, layers, release } = pack.info;
-  const zone = zones.reduce((a, z) => (Math.abs(z.root - n.pitch) < Math.abs(a.root - n.pitch) ? z : a));
+  const zone = zoneFor(pack.info, n.pitch);
+  if (!buffer || !zone) return undefined;
+  const { layers, release, oneShot, chokes } = pack.info;
   const ctx = dest.context;
   const src = ctx.createBufferSource();
   src.buffer = buffer;
@@ -97,13 +128,22 @@ export function sampleVoice(pack: SamplePack, dest: AudioNode, n: NoteEvent): Au
   const top = layers[layer].maxVelocity;
   const env = ctx.createGain();
   const level = n.gain * (1 - LAYER_SPREAD + LAYER_SPREAD * Math.min(1, n.velocity / top));
-  const ringsFor = zone.length / src.playbackRate.value;
-  const off = n.when + Math.min(n.length, ringsFor);
+  const from = zone.start + pack.delays[layer];
+  const loops = zone.loopStart !== undefined && zone.loopEnd !== undefined;
+  const ringsFor = loops ? Infinity : zone.length / src.playbackRate.value;
+  const off = n.when + (oneShot ? ringsFor : Math.min(n.length, ringsFor));
   env.gain.setValueAtTime(level, n.when);
   env.gain.setValueAtTime(level, off);
   env.gain.setTargetAtTime(0, off, release / 4);
   src.connect(env).connect(dest);
-  src.start(n.when, zone.start + pack.delays[layer], zone.length);
-  src.stop(Math.min(n.when + ringsFor, off + release * 2));
+  if (loops) {
+    src.loop = true;
+    src.loopStart = from + zone.loopStart!;
+    src.loopEnd = from + zone.loopEnd!;
+    src.start(n.when, from);
+  } else src.start(n.when, from, zone.length);
+  const end = Math.min(n.when + ringsFor, off + release * 2);
+  src.stop(end);
+  if (chokes) choke(chokes, { env, pitch: n.pitch, from: n.when, until: end });
   return src;
 }
