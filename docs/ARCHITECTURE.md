@@ -75,9 +75,11 @@ A multitrack editor, built for mixing audio first, with instrument tracks for MI
 
 ### Stems (in progress)
 
-Splitting a mix into drums, bass, vocals and the rest, with Demucs v4 (htdemucs, by Meta; MIT licence). Only the model is in place so far; the page comes next.
+Splitting a mix into drums, bass, vocals and the rest, with Demucs v4 (htdemucs, by Meta; MIT licence). The model and the splitting are in place; the page comes next.
 
 - `scripts/stems/export.py` downloads Meta's published htdemucs checkpoint (checked by SHA-256) and exports to ONNX the network between the spectrogram and its inverse (`core.py`; ONNX has no inverse STFT, so the page will do both ends). Weights are stored as 16-bit floats behind a cast back to 32 bits, so the file is 88 MB instead of 174 MB and all the maths stays 32-bit. It checks that the export gives the same stems as PyTorch on a synthetic mix (the difference is 71 to 78 dB below the stems, far below hearing; it fails if any stem is within 60 dB) and writes the model, `model.json` and the licence to `web/public/stems/`. The model isn't committed: CI and the deploy run the script, cached until it changes.
+- `stems.rs` in the engine computes the spectrogram going into the model and the inverse of what comes out, framed exactly as Demucs frames them (a 4096-point FFT every 1024 samples, normalised, the Nyquist bin dropped, with Demucs's mirrored padding); on a test segment both match PyTorch's to 135 dB. `wasm_stems.rs` binds them.
+- `engine/stems.ts` splits a song in a worker (`engine/stems-worker.ts`): the song is brought to 44.1 kHz by the browser, and `stems/separate.ts` separates it the way Demucs's `apply_model` does, without random shifts: levelled to unit deviation, cut into 7.8 s segments overlapping by a quarter (a short last one is centred and padded with silence), each segment run through the spectrogram, the model and the inverse, and the results cross-faded with triangular weights. On a 20 s synthetic song every stem matches Demucs's own to 65 dB or better. It reports the download and each segment as it goes.
 - `stems/model.ts` fetches the model once into the browser's Cache Storage and runs one 7.8 s segment with ONNX Runtime Web: on the graphics card (WebGPU) where there is one, otherwise on the CPU (single-threaded, because GitHub Pages can't make the page cross-origin isolated).
 
 See [CODE_STYLE.md](CODE_STYLE.md) for the rules that keep this tidy.
