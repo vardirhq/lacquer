@@ -5,6 +5,7 @@ import { deleteClip, duplicateClip, findClip, splitClip } from "../../studio/edi
 import { canRedo, canUndo, checkpoint, redo, undo } from "../../studio/history";
 import { changed, selectedTrack, studio } from "../../studio/state";
 import { selectClip } from "./clips";
+import { openClipSheet } from "./inspector";
 import { restart } from "./transport";
 
 /** Makes one undoable edit: remembers the project, runs `fn`, then redraws, saves and updates playback. */
@@ -76,6 +77,7 @@ const PHONE_COMMANDS: Record<string, () => unknown> = {
   split: splitAtPlayhead,
   duplicate: duplicateSelected,
   delete: deleteSelectedClip,
+  clip: openClipSheet,
   snap: toggleSnap,
 };
 
@@ -92,6 +94,7 @@ export function showCommands(): void {
   each("redo", (b) => (b.disabled = !canRedo()));
   each("duplicate", (b) => (b.disabled = !clip));
   each("delete", (b) => (b.disabled = !clip));
+  each("clip", (b) => (b.disabled = !clip));
   each("snap", (b) => b.setAttribute("aria-pressed", String(studio.project.snap)));
 }
 

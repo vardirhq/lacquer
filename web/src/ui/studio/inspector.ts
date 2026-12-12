@@ -2,6 +2,7 @@
  * The inspector: the selected track's channel strip; the selected clip (where
  * it starts, its length, fades and gain, with buttons to split, duplicate and
  * delete it, for touch screens) and its audio file; and removing the track.
+ * On phones the clip's part opens in a sheet from the edit bar instead.
  */
 
 import { $ } from "../../lib/dom";
@@ -37,7 +38,8 @@ function sourceFacts(s: Source): HTMLElement[] {
   return [el("div", "label", "Audio file"), facts(rows)];
 }
 
-function clipParts(c: Clip): HTMLElement[] {
+/** The clip's facts and gain slider, with the split, duplicate and delete buttons if `actions`. */
+function clipParts(c: Clip, actions = true): HTMLElement[] {
   const rows: [string, string][] = [
     ["Starts", `Bar ${barsBeats(studio.project, c.start)}`],
     ["Length", `${num(c.duration, 2)} s`],
@@ -49,13 +51,14 @@ function clipParts(c: Clip): HTMLElement[] {
   gain.type = "range";
   [gain.min, gain.max, gain.step] = [String(CLIP_MIN_DB), String(CLIP_MAX_DB), "0.5"];
   gain.value = String(Math.round(db * 2) / 2);
-  gain.id = "clip-gain";
   gain.setAttribute("aria-label", "Clip gain");
   const value = el("span", "strip-small", `${num(db, 1, true)} dB`);
-  value.id = "clip-gain-db";
+  value.dataset.show = "clip-gain";
   const row = el("label", "insp-gain-row");
   row.append(el("span", "", "Gain"), gain, value);
-  const actions = el("div", "insp-actions");
+  const parts = [el("div", "label", "Clip"), facts(rows), row];
+  if (!actions) return parts;
+  const buttons = el("div", "insp-actions");
   for (const [action, text] of [
     ["split", "Split"],
     ["duplicate", "Duplicate"],
@@ -64,9 +67,9 @@ function clipParts(c: Clip): HTMLElement[] {
     const b = el("button", "btn btn-ghost btn-sm", text);
     b.type = "button";
     b.dataset.clipAction = action;
-    actions.append(b);
+    buttons.append(b);
   }
-  return [el("div", "label", "Clip"), facts(rows), row, actions];
+  return [...parts, buttons];
 }
 
 export function showInspector(): void {
@@ -93,28 +96,47 @@ const CLIP_ACTIONS: Record<string, () => unknown> = {
   delete: deleteSelectedClip,
 };
 
-/** Clip gain: one undo step per drag, the waveform redrawn when it's let go. And the clip buttons. */
-export function initInspector(): void {
+/** On phones: the selected clip's facts and gain in a sheet, opened from the edit bar. */
+export function openClipSheet(): void {
+  const found = findClip(studio.project, studio.selectedClip);
+  if (!found) return;
+  const done = el("button", "btn btn-primary btn-sm", "Done");
+  done.type = "button";
+  done.dataset.close = "";
+  const actions = el("div", "rec-actions");
+  actions.append(done);
+  const box = el("div", "m-clip");
+  box.append(el("h2", "insp-title", found.track.name), ...clipParts(found.clip, false), actions);
+  $("m-sheet-body").replaceChildren(box);
+  $<HTMLDialogElement>("m-sheet").showModal();
+}
+
+/** Clip gain, in the inspector or the phone's sheet: one undo step per drag, the waveform redrawn when it's let go. */
+function wireClipGain(box: HTMLElement): void {
   let dragging = false;
-  const box = $("inspector");
-  box.addEventListener("click", (e) => {
-    const action = (e.target as HTMLElement).closest<HTMLElement>("[data-clip-action]")?.dataset.clipAction;
-    if (action) CLIP_ACTIONS[action]();
-  });
   box.addEventListener("input", (e) => {
     const clip = findClip(studio.project, studio.selectedClip)?.clip;
-    if (!clip || (e.target as HTMLElement).id !== "clip-gain") return;
+    if (!clip || !(e.target as HTMLElement).classList.contains("insp-gain")) return;
     if (!dragging) checkpoint();
     dragging = true;
     const db = Number((e.target as HTMLInputElement).value);
     clip.gain = 10 ** (db / 20);
-    $("clip-gain-db").textContent = `${num(db, 1, true)} dB`;
+    box.querySelector("[data-show=clip-gain]")!.textContent = `${num(db, 1, true)} dB`;
     changedQuietly();
   });
   box.addEventListener("change", (e) => {
-    if ((e.target as HTMLElement).id !== "clip-gain") return;
+    if (!(e.target as HTMLElement).classList.contains("insp-gain")) return;
     dragging = false;
     changed();
     restart();
   });
+}
+
+export function initInspector(): void {
+  $("inspector").addEventListener("click", (e) => {
+    const action = (e.target as HTMLElement).closest<HTMLElement>("[data-clip-action]")?.dataset.clipAction;
+    if (action) CLIP_ACTIONS[action]();
+  });
+  wireClipGain($("inspector"));
+  wireClipGain($("m-sheet"));
 }
