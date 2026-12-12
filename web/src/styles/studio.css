@@ -126,6 +126,34 @@ select.lcd-input { width: 48px; cursor: pointer; }
 /* Mixer and channel strips (the inspector shows one too) */
 .mixer { flex: none; height: 360px; overflow: auto hidden; background: var(--deep); border-top: 1px solid var(--line-strong); }
 .mixer[hidden] { display: none; }
+
+/* Piano roll: in place of the mixer; the grid is backgrounds drawn by piano-roll.ts, the notes are elements */
+.roll { flex: none; height: 340px; display: flex; flex-direction: column; background: var(--deep); border-top: 1px solid var(--line-strong); }
+.roll[hidden] { display: none; }
+.roll-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.roll-title { flex: 1; min-width: 0; font: 600 13px var(--sans); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roll-field { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.roll-field select { height: 28px; padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--well); color: var(--fg); font: 12px var(--sans); }
+.roll-vel input { width: 96px; margin: 0; accent-color: var(--original); }
+.roll-vel span { width: 26px; font-size: 11px; color: var(--body); }
+.roll-zoom { display: flex; gap: 4px; }
+.roll-bar .t-btn { width: 30px; height: 28px; }
+.roll-scroll { flex: 1; min-height: 0; overflow: auto; }
+.roll-inner { display: flex; width: max-content; min-width: 100%; }
+.roll-keys { position: sticky; left: 0; z-index: 3; flex: none; width: 46px; box-shadow: 1px 0 0 var(--line-strong); cursor: pointer; }
+.roll-keys span { position: absolute; right: 4px; display: flex; align-items: center; font: 9px var(--mono); color: #3a3833; }
+.roll-area { position: relative; flex: none; background-color: var(--well); cursor: crosshair; }
+.roll-end { position: absolute; top: 0; bottom: 0; right: 0; background: rgba(0, 0, 0, 0.3); pointer-events: none; }
+.roll-note { position: absolute; box-sizing: border-box; border-radius: 2px; border: 1px solid rgba(242, 181, 68, 0.95); background: rgba(242, 181, 68, var(--v, 0.8)); cursor: grab; touch-action: none; }
+.roll-note::after { content: ""; position: absolute; top: 0; bottom: 0; right: -1px; width: 6px; cursor: ew-resize; }
+.roll-note.selected { border-color: var(--fg); background: color-mix(in srgb, var(--master) calc(var(--v, 0.8) * 100%), transparent); }
+.roll-playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; margin-left: -1px; background: var(--master); pointer-events: none; z-index: 2; }
+
+/* New track: audio or instrument */
+.new-track-choices { display: grid; gap: 10px; margin-bottom: 14px; }
+.new-track-choice { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--well); color: var(--body); font: 13px var(--sans); text-align: left; cursor: pointer; }
+.new-track-choice:hover { border-color: var(--original-dim); }
+.new-track-choice strong { font: 600 15px var(--sans); color: var(--fg); }
 .mixer-strips { display: flex; height: 100%; width: max-content; min-width: 100%; }
 .strip { width: 92px; box-sizing: border-box; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; border-right: 1px solid var(--line); }
 .strip.selected { background: var(--raised); }

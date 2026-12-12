@@ -19,6 +19,8 @@ export const studio = {
   selected: "",
   /** The selected clip's id, if any. */
   selectedClip: "",
+  /** The clip of notes open in the piano roll, if any. */
+  rollClip: "",
   /** The track armed for recording, if any. */
   armed: "",
   /** Set while recording: stops it and keeps the take. Play and Space call this instead of pausing. */

@@ -92,6 +92,15 @@
   .track-head { grid-template-columns: 1fr; padding: 6px 6px 6px 4px; }
   .track-num, .track-head input[type="range"] { display: none; }
 
+  /* The piano roll covers the view, between the app bar and the transport (and the edit bar in the Timeline) */
+  .roll { position: fixed; left: 0; right: 0; top: 52px; bottom: calc(var(--transport-h) + var(--tabs-h) + env(safe-area-inset-bottom)); z-index: 9; height: auto; border-top: 0; }
+  .studio-main[data-mview="timeline"] .roll { bottom: calc(var(--transport-h) + var(--tabs-h) + var(--editbar-h) + env(safe-area-inset-bottom)); }
+  .roll-bar { gap: 6px 10px; padding: 6px 8px; }
+  .roll-title { flex-basis: calc(100% - 50px); order: -2; font-size: 15px; }
+  #roll-close { order: -1; width: 40px; height: 36px; }
+  .roll-bar .btn-sm { height: 36px; }
+  .roll-vel input { width: 84px; }
+  .roll-field select { height: 36px; font-size: 14px; }
   .fx-window { top: auto; bottom: calc(var(--transport-h) + var(--tabs-h) + 12px); left: 12px; right: 12px; width: auto; }
   .studio-foot { padding: 4px 12px; }
   .studio-foot p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -109,6 +118,7 @@
   .m-editbar { position: static; height: 44px; padding: 0; gap: 4px; background: transparent; border: 0; }
   .m-editbar .t-btn { width: 38px; height: 36px; }
   .m-appbar { height: 44px; }
+  .roll { top: 44px; }
   .cb-centre { right: var(--tabs-w); }
   .m-tabs { left: auto; width: var(--tabs-w); height: calc(var(--transport-h) + env(safe-area-inset-bottom)); border-top-color: var(--line-strong); }
   .m-tabs button { flex-direction: row; gap: 6px; font-size: 12px; }

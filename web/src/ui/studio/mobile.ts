@@ -16,7 +16,7 @@ export const PHONE = matchMedia("(max-width: 640px), (max-height: 500px)");
 type View = "tracks" | "timeline" | "mixer";
 const VIEW_KEY = "lacquer.studio.mview";
 
-function setView(view: View): void {
+export function setView(view: View): void {
   $("studio-app").dataset.mview = view;
   for (const tab of document.querySelectorAll<HTMLElement>(".m-tabs [data-mview]"))
     tab.setAttribute("aria-selected", String(tab.dataset.mview === view));

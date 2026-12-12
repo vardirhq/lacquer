@@ -22,13 +22,17 @@ import { initMasterPanel } from "./master-panel";
 import { addMidiFile, isMidiFile } from "./midi-import";
 import { showMixer } from "./mixer";
 import { initMobile } from "./mobile";
+import { initNewTrack } from "./new-track";
+import { showPianoRoll, showRollPlayhead } from "./piano-roll";
+import { initRollControls } from "./roll-controls";
+import { initRollEdit } from "./roll-edit";
 import { openLast, showMemory } from "./open";
 import { initPanels } from "./panels";
 import { initPinch } from "./pinch";
 import { initProjectMenu } from "./project-menu";
 import { status } from "./status";
 import { showTimeline } from "./timeline";
-import { initTransport, restart } from "./transport";
+import { initTransport, onTick, restart } from "./transport";
 
 let queue = Promise.resolve();
 
@@ -88,6 +92,7 @@ export function initStudio(): void {
   onChange(showInspector);
   onChange(showCommands);
   onChange(showFxWindow);
+  onChange(showPianoRoll);
   onCheckpoint(showCommands);
   onSaveFailed(() => status("Couldn't save in this browser. Its storage may be full or turned off."));
   initPanels();
@@ -106,6 +111,10 @@ export function initStudio(): void {
   initProjectMenu();
   initKeys(removeTrack);
   initMobile();
+  initNewTrack();
+  initRollEdit();
+  initRollControls();
+  onTick(showRollPlayhead);
   $("studio-app").addEventListener("click", (e) => {
     const id = (e.target as HTMLElement).closest<HTMLElement>("[data-action=remove]")?.dataset.track;
     const t = studio.project.tracks.find((x) => x.id === id);

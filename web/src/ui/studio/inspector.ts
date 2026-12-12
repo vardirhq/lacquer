@@ -14,6 +14,7 @@ import { changed, changedQuietly, selectedTrack, studio } from "../../studio/sta
 import { deleteSelectedClip, duplicateSelected, splitAtPlayhead } from "./commands";
 import { heardNotes } from "./notes-draw";
 import { el, instrumentPicker, trackStrip } from "./strip";
+import { openRoll } from "./piano-roll";
 import { restart } from "./transport";
 
 /** Clip gain range, in dB. */
@@ -39,6 +40,13 @@ function sourceFacts(s: Source): HTMLElement[] {
   return [el("div", "label", "Audio file"), facts(rows)];
 }
 
+function clipButton(action: string, text: string): HTMLButtonElement {
+  const b = el("button", "btn btn-ghost btn-sm", text);
+  b.type = "button";
+  b.dataset.clipAction = action;
+  return b;
+}
+
 /** The clip's facts and gain slider, with the split, duplicate and delete buttons if `actions`. */
 function clipParts(c: Clip, actions = true): HTMLElement[] {
   const rows: [string, string][] = [
@@ -62,6 +70,7 @@ function clipParts(c: Clip, actions = true): HTMLElement[] {
   const row = el("label", "insp-gain-row");
   row.append(el("span", "", "Gain"), gain, value);
   const parts = [el("div", "label", "Clip"), facts(rows), row];
+  if (c.notes) parts.push(clipButton("notes", "Edit notes"));
   if (!actions) return parts;
   const buttons = el("div", "insp-actions");
   for (const [action, text] of [
@@ -69,10 +78,7 @@ function clipParts(c: Clip, actions = true): HTMLElement[] {
     ["duplicate", "Duplicate"],
     ["delete", "Delete"],
   ]) {
-    const b = el("button", "btn btn-ghost btn-sm", text);
-    b.type = "button";
-    b.dataset.clipAction = action;
-    buttons.append(b);
+    buttons.append(clipButton(action, text));
   }
   return [...parts, buttons];
 }
@@ -100,6 +106,7 @@ const CLIP_ACTIONS: Record<string, () => unknown> = {
   split: splitAtPlayhead,
   duplicate: duplicateSelected,
   delete: deleteSelectedClip,
+  notes: () => openRoll(studio.selectedClip),
 };
 
 /** On phones: the selected clip's facts and gain in a sheet, opened from the edit bar. */
@@ -145,4 +152,9 @@ export function initInspector(): void {
   });
   wireClipGain($("inspector"));
   wireClipGain($("m-sheet"));
+  $("m-sheet").addEventListener("click", (e) => {
+    if (!(e.target as HTMLElement).closest("[data-clip-action=notes]")) return;
+    $<HTMLDialogElement>("m-sheet").close();
+    openRoll(studio.selectedClip);
+  });
 }

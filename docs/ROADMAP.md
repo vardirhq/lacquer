@@ -100,8 +100,12 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
   grand piano (the Salamander Grand Piano, three loudness layers) or a built-in synth (electric piano, bass, pad,
   lead), chosen from the file's instruments and changed in the inspector; the sustain pedal is kept; clips of notes
   move, trim, split, duplicate, mix, export and master like audio
-- [ ] MIDI, step 2: a piano roll to draw, move, resize and delete notes, with velocity and quantize, and new empty
-  instrument tracks
+- [x] MIDI, step 2, piano roll: double-click a clip of notes (or press P, or Edit notes) to open it under the tracks;
+  draw notes (drag to set their length), move, lengthen and delete them, Shift-click or ⌘A to select several, move them
+  with the arrow keys, set their velocity, and quantize to a 1/4 to 1/32 grid, hearing each note as it is placed; undo
+  for every edit. New track offers an instrument track, with an empty four-bar clip open in the roll, and a double-click
+  on an empty place on an instrument track adds a clip there. On phones the roll fills the screen above the edit bar:
+  tap to add a note, drag a note to move or lengthen it, swipe to scroll
 - [ ] MIDI, step 3: play notes in from a MIDI keyboard (Web MIDI), the computer keyboard, or on-screen keys on phones,
   and record them
 - [ ] MIDI, step 4: more instruments: a drum kit (drum parts in `.mid` files are left out until then), strings and
