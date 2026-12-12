@@ -17,6 +17,7 @@ import { initRecSettings } from "./rec-settings";
 import { initRecord } from "./record";
 import { initExport } from "./export";
 import { initKeys } from "./keys";
+import { initMasterPanel } from "./master-panel";
 import { showMixer } from "./mixer";
 import { openLast, showMemory } from "./open";
 import { initPanels } from "./panels";
@@ -86,6 +87,7 @@ export function initStudio(): void {
   initRecord();
   initRecSettings();
   initExport();
+  initMasterPanel();
   initProjectMenu();
   initKeys(removeTrack);
   $("inspector").addEventListener("click", (e) => {

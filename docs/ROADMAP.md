@@ -77,7 +77,10 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
 - [x] Step 5, out: export the mix (the whole song with the reverb's tail, or the cycle range) as a 24-bit or dithered
   16-bit WAV at 48 or 44.1 kHz, rendered faster than real time; Master it opens the mix in Master; save a project, with
   its audio, as one `.lacquer` file, open it again, or start a new one
-- [ ] Out, next: export each track as its own file (stems), and master inside Studio without leaving the page
+- [x] Mastering in Studio: Master it masters the mix with the same engine as Master, says what it did, compares the
+  mix and the master at the same loudness, offers the other styles, and downloads the master; More settings opens
+  the mix in Master
+- [ ] Out, next: export each track as its own file (stems)
 - [x] Step 6, smaller screens: on touch screens, tap a clip to select it, then drag it, its edges or its fade
   handles; pinch to zoom; bigger buttons; split, duplicate and delete in the inspector. Phones play, mix, record and
   export, with the transport in a bar at the bottom, upright or on their side
