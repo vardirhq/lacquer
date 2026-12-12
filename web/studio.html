@@ -149,11 +149,45 @@
         <label class="rec-field"><span>Format</span><select id="export-bits"><option value="24">WAV, 24-bit</option><option value="16">WAV, 16-bit, dithered</option></select></label>
         <label class="rec-field"><span>Sample rate</span><select id="export-rate"><option value="48000">48 kHz</option><option value="44100">44.1 kHz</option></select></label>
         <p class="muted small" id="export-note"></p>
-        <p class="muted small">Master it opens the mix in Master, which sets its loudness and tone for release.</p>
+        <p class="muted small">Master it masters the mix here: it sets the loudness and tone for release, and you can compare it with the mix before you download it.</p>
         <div class="rec-actions">
           <button type="button" class="btn btn-ghost btn-sm" id="export-cancel">Cancel</button>
           <button type="button" class="btn btn-ghost btn-sm" id="export-master">Master it</button>
           <button type="button" class="btn btn-primary btn-sm" id="export-download">Download WAV</button>
+        </div>
+      </dialog>
+
+      <dialog class="studio-dialog master-dialog" id="master-dialog" aria-labelledby="master-title">
+        <h2 id="master-title">Master</h2>
+        <p class="muted small" id="master-progress" aria-live="polite"></p>
+        <div class="master-result" id="master-result" hidden>
+          <p class="master-heard" id="master-heard"></p>
+          <p class="master-numbers mono" id="master-numbers"></p>
+          <div class="chips master-styles" id="master-styles" role="group" aria-label="Style">
+            <button type="button" class="chip chip-sm" data-style="0" data-needs-master><span class="chip-value">Acoustic</span></button>
+            <button type="button" class="chip chip-sm" data-style="1" data-needs-master><span class="chip-value">Pop</span></button>
+            <button type="button" class="chip chip-sm" data-style="2" data-needs-master><span class="chip-value">Rock</span></button>
+            <button type="button" class="chip chip-sm" data-style="3" data-needs-master><span class="chip-value">Beat-driven</span></button>
+          </div>
+          <ul class="master-summary" id="master-summary"></ul>
+          <div class="master-ab">
+            <button type="button" class="t-btn t-play" id="master-play" aria-label="Play" data-needs-master>
+              <svg class="icon-play" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3v14l12-7z" fill="currentColor" /></svg>
+              <svg class="icon-pause" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3" width="4" height="14" rx="1" fill="currentColor" /><rect x="12" y="3" width="4" height="14" rx="1" fill="currentColor" /></svg>
+            </button>
+            <div class="master-switch" role="group" aria-label="Listen to">
+              <button type="button" id="master-ab-mix" aria-pressed="false">Mix</button>
+              <button type="button" id="master-ab-master" aria-pressed="true">Master</button>
+            </div>
+            <label class="rec-check"><input type="checkbox" id="master-match" checked /> Same loudness</label>
+          </div>
+          <p class="muted small" id="master-match-note"></p>
+          <label class="rec-field"><span>Format</span><select id="master-bits"><option value="24">WAV, 24-bit</option><option value="16">WAV, 16-bit, dithered</option></select></label>
+        </div>
+        <div class="rec-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="master-more" title="Open the mix in Master, with every setting">More settings</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="master-close">Close</button>
+          <button type="button" class="btn btn-primary btn-sm" id="master-download" data-needs-master disabled>Download master</button>
         </div>
       </dialog>
 

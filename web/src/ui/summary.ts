@@ -139,10 +139,15 @@ function intensityLine(s: Settings): string[] {
   return [`Intensity at ${pct}: the EQ and compression worked ${harder}at ${pct} of their usual strength.`];
 }
 
-export function showSummary(r: Report, s: Settings): void {
+/** What the master did, one line per step in chain order. Studio shows these too. */
+export function summaryLines(r: Report, s: Settings): string[] {
   const stereo = [bassLine(r), widthLine(r)].filter((t) => t !== undefined);
   const shaping = s.intensity === 0 ? stereo : [toneLine(r, s), ...stereo, multibandLine(r, s), glueLine(r, s)];
-  const lines = [...intensityLine(s), ...shaping, ...levelLines(r, s)];
+  return [...intensityLine(s), ...shaping, ...levelLines(r, s)];
+}
+
+export function showSummary(r: Report, s: Settings): void {
+  const lines = summaryLines(r, s);
   $("summary").replaceChildren(
     ...lines.map((t, i) => {
       const li = document.createElement("li");

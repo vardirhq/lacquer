@@ -182,6 +182,18 @@ select.lcd-input { width: 48px; cursor: pointer; }
 .studio-dialog p { margin: 0 0 10px; }
 .rec-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .project-actions { display: grid; gap: 8px; margin: 16px 0; }
+.master-dialog { width: min(560px, calc(100vw - 32px)); }
+.master-result.busy { opacity: 0.45; pointer-events: none; }
+.master-heard { color: var(--fg); font-size: 15px; }
+.master-numbers { font-size: 14px; color: var(--master); }
+.master-styles { margin: 4px 0 14px; }
+.master-styles .chip { min-width: 0; }
+.master-summary { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; line-height: 1.45; }
+.master-ab { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
+.master-ab .rec-check { margin: 0; }
+.master-switch { display: flex; padding: 3px; gap: 3px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--well); }
+.master-switch button { height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--body); font: 500 13px var(--sans); }
+.master-switch button[aria-pressed="true"] { background: var(--line-strong); color: var(--fg); }
 
 /* Footer: status and keys */
 .studio-foot { flex: none; margin-top: auto; display: flex; justify-content: space-between; gap: 16px; padding: 6px 16px; border-top: 1px solid var(--line); background: var(--deep); }
@@ -214,6 +226,7 @@ select.lcd-input { width: 48px; cursor: pointer; }
 /* Upright phones: only the bar and beat fits beside the transport. */
 @media (max-width: 640px) {
   .lcd-cell:nth-child(n+2) { display: none; }
+  .master-styles { display: grid; grid-template-columns: 1fr 1fr; }
 }
 
 /* Phones on their side: the tracks need the height more than the site's header does. */

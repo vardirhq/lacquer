@@ -86,7 +86,8 @@ inspector, and a mixer with faders, pan, level meters, an EQ and a compressor on
 Import audio files as tracks or record from a microphone, with a metronome and count-in, then move, trim, split and
 fade clips, with undo for every edit, and play and mix them. It works with touch on a tablet; on a phone you can
 play, mix, record and export. The project is saved in your browser, with its files, and
-reopens where you left it. Export the mix as a WAV file, or press Master it to master it in one click. Save a project
+reopens where you left it. Export the mix as a WAV file, or press Master it to master it in one click without leaving Studio, and compare
+it with the mix at the same loudness. Save a project
 as one file, with its audio, to keep a copy or carry on on another computer. See the [roadmap](docs/ROADMAP.md#studio).
 
 ## Status
