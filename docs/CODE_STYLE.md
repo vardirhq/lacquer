@@ -27,6 +27,7 @@ Rules for Lacquer's code. CI enforces the ones marked **(checked)**; the rest ar
 | `lib/` | Helpers with no knowledge of the page: audio decoding and playback, formatting, small DOM and motion utilities. | Only `dom.ts` |
 | `ui/` | One module per screen or panel. Each exports `initX()` to wire its listeners, and `showX()` functions to draw. The listening test's modules are in `ui/listen/` and the Analyzer's in `ui/analyze/`, the Studio's in `ui/studio/`; `ui/home.ts` is the home page. | Yes |
 | `studio/` | The Studio's project model, storage, decoded sources and player. | No |
+| `stems/` | The stem separation model's loader and runner (ONNX Runtime Web). | No |
 | `models/` | The genre classifier's weights and their licence. Made by `scripts/yamnet/convert.py`, not by hand. | — |
 | `styles/` | `base.css` (tokens, type, frame), `components.css` (shared pieces), `views.css` (screen layouts), `motion.css` (all animation), and one file per page beyond mastering: `home.css`, `analyze.css`, `listen.css`, `studio.css`. | — |
 

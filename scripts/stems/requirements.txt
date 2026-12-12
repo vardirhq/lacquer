@@ -1,0 +1,8 @@
+# For export.py. Torch comes from PyTorch's CPU-only index:
+#   pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0
+demucs==4.1.0
+onnx==1.23.2
+onnxruntime==1.32.0
+numpy==2.5.5
+onnxscript==0.7.2
