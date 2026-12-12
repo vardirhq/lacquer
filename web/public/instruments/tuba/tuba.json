@@ -1,0 +1,80 @@
+{
+ "name": "Tuba",
+ "credit": "VSCO 2 Community Edition by Versilian Studios, CC0",
+ "release": 0.3,
+ "layers": [
+  {
+   "file": "tuba-p.mp3",
+   "maxVelocity": 80
+  },
+  {
+   "file": "tuba-f.mp3",
+   "maxVelocity": 127
+  }
+ ],
+ "zones": [
+  {
+   "root": 29,
+   "start": 0.5,
+   "length": 3.4,
+   "loopStart": 1.36,
+   "loopEnd": 3.4
+  },
+  {
+   "root": 34,
+   "start": 4.1,
+   "length": 2.95,
+   "loopStart": 1.18,
+   "loopEnd": 2.95
+  },
+  {
+   "root": 39,
+   "start": 7.25,
+   "length": 2.3,
+   "loopStart": 0.92,
+   "loopEnd": 2.3
+  },
+  {
+   "root": 41,
+   "start": 9.75,
+   "length": 2.1,
+   "loopStart": 0.84,
+   "loopEnd": 2.1
+  },
+  {
+   "root": 46,
+   "start": 12.05,
+   "length": 2.8,
+   "loopStart": 1.12,
+   "loopEnd": 2.8
+  },
+  {
+   "root": 50,
+   "start": 15.05,
+   "length": 3.15,
+   "loopStart": 1.26,
+   "loopEnd": 3.15
+  },
+  {
+   "root": 53,
+   "start": 18.4,
+   "length": 2.2,
+   "loopStart": 0.88,
+   "loopEnd": 2.2
+  },
+  {
+   "root": 58,
+   "start": 20.8,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  },
+  {
+   "root": 62,
+   "start": 25.0,
+   "length": 4.0,
+   "loopStart": 1.6,
+   "loopEnd": 4.0
+  }
+ ]
+}
