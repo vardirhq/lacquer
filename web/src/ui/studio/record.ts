@@ -169,8 +169,7 @@ export function toggleRecord(): void {
 
 export function initRecord(): void {
   $("record").addEventListener("click", toggleRecord);
-  for (const id of ["new-track", "new-track-empty", "m-new-track"])
-    $(id).addEventListener("click", () => void newTrack());
+  $("new-track-empty").addEventListener("click", () => void newTrack());
   $("studio-app").addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-action=arm]");
     const id = b?.closest<HTMLElement>("[data-track]")?.dataset.track;

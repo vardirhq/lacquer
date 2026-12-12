@@ -1,8 +1,10 @@
 /**
  * Keyboard shortcuts, as in most DAWs: Space plays and stops, R records, K
- * toggles the metronome, Return goes to the start, C toggles cycle, I the inspector, X the mixer, M and S mute and
- * solo the selected track, the arrow keys move between tracks, and Delete
- * removes the selected clip, or the selected track if no clip is selected.
+ * toggles the metronome, Return goes to the start, C toggles cycle, I the
+ * inspector, X the mixer, P the piano roll, M and S mute and solo the
+ * selected track, the arrow keys move between tracks, and Delete removes the
+ * selected clip, or the selected track if no clip is selected. While the
+ * piano roll is open, its own keys come first (see roll-controls.ts).
  * With Ctrl (⌘ on a Mac): Z undoes, Shift Z or Y redoes, T splits at the
  * playhead, D duplicates the selected clip and S saves the project as a file.
  */
@@ -15,6 +17,8 @@ import { toggleCycle } from "./cycle";
 import { toggleRecord } from "./record";
 import { toggleMetronome } from "./rec-settings";
 import { togglePanel } from "./panels";
+import { toggleRoll } from "./piano-roll";
+import { rollKey } from "./roll-controls";
 import { saveProjectFile } from "./project-menu";
 import { toStart, togglePlay, zoom, ZOOM_STEP } from "./transport";
 
@@ -49,6 +53,7 @@ const ACTIONS: Record<string, () => void> = {
   k: toggleMetronome,
   i: () => togglePanel("inspector"),
   x: () => togglePanel("mixer"),
+  p: toggleRoll,
   m: () => toggleOnSelected("mute"),
   s: () => toggleOnSelected("solo"),
   ArrowUp: () => moveSelection(-1),
@@ -88,6 +93,7 @@ export function initKeys(onRemove: (t: Track) => void): void {
   ACTIONS.Delete = remove;
   ACTIONS.Backspace = remove;
   document.addEventListener("keydown", (e) => {
+    if (!e.altKey && !ownsKey(e.target, e.key) && rollKey(e)) return e.preventDefault();
     if (modKey(e)) return;
     if (e.metaKey || e.ctrlKey || e.altKey || ownsKey(e.target, e.key)) return;
     const action = ACTIONS[e.key.length === 1 ? e.key.toLowerCase() : e.key];

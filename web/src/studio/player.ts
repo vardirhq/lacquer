@@ -10,6 +10,7 @@
 import { audible, dbToGain, type Clip, type Project, type Track } from "./model";
 import { playClip } from "./clip-play";
 import { ReverbBus, TrackChain } from "./fx";
+import { playNote } from "./instruments";
 import { scheduleClicks, type ClickRule, type Segment } from "./metronome";
 import { scheduleNotes } from "./note-play";
 import { sourceAudio } from "./sources";
@@ -22,6 +23,8 @@ const CLICK_AHEAD = 0.25;
 /** Delay before the first sound, so every clip starts together, in seconds. */
 const START_DELAY = 0.05;
 const SMOOTHING = 0.01;
+/** How long a note heard while editing is held, in seconds. */
+const AUDITION_S = 0.35;
 
 interface Strip {
   /** Where sound enters: the effects chain on a track, the fader elsewhere. */
@@ -141,6 +144,15 @@ export class StudioPlayer {
     let peak = 0;
     for (const x of this.buf) peak = Math.max(peak, Math.abs(x));
     return peak;
+  }
+
+  /** Plays one note on a track now, through its effects and fader: for hearing a note as it is placed. */
+  audition(p: Project, t: Track, pitch: number, velocity: number): void {
+    const ctx = this.context();
+    void ctx.resume();
+    this.mix(p);
+    const n = { pitch, velocity, when: ctx.currentTime + 0.01, length: AUDITION_S, gain: 1 };
+    playNote(t.instrument, this.strip(t).input, n);
   }
 
   /** The audio context, made on first use; recording captures on the same clock. */

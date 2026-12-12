@@ -106,7 +106,7 @@
             <button type="button" class="t-btn" id="zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button>
             <button type="button" class="t-btn" id="zoom-in" aria-label="Zoom in" title="Zoom in (+)">+</button>
           </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="new-track" title="Add an empty track, armed for recording">New track</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="new-track" title="Add an empty audio or instrument track">New track</button>
           <button type="button" class="btn btn-ghost btn-sm" id="add-audio">Add audio</button>
           <button type="button" class="btn btn-primary btn-sm" id="export" title="Export the mix as a WAV file, or master it">Export</button>
           <input type="file" id="file" accept="audio/*,.wav,.flac,.mp3,.mid,.midi" multiple hidden />
@@ -151,6 +151,23 @@
       </section>
 
       <section class="mixer" id="mixer" aria-label="Mixer" hidden><div class="mixer-strips" id="mixer-strips"></div></section>
+      <section class="roll" id="roll" aria-label="Piano roll" hidden>
+        <div class="roll-bar">
+          <strong class="roll-title" id="roll-title">Piano roll</strong>
+          <label class="roll-field">Grid <select id="roll-grid"><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25" selected>1/16</option><option value="0.125">1/32</option></select></label>
+          <label class="roll-field roll-vel">Velocity <input type="range" id="roll-velocity" min="1" max="127" value="100" /><span class="mono" id="roll-velocity-value">100</span></label>
+          <button type="button" class="btn btn-ghost btn-sm" id="roll-quantize" title="Move notes to the grid (Q): the selected ones, or all">Quantize</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="roll-delete" disabled>Delete</button>
+          <span class="roll-zoom"><button type="button" class="t-btn" id="roll-zoom-out" aria-label="Zoom out">−</button><button type="button" class="t-btn" id="roll-zoom-in" aria-label="Zoom in">+</button></span>
+          <button type="button" class="t-btn" id="roll-close" aria-label="Close the piano roll" title="Close (Escape)"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg></button>
+        </div>
+        <div class="roll-scroll" id="roll-scroll">
+          <div class="roll-inner">
+            <div class="roll-keys" id="roll-keys" aria-hidden="true"></div>
+            <div class="roll-area" id="roll-area"><div class="roll-end" id="roll-end"></div><div id="roll-notes"></div><div class="roll-playhead" id="roll-playhead"></div></div>
+          </div>
+        </div>
+      </section>
 
       <section class="fx-window" id="fx-window" role="dialog" aria-labelledby="fx-title" hidden>
         <header class="fx-head" id="fx-head">
@@ -237,9 +254,19 @@
         <div class="rec-actions"><button type="button" class="btn btn-primary btn-sm" id="project-close">Done</button></div>
       </dialog>
 
+      <dialog class="studio-dialog" id="new-track-dialog" aria-labelledby="new-track-title">
+        <h2 id="new-track-title">New track</h2>
+        <div class="new-track-choices">
+          <button type="button" class="new-track-choice" id="new-audio-track"><strong>Audio</strong><span>Record a voice or an instrument from a microphone or audio interface.</span></button>
+          <button type="button" class="new-track-choice" id="new-instrument-track"><strong>Instrument</strong><span>Draw notes in the piano roll, played by the instrument below.</span></button>
+        </div>
+        <label class="instrument-pick">Instrument <select id="new-track-instrument"></select></label>
+        <div class="rec-actions"><button type="button" class="btn btn-ghost btn-sm" id="new-track-cancel">Cancel</button></div>
+      </dialog>
+
       <footer class="studio-foot">
         <p class="muted small" id="studio-status" aria-live="polite"></p>
-        <p class="muted small studio-keys wide-only">Space play/stop · R record · K metronome · Return start · C cycle · ⌘T split · ⌘D duplicate · ⌘Z undo · ⌘S save file · Delete · Alt-drag places freely · I inspector · X mixer · M/S mute/solo</p>
+        <p class="muted small studio-keys wide-only">Space play/stop · R record · K metronome · Return start · C cycle · ⌘T split · ⌘D duplicate · ⌘Z undo · ⌘S save file · Delete · Alt-drag places freely · I inspector · X mixer · P piano roll · M/S mute/solo</p>
       </footer>
     </main>
 

@@ -84,7 +84,8 @@ sample rate and bit depth; **Match loudness**, for a batch of tracks; and **Stem
 click. It's laid out like a DAW: a control bar with the position in bars and beats, a ruler with a cycle range, an
 inspector, and a mixer with faders, pan, level meters, an EQ and a compressor on every track, and a shared reverb.
 Import audio files as tracks, or add an empty track and record onto it from a microphone, with a metronome and count-in.
-Open MIDI files too: each part becomes an instrument track, played by a sampled grand piano or a built-in synth. Then
+Open MIDI files too, or add an instrument track and draw notes in the piano roll: they're played by a sampled grand
+piano or a built-in synth. Then
 move, trim, split and fade clips, with undo for every edit, and play and mix them. It works with touch on a tablet, and phones get their own
 views (tracks as cards, the timeline and the mixer, with the transport at the bottom) to play, edit, mix, record and
 export. The project is saved in your browser, with its files, and
