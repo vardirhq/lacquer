@@ -15,6 +15,8 @@ import { initCycle } from "./cycle";
 import { initFxWindow, showFxWindow } from "./fx-window";
 import { initInspector, showInspector } from "./inspector";
 import { initRecSettings } from "./rec-settings";
+import { initKeyboard, showKeyboard } from "./keyboard";
+import { initNoteRecord } from "./note-record";
 import { initRecord } from "./record";
 import { initExport } from "./export";
 import { initKeys } from "./keys";
@@ -93,6 +95,7 @@ export function initStudio(): void {
   onChange(showCommands);
   onChange(showFxWindow);
   onChange(showPianoRoll);
+  onChange(showKeyboard);
   onCheckpoint(showCommands);
   onSaveFailed(() => status("Couldn't save in this browser. Its storage may be full or turned off."));
   initPanels();
@@ -105,6 +108,8 @@ export function initStudio(): void {
   initInspector();
   initFxWindow();
   initRecord();
+  initNoteRecord();
+  initKeyboard();
   initRecSettings();
   initExport();
   initMasterPanel();

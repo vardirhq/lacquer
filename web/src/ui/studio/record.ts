@@ -18,6 +18,7 @@ import { addSource } from "../../studio/sources";
 import { changed, studio } from "../../studio/state";
 import { putSourceFile } from "../../studio/store";
 import { setInputLevel } from "./mixer";
+import { startNoteRecording } from "./note-record";
 import { status } from "./status";
 import { onTick, setPlayingUi } from "./transport";
 
@@ -48,11 +49,12 @@ export async function openInput(): Promise<boolean> {
   }
 }
 
+/** Arms a track to record onto: an audio track opens the input; an instrument track records notes and needs none. */
 export async function toggleArm(t: Track): Promise<void> {
-  if (studio.stopRecording || t.kind === "instrument") return;
+  if (studio.stopRecording) return;
   const arming = studio.armed !== t.id;
   studio.armed = arming ? t.id : "";
-  if (!arming) rec().close();
+  if (!arming || t.kind === "instrument") rec().close();
   else if (!(await openInput())) studio.armed = "";
   changed(false);
 }
@@ -92,9 +94,43 @@ function setRecordingUi(on: boolean): void {
   $("record").setAttribute("aria-pressed", String(on));
 }
 
+/** Shows a take growing on `track` from `pos`, and makes Stop call `stop`. Shared with recording notes. */
+export function beginTake(track: Track, pos: number, stop: () => Promise<void>): void {
+  const el = document.createElement("div");
+  el.className = "clip recording";
+  take = { track, pos, el };
+  studio.stopRecording = stop;
+  setRecordingUi(true);
+  setPlayingUi(true);
+}
+
+/** Ends a take: stops playback and the count-in clicks, and removes the growing box. */
+export function endTake(): void {
+  take?.el.remove();
+  take = undefined;
+  studio.stopRecording = undefined;
+  studio.player.pause();
+  setRecordingUi(false);
+  setPlayingUi(false);
+  studio.player.clicks = { on: prefs.metronome, until: -Infinity };
+}
+
+/** Plays from a bar before `pos` (with the count-in on), clicking as the settings say. */
+export async function playForTake(pos: number): Promise<number> {
+  const { player, project: p } = studio;
+  const countIn = prefs.countIn ? secondsPerBar(p) : 0;
+  player.clicks = { on: prefs.metronome, until: pos };
+  await player.play(p, pos - countIn, pos + MAX_TAKE_S, false);
+  return countIn;
+}
+
 export async function startRecording(): Promise<void> {
   const { player, project: p } = studio;
   if (player.playing) player.pause();
+  const selected = p.tracks.find((t) => t.id === studio.selected);
+  const notesTo =
+    p.tracks.find((t) => t.id === studio.armed) ?? (selected?.kind === "instrument" ? selected : undefined);
+  if (notesTo?.kind === "instrument") return startNoteRecording(notesTo);
   checkpoint();
   let track = p.tracks.find((t) => t.id === studio.armed);
   if (!track) {
@@ -105,16 +141,9 @@ export async function startRecording(): Promise<void> {
   }
   if (!(await openInput())) return;
   const pos = Math.max(0, player.position());
-  const countIn = prefs.countIn ? secondsPerBar(p) : 0;
-  player.clicks = { on: prefs.metronome, until: pos };
   rec().start();
-  await player.play(p, pos - countIn, pos + MAX_TAKE_S, false);
-  const el = document.createElement("div");
-  el.className = "clip recording";
-  take = { track, pos, el };
-  studio.stopRecording = stopRecording;
-  setRecordingUi(true);
-  setPlayingUi(true);
+  const countIn = await playForTake(pos);
+  beginTake(track, pos, stopRecording);
   status(countIn ? `Recording on “${track.name}” after one bar…` : `Recording on “${track.name}”…`);
 }
 
@@ -144,15 +173,11 @@ function keep(t: Take, track: Track, pos: number, latency: number): number {
 
 export async function stopRecording(): Promise<void> {
   if (!take) return;
-  const { track, pos, el } = take;
+  const { track, pos } = take;
   studio.stopRecording = undefined;
   studio.player.pause();
   const captured = await rec().stop();
-  take = undefined;
-  el.remove();
-  setRecordingUi(false);
-  setPlayingUi(false);
-  studio.player.clicks = { on: prefs.metronome, until: -Infinity };
+  endTake();
   const latency = studio.player.outputDelay() + rec().inputDelay + prefs.latencyMs / 1000;
   const seconds = captured ? keep(captured, track, pos, latency) : 0;
   changed();

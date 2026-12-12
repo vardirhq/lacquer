@@ -58,7 +58,6 @@ function head(t: Track): HTMLElement {
   arm.dataset.action = "arm";
   arm.setAttribute("aria-pressed", String(studio.armed === t.id));
   arm.setAttribute("aria-label", `Arm ${t.name} for recording`);
-  if (t.kind === "instrument") arm.style.visibility = "hidden";
   box.append(name, arm, toggle("mute", t.mute, t.name), toggle("solo", t.solo, t.name));
   return box;
 }

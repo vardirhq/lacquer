@@ -73,6 +73,12 @@ export async function loadInstruments(p: Project): Promise<void> {
   await Promise.all(missingInstruments(p).map((i) => loadInstrument(i.id)));
 }
 
+/** How long a note on instrument `id` takes to die away once let go, in seconds. */
+export function releaseTime(id: string | undefined): number {
+  const key = id ?? DEFAULT_INSTRUMENT;
+  return SYNTHS[key]?.amp.release ?? ready.get(key)?.info.release ?? 0.25;
+}
+
 /** Plays one note on instrument `id` into `dest`. Returns the nodes to stop it early. */
 export function playNote(id: string | undefined, dest: AudioNode, n: NoteEvent): AudioScheduledSourceNode[] {
   const key = id ?? DEFAULT_INSTRUMENT;

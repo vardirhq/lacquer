@@ -6,8 +6,9 @@
 
 @media (max-width: 640px), (max-height: 500px) {
   .studio-page .topbar, .control-bar .cb-side, #cycle, #rec-open-settings, .lcd-cell:nth-child(n+3), .studio-keys { display: none; }
-  body.studio-page { --transport-h: 60px; --tabs-h: 56px; --editbar-h: 52px; }
-  main.studio-main { padding-bottom: calc(var(--transport-h) + var(--tabs-h) + env(safe-area-inset-bottom)); }
+  body.studio-page { --transport-h: 60px; --tabs-h: 56px; --editbar-h: 52px; --kb-h: 0px; }
+  body.studio-page.kb-open { --kb-h: 150px; }
+  main.studio-main { padding-bottom: calc(var(--transport-h) + var(--tabs-h) + var(--kb-h) + env(safe-area-inset-bottom)); }
 
   /* App bar: home, the project (opens the project menu) and Export */
   .m-appbar { display: flex; align-items: center; gap: 10px; flex: none; height: 52px; padding: 0 12px; background: var(--deep); border-bottom: 1px solid var(--line); }
@@ -83,9 +84,9 @@
   .m-clip .rec-actions { justify-content: flex-end; margin-top: 2px; }
 
   /* Timeline: narrow headers; tap a clip to select it, then drag it. The edit bar sits above the transport. */
-  .studio-main[data-mview="timeline"] { padding-bottom: calc(var(--transport-h) + var(--tabs-h) + var(--editbar-h) + env(safe-area-inset-bottom)); }
+  .studio-main[data-mview="timeline"] { padding-bottom: calc(var(--transport-h) + var(--tabs-h) + var(--editbar-h) + var(--kb-h) + env(safe-area-inset-bottom)); }
   .studio-main[data-mview="timeline"] .m-editbar { display: flex; }
-  .m-editbar { display: none; position: fixed; left: 0; right: 0; bottom: calc(var(--transport-h) + var(--tabs-h) + env(safe-area-inset-bottom)); z-index: 10; height: var(--editbar-h); box-sizing: border-box; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; background: var(--panel); border-top: 1px solid var(--line); }
+  .m-editbar { display: none; position: fixed; left: 0; right: 0; bottom: calc(var(--transport-h) + var(--tabs-h) + var(--kb-h) + env(safe-area-inset-bottom)); z-index: 10; height: var(--editbar-h); box-sizing: border-box; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; background: var(--panel); border-top: 1px solid var(--line); }
   .m-editbar .t-btn { width: 42px; height: 40px; }
   .m-sep { flex: none; width: 1px; height: 24px; margin: 0 4px; background: var(--line-strong); }
   .ruler-corner, .track-head { width: 112px; }
@@ -93,15 +94,21 @@
   .track-num, .track-head input[type="range"] { display: none; }
 
   /* The piano roll covers the view, between the app bar and the transport (and the edit bar in the Timeline) */
-  .roll { position: fixed; left: 0; right: 0; top: 52px; bottom: calc(var(--transport-h) + var(--tabs-h) + env(safe-area-inset-bottom)); z-index: 9; height: auto; border-top: 0; }
-  .studio-main[data-mview="timeline"] .roll { bottom: calc(var(--transport-h) + var(--tabs-h) + var(--editbar-h) + env(safe-area-inset-bottom)); }
+  .roll { position: fixed; left: 0; right: 0; top: 52px; bottom: calc(var(--transport-h) + var(--tabs-h) + var(--kb-h) + env(safe-area-inset-bottom)); z-index: 9; height: auto; border-top: 0; }
+  .studio-main[data-mview="timeline"] .roll { bottom: calc(var(--transport-h) + var(--tabs-h) + var(--editbar-h) + var(--kb-h) + env(safe-area-inset-bottom)); }
   .roll-bar { gap: 6px 10px; padding: 6px 8px; }
   .roll-title { flex-basis: calc(100% - 50px); order: -2; font-size: 15px; }
   #roll-close { order: -1; width: 40px; height: 36px; }
   .roll-bar .btn-sm { height: 36px; }
   .roll-vel input { width: 84px; }
   .roll-field select { height: 36px; font-size: 14px; }
-  .fx-window { top: auto; bottom: calc(var(--transport-h) + var(--tabs-h) + 12px); left: 12px; right: 12px; width: auto; }
+  .fx-window { top: auto; bottom: calc(var(--transport-h) + var(--tabs-h) + var(--kb-h) + 12px); left: 12px; right: 12px; width: auto; }
+  /* The keyboard sits on the transport; the edit bar and the piano roll move up above it */
+  .kb { position: fixed; left: 0; right: 0; bottom: calc(var(--transport-h) + var(--tabs-h) + env(safe-area-inset-bottom)); z-index: 10; height: var(--kb-h); }
+  .kb-bar { padding: 4px 8px; gap: 4px 8px; }
+  .kb-hint, .kb-bar .roll-vel { display: none; }
+  .kb-bar .t-btn { width: 40px; height: 34px; }
+  .kb-bar .btn-sm { height: 34px; }
   .studio-foot { padding: 4px 12px; }
   .studio-foot p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .master-styles { display: grid; grid-template-columns: 1fr 1fr; }
@@ -115,6 +122,7 @@
 /* On their side: the tabs share the transport's row, so the view keeps the height */
 @media (max-height: 500px) {
   body.studio-page { --transport-h: 52px; --tabs-h: 0px; --tabs-w: min(44%, 360px); --editbar-h: 0px; }
+  body.studio-page.kb-open { --kb-h: 120px; }
   .m-editbar { position: static; height: 44px; padding: 0; gap: 4px; background: transparent; border: 0; }
   .m-editbar .t-btn { width: 38px; height: 36px; }
   .m-appbar { height: 44px; }
