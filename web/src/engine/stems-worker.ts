@@ -8,6 +8,7 @@
 
 import init, { stems_grid, stems_inverse, stems_resample, stems_spectrogram } from "../wasm/engine.js";
 import { loadManifest, loadStemModel, prefetch, type Backend } from "../stems/model";
+import { foldAbsent } from "../stems/presence";
 import { separate, type Spectral } from "../stems/separate";
 import { STEMS_RATE, type BeatGrid, type StemsReply, type StemsRequest } from "./stems";
 
@@ -97,8 +98,12 @@ async function split(request: StemsRequest, prefer?: Backend): Promise<void> {
   const started = performance.now();
   const { sampleRate: rate, left, right } = request;
   const song = [left, right].map((ch) => convert(ch, rate, STEMS_RATE, Math.round((ch.length * STEMS_RATE) / rate)));
-  const { sources, stems: atModelRate, backend, threads } = await separateAll(request, song, prefer);
+  const separated = await separateAll(request, song, prefer);
+  const { backend, threads } = separated;
   reply({ kind: "finishing" });
+  // Six stems: guitar and piano only when the song has them.
+  const { sources, stems: atModelRate } =
+    request.mode === "six" ? foldAbsent(separated.sources, separated.stems, song, STEMS_RATE) : separated;
   const grid = beatGrid(song, sources, atModelRate);
   const stems = atModelRate.map((source) => source.map((ch) => convert(ch, STEMS_RATE, rate, left.length)));
   const seconds = (performance.now() - started) / 1000;
