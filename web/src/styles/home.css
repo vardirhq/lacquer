@@ -68,8 +68,8 @@ a.tile:hover { border-color: var(--line-strong); background: var(--raised); colo
 .preview-stems .row span { flex: 1; border-radius: 1px; }
 .preview-text { font: 13px var(--mono); color: var(--muted); }
 .preview-steps { display: flex; align-items: flex-end; gap: 4px; height: 40px; }
-.preview-steps span { width: 12px; border-radius: 2px; background: var(--off); }
-.preview-steps .even { height: 60%; background: var(--original-dim); }
+.preview-steps span { width: 12px; border-radius: 2px; background: var(--original); }
+.preview-steps .even { height: 60%; background: var(--master); }
 
 /* Status bar */
 .statusbar { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 20px; border-top: 1px solid var(--line); font: 11px var(--mono); color: var(--muted); }

@@ -25,7 +25,7 @@ Rules for Lacquer's code. CI enforces the ones marked **(checked)**; the rest ar
 | --- | --- | --- |
 | `engine/` | The worker, the messages it sends (`protocol.ts`) and starting or stopping jobs (`run.ts`). The only code that talks to WebAssembly. | No |
 | `lib/` | Helpers with no knowledge of the page: audio decoding and playback, formatting, small DOM and motion utilities. | Only `dom.ts` |
-| `ui/` | One module per screen or panel. Each exports `initX()` to wire its listeners, and `showX()` functions to draw. The listening test's modules are in `ui/listen/` and the Analyzer's in `ui/analyze/`, the Studio's in `ui/studio/` and the Stems page's in `ui/stems/`; `ui/home.ts` is the home page. | Yes |
+| `ui/` | One module per screen or panel. Each exports `initX()` to wire its listeners, and `showX()` functions to draw. The listening test's modules are in `ui/listen/` and the Analyzer's in `ui/analyze/`, the Studio's in `ui/studio/`, the Stems page's in `ui/stems/` and Match loudness's in `ui/level/`; `ui/home.ts` is the home page. | Yes |
 | `studio/` | The Studio's project model, storage, decoded sources and player. | No |
 | `stems/` | The stem separation model's loader and runner (ONNX Runtime Web), and the splitting of a song into its segments. The worker that runs them is `engine/stems-worker.ts`. | No |
 | `notes/` | Audio to notes: Basic Pitch's steps around its model (windows, joining them, turning its output into notes). The worker that runs it is `engine/notes-worker.ts`. | No |

@@ -92,10 +92,19 @@ bars start, sets Studio's grid to match with the stems following its tempo, and 
 compare against. The last four
 splits are kept in the browser, listed on the page to open again in a moment. Nothing is uploaded.
 
+## Match loudness
+
+[Match loudness](https://vardirhq.github.io/lacquer/level.html) brings a batch of tracks to the same loudness for an
+album, a playlist or a set. Drop the tracks in and pick a level: the quietest track's (nothing is turned up), −16,
+−14, −11 or −9 LUFS. Each track is turned up or down by gain alone, so its tone and dynamics stay as they are; only a
+track turned up so far that its peaks would pass −1 dBTP goes through the true-peak limiter, and the page says
+beforehand which tracks that is and by how much. Download each track as a WAV (24-bit, or 16-bit with dither) or all of
+them as a zip.
+
 ## Coming soon
 
-The [home page](https://vardirhq.github.io/lacquer/) lists the tools, and the ones on the way: **Convert**, for format,
-sample rate and bit depth; and **Match loudness**, for a batch of tracks.
+The [home page](https://vardirhq.github.io/lacquer/) lists the tools, and the one on the way: **Convert**, for format,
+sample rate and bit depth.
 
 **[Studio](https://vardirhq.github.io/lacquer/studio.html)** is in preview: a multitrack editor that masters in one
 click. It's laid out like a DAW: a control bar with the position in bars and beats, a ruler with a cycle range, an

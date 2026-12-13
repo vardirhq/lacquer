@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101112" />
+    <meta name="description" content="Bring a batch of tracks to the same loudness for an album, a playlist or a set. Runs in your browser; nothing is uploaded." />
+    <title>Match loudness · Lacquer</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./">
+        <img class="logo" src="./logo.svg" alt="Lacquer" width="120" height="28" />
+        <span class="badge">Match loudness</span>
+      </a>
+      <div class="topbar-meta">
+        <span class="private">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+          </svg>
+          <span class="wide-only">Processed on this device.</span> Nothing is uploaded.
+        </span>
+        <a href="./"><span class="wide-only">All tools</span><span class="narrow-only">Tools</span></a>
+      </div>
+    </header>
+
+    <main>
+      <!-- 1 · Empty -->
+      <div id="view-empty" class="view enter">
+        <section class="dropzone">
+          <svg class="record" width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
+            <circle cx="66" cy="66" r="64" fill="#1C1E21" stroke="#2E3135" stroke-width="2" />
+            <circle cx="66" cy="66" r="48" fill="none" stroke="#2A2D30" />
+            <circle cx="66" cy="66" r="34" fill="none" stroke="#2A2D30" />
+            <circle cx="66" cy="66" r="20" fill="#F2B544" />
+            <circle cx="66" cy="66" r="3" fill="#101112" />
+          </svg>
+          <h1>Make every track as loud</h1>
+          <p class="lede">Drop the tracks of an album, a playlist or a set. Lacquer turns each one up or down to the same loudness. Tone and dynamics stay as they are; a limiter only catches peaks a track turned up would push over −1 dBTP.</p>
+          <div class="drop-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="choose">Choose files</button>
+            <span class="muted small">or drag them anywhere on this page</span>
+          </div>
+          <input type="file" id="file" accept="audio/*,.wav,.flac,.mp3" multiple hidden />
+          <p class="error" id="empty-error" role="alert" hidden></p>
+        </section>
+      </div>
+
+      <!-- 2 · Tracks -->
+      <div id="view-tracks" class="view" hidden>
+        <section class="panel level-head">
+          <div>
+            <h1 class="h-section" tabindex="-1" id="tracks-title"></h1>
+            <p class="muted" id="tracks-status" aria-live="polite"></p>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn btn-ghost" id="add">Add tracks</button>
+            <button type="button" class="btn btn-ghost" id="clear">Start over</button>
+          </div>
+        </section>
+
+        <section class="panel level-settings">
+          <div class="adjust-row">
+            <span class="label" id="target-label">Loudness</span>
+            <div class="chips" role="group" aria-labelledby="target-label" id="target">
+              <button type="button" class="chip" data-value="quietest"><span class="chip-value">Quietest</span><span class="chip-sub">Nothing turned up</span></button>
+              <button type="button" class="chip" data-value="-16"><span class="chip-value">−16 LUFS</span><span class="chip-sub">Apple Music</span></button>
+              <button type="button" class="chip" data-value="-14"><span class="chip-value">−14 LUFS</span><span class="chip-sub">Spotify, YouTube</span></button>
+              <button type="button" class="chip" data-value="-11"><span class="chip-value">−11 LUFS</span><span class="chip-sub">Loud</span></button>
+              <button type="button" class="chip" data-value="-9"><span class="chip-value">−9 LUFS</span><span class="chip-sub">Club, DJ sets</span></button>
+            </div>
+          </div>
+          <div class="adjust-row">
+            <span class="label" id="bits-label">Files</span>
+            <div class="chips" role="group" aria-labelledby="bits-label" id="bits">
+              <button type="button" class="chip chip-sm" data-value="24"><span class="chip-value">WAV 24-bit</span></button>
+              <button type="button" class="chip chip-sm" data-value="16"><span class="chip-value">WAV 16-bit, dithered</span></button>
+            </div>
+          </div>
+          <p class="muted small" id="target-note"></p>
+          <div class="level-go">
+            <button type="button" class="btn btn-primary btn-lg" id="match">Match loudness</button>
+            <button type="button" class="btn btn-outline" id="download-all" hidden>Download all (.zip)</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <ul class="level-list" id="level-list"></ul>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer muted small">
+      Loudness is measured to ITU-R BS.1770 (LUFS), with peaks between samples counted.
+      Free and open source under <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a>.
+    </footer>
+
+    <div class="drag-overlay" id="drag-overlay" hidden><span>Drop to add</span></div>
+    <script type="module" src="./src/level.ts"></script>
+  </body>
+</html>
