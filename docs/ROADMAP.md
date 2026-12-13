@@ -49,7 +49,7 @@ The same engine, the same privacy: everything runs in the browser and nothing is
 - [x] A home page that lists the tools, takes a file and hands it to the tool you pick (kept in the browser's IndexedDB, never uploaded), and remembers recent files on this device
 - [x] Analyzer: is a track ready to release? Loudness, true peak, clipping, dynamics, mono compatibility and tonal balance, each checked against released music in its genre from the survey, with a plain-language verdict
 - [ ] Studio: a simple multitrack editor (record, arrange, trim, mix), then master in one click. See below.
-- [ ] Convert: format, sample rate and bit depth, with dither
+- [x] Convert: format, sample rate and bit depth, with dither: WAV and FLAC out (Lacquer's own FLAC encoder), lossless for 16-bit sources
 - [x] Match loudness: bring a batch of tracks to one loudness for an album or a set, by gain, limiting only peaks that would pass −1 dBTP
 - [x] Stems: split a mix into vocals, drums, bass and the rest
   - [x] The model: Demucs v4 exported to ONNX (88 MB, 16-bit weights, the same stems as PyTorch), built by the deploy,

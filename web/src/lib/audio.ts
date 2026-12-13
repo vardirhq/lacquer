@@ -53,7 +53,7 @@ export type BitDepth = 16 | 24;
  * audible on fades and quiet passages at 16 bits. 24-bit steps are already
  * far below hearing, so 24-bit export is rounded without it.
  */
-function tpdf(seed: number): () => number {
+export function tpdf(seed: number): () => number {
   let x = seed >>> 0 || 1;
   const uniform = () => {
     x ^= x << 13;
