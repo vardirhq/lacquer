@@ -10,13 +10,13 @@ const MIN_BARS = 40;
 const MAX_BARS = 200;
 
 /**
- * Draws level bars. If the bar count is unchanged the bars glide to their
+ * Draws level bars, scaled by `gain`. If the bar count is unchanged the bars glide to their
  * new heights (a CSS transition); otherwise they grow in from the centre.
  */
-export function drawWave(wave: HTMLElement, data: Stereo): void {
+export function drawWave(wave: HTMLElement, data: Stereo, gain = 1): void {
   const width = wave.clientWidth || 800;
   const count = Math.max(MIN_BARS, Math.min(MAX_BARS, Math.floor((width - 2 * INSET) / BAR_PITCH)));
-  const heights = levels(data, count).map((p) => `${Math.max(2, p * 88).toFixed(1)}%`);
+  const heights = levels(data, count).map((p) => `${Math.max(2, Math.min(1, p * gain) * 88).toFixed(1)}%`);
   for (const layer of all(".wave-bars", wave)) {
     if (layer.children.length === count) {
       [...layer.children].forEach((bar, i) => ((bar as HTMLElement).style.height = heights[i]));

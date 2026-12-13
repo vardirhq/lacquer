@@ -1,0 +1,29 @@
+/* The Stems page (stems.html). Shares base, components, views and motion with the other tools. */
+
+/* Splitting */
+.stems-progress { height: 8px; border-radius: 4px; background: var(--off); overflow: hidden; }
+.stems-progress span { display: block; height: 100%; width: 0; background: var(--original); }
+
+/* Stems */
+.stems-player { flex: none; }
+.stems-player .player-head .transport { gap: 14px; }
+.stem-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.stem-row { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 14px; }
+.stem-name { font-weight: 600; }
+.stem-wave { height: 72px; cursor: pointer; }
+.stem-wave .wave-dim span { background: var(--original-dim); }
+.stem-wave .wave-lit span { background: var(--original); }
+.stem-row.silent .stem-wave { opacity: 0.35; }
+.stem-row.silent .stem-name { color: var(--muted); }
+.stem-buttons { display: flex; gap: 6px; align-items: center; }
+.stem-toggle { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line-strong); background: transparent; font: 600 13px var(--mono); color: var(--body); }
+.stem-toggle:hover { border-color: var(--muted); }
+.stem-toggle[data-stem-action=solo][aria-pressed=true] { background: var(--original); border-color: var(--original); color: #121314; }
+.stem-toggle[data-stem-action=mute][aria-pressed=true] { background: var(--master); border-color: var(--master); color: #121314; }
+.stem-save { height: 36px; padding: 0 12px; }
+
+@media (max-width: 640px) {
+  .stem-row { grid-template-columns: 1fr auto; gap: 8px 10px; }
+  .stem-wave { grid-column: 1 / -1; grid-row: 2; height: 56px; }
+  .stems-player .player-head { flex-direction: column; align-items: flex-start; }
+}

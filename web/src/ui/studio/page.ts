@@ -2,6 +2,7 @@
 
 import { $ } from "../../lib/dom";
 import { initFileInput } from "../../lib/drop";
+import { takeHandedOffFiles } from "../../lib/handoff";
 import { trackFor, type Track } from "../../studio/model";
 import { checkpoint, onCheckpoint } from "../../studio/history";
 import { loadInstrument, missingInstruments } from "../../studio/instruments";
@@ -135,5 +136,18 @@ export function initStudio(): void {
   });
   window.addEventListener("resize", () => changed(false));
   showEmpty();
-  void openLast();
+  void openLast().then(addHandedOff);
+}
+
+/** Adds files another page left for Studio (the Stems page's stems) as tracks of the open project. */
+async function addHandedOff(): Promise<void> {
+  const files = await takeHandedOffFiles();
+  if (!files.length) return;
+  if (!studio.project.tracks.length) {
+    studio.project.name = files[0].name.replace(/ - [^-]+\.wav$/i, "") || studio.project.name;
+    $<HTMLInputElement>("project-name").value = studio.project.name;
+  }
+  for (const file of files) queue = queue.then(() => addFile(file));
+  await queue;
+  status(`Added ${files.length} tracks. ${studio.project.tracks.length} tracks in “${studio.project.name}”.`);
 }
