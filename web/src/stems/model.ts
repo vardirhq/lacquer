@@ -22,6 +22,10 @@ export interface ModelFile {
   keep: string[] | null;
   /** The vocals model; otherwise Demucs. */
   kind?: "vocals";
+  /** Segments per segment length, when this file runs with other than the manifest's overlap. */
+  overlap?: number;
+  /** A lighter copy to use on the processor: the vocals model's 8-bit copy, run with less overlap. */
+  cpu?: { file: string; bytes: number; overlap: number };
 }
 
 /** How the vocals model is run (scripts/stems/roformer.py). */
@@ -244,7 +248,7 @@ export async function loadVocalsModel(
   prefer?: Backend,
 ): Promise<VocalsModel> {
   const { session, backend, threads } = await open(base, model, onProgress, prefer);
-  const shape = manifest.vocals;
+  const shape = { ...manifest.vocals, overlap: model.overlap ?? manifest.vocals.overlap };
   const bins = shape.nfft / 2 + 1;
   const run = async (spec: Float32Array, frames: number) => {
     const out = await session.run({ spec: new ort.Tensor("float32", spec, [1, 4, bins, frames]) });

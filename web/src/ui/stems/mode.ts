@@ -27,10 +27,10 @@ function stored(): StemMode {
 }
 
 /**
- * Best's time on a processor, against the song's length: measured on 4 threads of a desktop CPU.
- * Automatic takes about 2×.
+ * Best's time on a processor, against the song's length, with the 8-bit vocals model it uses there: measured on 4
+ * threads of a desktop CPU. Automatic takes about 2×.
  */
-const BEST_CPU_RATIO = 12;
+const BEST_CPU_RATIO = 8;
 /** The song length the note works the time out for, in minutes. */
 const EXAMPLE_MINUTES = 3;
 
@@ -56,7 +56,8 @@ function showMode(): void {
   const note = $("mode-note");
   note.hidden = mode !== "best" || gpu !== false;
   note.textContent =
-    `This browser has no graphics card, so Best takes about ${BEST_CPU_RATIO}× the song's length on a computer ` +
+    "This browser has no graphics card, so Best uses a lighter vocals model, about as clean. " +
+    `It takes about ${BEST_CPU_RATIO}× the song's length on a computer ` +
     `(${BEST_CPU_RATIO * EXAMPLE_MINUTES} minutes for a ${EXAMPLE_MINUTES}-minute song) and longer on a phone. ` +
     "Automatic takes about 2×.";
 }
