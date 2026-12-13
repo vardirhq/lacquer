@@ -66,6 +66,8 @@ The same engine, the same privacy: everything runs in the browser and nothing is
   - [x] Splits kept in the browser (the last four), listed to open again in a moment
   - [x] Six stems (guitar and piano), a best quality mode (the four fine-tuned models), and instrumental and a cappella
     mixes to download
+  - [x] Automatic: the six-stem model by default, keeping a guitar or piano stem only when it holds the instrument for
+    at least 4 s (otherwise it goes into "other", so the stems still add up)
   - [ ] Next: turn a stem into notes (audio to MIDI)
   - [ ] Later: the speed on real graphics cards (not measured yet), and less memory, so phones can split (one segment
     needs about 2.4 GB)

@@ -10,7 +10,7 @@ import { isolate } from "../../lib/isolate";
 import { remember } from "../../lib/recent";
 import { keepSplit, loadSplit, splitId, stemsOf } from "../../stems/store";
 import { initResults, showStems, stemTracks, stopStemsPlayback, type Separated } from "./results";
-import { initMode, MODE_NAMES, MODE_STEMS, stemMode } from "./mode";
+import { foundText, initMode, MODE_STEMS, stemMode } from "./mode";
 import { initSaved, showSaved } from "./saved";
 import { memoryNote, speedText, whereText } from "./texts";
 
@@ -116,7 +116,7 @@ async function splitFile(file: File): Promise<void> {
   }
   if (run !== state.run) return;
   const meta =
-    `${time(duration)} · ${MODE_NAMES[mode]} · split in ${time(Math.round(stems.seconds))} ` +
+    `${time(duration)} · ${foundText(mode, stems.sources)} · split in ${time(Math.round(stems.seconds))} ` +
     `${whereText(stems.backend, stems.threads)}, ${speedText(stems.seconds, duration)}`;
   const kept = new Blob(stems.stems.flat() as Float32Array<ArrayBuffer>[]);
   present(file, stems, audio, meta);
@@ -164,8 +164,7 @@ async function openSaved(id: string): Promise<void> {
       grid: split.grid,
     };
     if (run !== state.run) return;
-    const how = split.mode === "best" ? " at the best quality" : "";
-    const meta = `${time(split.duration)} · ${split.sources.length} stems${how} · split on ${day.format(split.savedAt)}`;
+    const meta = `${time(split.duration)} · ${foundText(split.mode ?? "standard", split.sources)} · split on ${day.format(split.savedAt)}`;
     present(split.file, stems, audio, meta);
   } catch {
     if (run !== state.run) return;

@@ -80,8 +80,9 @@ are kept in a log in your browser and can be exported as CSV.
 [Stems](https://vardirhq.github.io/lacquer/stems.html) splits a mixed song into vocals, drums, bass and everything else,
 with [Demucs v4](https://github.com/adefossez/demucs) (by Meta, MIT licence), a neural network that runs in your
 browser with ONNX Runtime Web: on the graphics card where the browser has WebGPU, otherwise, much more slowly, on the
-processor, using every core (on 4 cores, about 1.3× the song's length). Choose four stems (an 88 MB model), six (adds
-guitar and piano, 58 MB), or four at the best quality (four fine-tuned models, 351 MB, four times as long, a little
+processor, using every core (on 4 cores, about 1.3× the song's length). By default it splits automatically (a 58 MB
+six-stem model): guitar and piano get stems of their own only when the song has them, and otherwise stay in "other".
+Or choose four stems (88 MB), or four at the best quality (four fine-tuned models, 351 MB, four times as long, a little
 cleaner). The models are downloaded the first time and kept by the browser. It needs about 4 GB of memory, so it
 suits a computer better than a phone. The stems come back at the song's own sample rate, and by default they add up
 to the song exactly: "other" holds everything the rest don't, so nothing is lost (or choose the model's own "other").

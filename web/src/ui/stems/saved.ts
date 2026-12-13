@@ -3,13 +3,13 @@
 import { $ } from "../../lib/dom";
 import { khz, time } from "../../lib/format";
 import { deleteSplit, splitList, type SplitInfo } from "../../stems/store";
-import { MODE_NAMES } from "./mode";
+import { foundText } from "./mode";
 
 const MB = 1e6;
 const day = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
 function detail(s: SplitInfo): string {
-  const parts = [MODE_NAMES[s.mode ?? "standard"], time(s.duration), khz(s.sampleRate)];
+  const parts = [foundText(s.mode ?? "standard", s.sources), time(s.duration), khz(s.sampleRate)];
   if (s.grid) parts.push(`${Math.round(s.grid.bpm * 100) / 100} BPM`);
   parts.push(day.format(s.savedAt), `${Math.round(s.bytes / MB)} MB`);
   return parts.join(" · ");
