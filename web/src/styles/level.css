@@ -1,0 +1,30 @@
+/* The Match loudness page (level.html). Shares base, components, views and motion with the other tools. */
+
+.chip-sub { font-size: 12px; color: var(--muted); }
+.chip[aria-pressed="true"] .chip-sub { color: inherit; opacity: 0.8; }
+
+/* Heading and settings */
+.level-head { padding: 20px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.level-head .muted { margin: 6px 0 0; }
+.level-head .actions { display: flex; gap: 10px; }
+.level-settings { padding: 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+.level-settings p { margin: 0; max-width: 640px; }
+.level-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.level-go .btn:disabled { opacity: 0.5; cursor: default; }
+
+/* Tracks */
+.level-list { list-style: none; margin: 0; padding: 0; }
+.level-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; row-gap: 2px; padding: 12px 0; border-top: 1px solid var(--line); }
+.level-row:first-child { border-top: 0; }
+.level-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.level-before, .level-after { grid-column: 1; }
+.level-after { color: var(--master); }
+.level-after:empty { display: none; }
+.level-save { grid-column: 2; grid-row: 1 / span 3; height: 40px; }
+
+@media (max-width: 640px) {
+  .level-head, .level-settings { padding: 16px; }
+  .level-head .actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .level-settings .chip { flex: 1 1 140px; }
+  .level-go .btn { width: 100%; }
+}

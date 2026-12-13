@@ -179,18 +179,18 @@ fn tone(
 }
 
 /// One rendered candidate from the gain and limiting passes.
-struct Rendered {
-    left: Vec<f32>,
-    right: Vec<f32>,
-    output: Measurement,
-    gain_db: f64,
-    gain_reduction_db: f64,
+pub(crate) struct Rendered {
+    pub left: Vec<f32>,
+    pub right: Vec<f32>,
+    pub output: Measurement,
+    pub gain_db: f64,
+    pub gain_reduction_db: f64,
 }
 
 /// Applies gain toward the target and limits, measuring after each pass and
 /// correcting the gain and the limiter's internal ceiling. Returns the last
 /// pass whose true peak respects the ceiling.
-fn loudness_passes(
+pub(crate) fn loudness_passes(
     left: &[f32],
     right: &[f32],
     sample_rate: u32,
@@ -228,7 +228,7 @@ fn loudness_passes(
 
 /// Fallback if no pass met the ceiling (practically unreachable): a plain
 /// gain cut below the ceiling.
-fn gain_cut(left: &[f32], right: &[f32], sample_rate: u32, ceiling: f64) -> Result<Rendered, String> {
+pub(crate) fn gain_cut(left: &[f32], right: &[f32], sample_rate: u32, ceiling: f64) -> Result<Rendered, String> {
     let peak = measure(left, right, sample_rate)?.true_peak_dbtp;
     let cut = from_db((ceiling - peak).min(0.0) - 0.1) as f32;
     let l: Vec<f32> = left.iter().map(|x| x * cut).collect();
