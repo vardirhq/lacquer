@@ -60,7 +60,7 @@ A user-facing setting passes through every layer. The multiband commit (`git log
    - A chip row in `master.html` with `data-setting="<key>"`. `ui/adjust.ts` wires these by itself.
    - A `data-stage` step in `ui/processing.ts`.
    - A plain-language line in `ui/summary.ts`.
-7. **Docs:** README, ARCHITECTURE and ROADMAP.
+7. **Docs:** README (the front page: what it does for the listener), GUIDE (the details), ARCHITECTURE and ROADMAP.
 
 ## Checking that it works
 
