@@ -259,3 +259,11 @@ select.lcd-input { width: 48px; cursor: pointer; }
 
 /* Phone views (studio-mobile.css) are hidden on bigger screens. */
 .m-appbar, .m-tracks, .m-tabs, .m-editbar { display: none; }
+
+/* An audio clip's speed and pitch, in the inspector */
+.insp-num-row { display: grid; grid-template-columns: 1fr 80px; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.insp-num { height: 28px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--well); color: var(--fg); font: 13px var(--mono); }
+.insp-num:disabled { opacity: 0.5; }
+.insp-check { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--body); }
+.insp-check input { margin: 0; accent-color: var(--original); }
+.insp-note { margin: 0; }

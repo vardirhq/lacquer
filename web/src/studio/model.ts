@@ -43,6 +43,12 @@ export interface Clip {
   /** Fade lengths at each end, in seconds. Together never longer than the clip. */
   fadeIn: number;
   fadeOut: number;
+  /** Seconds of the source played per second of the timeline: 2 plays twice as fast. 1 if not set. */
+  speed?: number;
+  /** How far the audio is shifted in pitch, in semitones. 0 if not set. */
+  semitones?: number;
+  /** The tempo the audio was played at. While set, the clip follows the project's tempo. */
+  tempo?: number;
 }
 
 export interface Track {
@@ -132,6 +138,12 @@ export function barsBeats(p: Project, seconds: number): string {
 const PLAIN = { gain: 1, fadeIn: 0, fadeOut: 0 };
 /** The shortest clip of notes made from a file, in seconds. */
 const MIN_NOTES_CLIP = 1;
+
+export const clipSpeed = (c: Clip) => c.speed ?? 1;
+/** Where in its source a clip is `t` seconds into it on the timeline, in seconds. */
+export const sourceTime = (c: Clip, t: number) => c.offset + t * clipSpeed(c);
+/** Whether a clip plays its audio at another speed or pitch than recorded. */
+export const isStretched = (c: Clip) => !c.notes && (clipSpeed(c) !== 1 || (c.semitones ?? 0) !== 0);
 
 /** A clip's gain `t` seconds into it, with its fades: what the player plays and the waveform shows. */
 export function clipGainAt(c: Clip, t: number): number {

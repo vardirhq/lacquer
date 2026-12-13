@@ -6,7 +6,7 @@
  */
 
 import { $ } from "../../lib/dom";
-import { audible, clipGainAt, projectEnd, type Track } from "../../studio/model";
+import { audible, clipGainAt, projectEnd, sourceTime, type Track } from "../../studio/model";
 import { PEAKS_PER_SECOND, sourceAudio } from "../../studio/sources";
 import { studio } from "../../studio/state";
 import { paintNotes } from "./notes-draw";
@@ -39,7 +39,8 @@ function drawOverview(canvas: HTMLCanvasElement, t: Track): void {
       const from = Math.max(0, x * perPx - c.start);
       const to = Math.min(c.duration, from + perPx);
       let peak = 0;
-      for (let i = Math.floor((c.offset + from) * PEAKS_PER_SECOND); i < (c.offset + to) * PEAKS_PER_SECOND; i++)
+      const end = sourceTime(c, to) * PEAKS_PER_SECOND;
+      for (let i = Math.floor(sourceTime(c, from) * PEAKS_PER_SECOND); i < end; i++)
         peak = Math.max(peak, peaks[i] ?? 0);
       const bar = Math.max(1, Math.min(1, peak * clipGainAt(c, from)) * h * 0.9);
       g.fillRect(x, (h - bar) / 2, 1, bar);

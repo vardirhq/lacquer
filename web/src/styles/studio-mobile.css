@@ -80,6 +80,10 @@
   .m-clip .insp-facts { font-size: 14px; gap: 6px 14px; }
   .m-clip .insp-gain-row { grid-template-columns: 72px 1fr 64px; gap: 10px; font-size: 14px; color: var(--fg); }
   .m-clip .insp-gain { height: 32px; }
+  .m-clip .insp-num-row { grid-template-columns: 1fr 110px; font-size: 14px; color: var(--fg); }
+  .m-clip .insp-num { height: 40px; font-size: 16px; }
+  .m-clip .insp-check { font-size: 14px; min-height: 40px; }
+  .m-clip .insp-check input { width: 22px; height: 22px; }
   .m-clip .strip-small { font: 12px var(--mono); text-align: right; }
   .m-clip .rec-actions { justify-content: flex-end; margin-top: 2px; }
 

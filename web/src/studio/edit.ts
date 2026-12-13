@@ -4,7 +4,7 @@
  * a clip sits and which stretch of its source it plays.
  */
 
-import { newId, type Clip, type Project, type Track } from "./model";
+import { clipSpeed, newId, sourceTime, type Clip, type Project, type Track } from "./model";
 
 /** The shortest a clip can be trimmed to, in seconds. */
 export const MIN_CLIP = 0.02;
@@ -53,8 +53,9 @@ export function moveClip(p: Project, id: string, to: Track, start: number): void
 /** Moves a clip's left edge to `start`, revealing or hiding the start of its source. Its right edge stays. */
 export function trimStart(c: Clip, start: number): void {
   const end = c.start + c.duration;
-  const s = Math.min(end - MIN_CLIP, Math.max(c.start - c.offset, 0, start));
-  c.offset += s - c.start;
+  const speed = clipSpeed(c);
+  const s = Math.min(end - MIN_CLIP, Math.max(c.start - c.offset / speed, 0, start));
+  c.offset += (s - c.start) * speed;
   c.duration = end - s;
   c.start = s;
   fitFades(c);
@@ -62,7 +63,7 @@ export function trimStart(c: Clip, start: number): void {
 
 /** Moves a clip's right edge to `end`, no further than the end of its source. */
 export function trimEnd(p: Project, c: Clip, end: number): void {
-  const longest = sourceLength(p, c) - c.offset;
+  const longest = (sourceLength(p, c) - c.offset) / clipSpeed(c);
   c.duration = Math.min(longest, Math.max(MIN_CLIP, end - c.start));
   fitFades(c);
 }
@@ -77,7 +78,7 @@ export function setFade(c: Clip, which: "fadeIn" | "fadeOut", seconds: number): 
 export function splitClip(t: Track, c: Clip, at: number): Clip | undefined {
   const cut = at - c.start;
   if (cut < MIN_CLIP || c.duration - cut < MIN_CLIP) return undefined;
-  const right = copyOf(c, { start: at, offset: c.offset + cut, duration: c.duration - cut, fadeIn: 0 });
+  const right = copyOf(c, { start: at, offset: sourceTime(c, cut), duration: c.duration - cut, fadeIn: 0 });
   c.duration = cut;
   c.fadeOut = 0;
   fitFades(c);

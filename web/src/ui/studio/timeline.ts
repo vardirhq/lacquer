@@ -2,7 +2,7 @@
 
 import { $ } from "../../lib/dom";
 import { instrumentName } from "../../studio/instruments";
-import { audible, clipGainAt, projectEnd, type Clip, type Track } from "../../studio/model";
+import { audible, clipGainAt, clipSpeed, projectEnd, type Clip, type Track } from "../../studio/model";
 import { PEAKS_PER_SECOND, sourceAudio } from "../../studio/sources";
 import { selectedTrack, studio } from "../../studio/state";
 import { drawNotes } from "./notes-draw";
@@ -37,7 +37,7 @@ export function drawWave(canvas: HTMLCanvasElement, clip: Clip, widthPx: number)
   const g = canvas.getContext("2d")!;
   g.fillStyle = WAVE_COLOR;
   const first = clip.offset * PEAKS_PER_SECOND;
-  const perPx = (clip.duration * PEAKS_PER_SECOND) / w;
+  const perPx = (clip.duration * clipSpeed(clip) * PEAKS_PER_SECOND) / w;
   for (let x = 0; x < w; x++) {
     let peak = 0;
     const end = Math.min(audio.peaks.length, Math.ceil(first + (x + 1) * perPx));

@@ -1,6 +1,6 @@
 /**
  * The inspector: the selected track's channel strip; the selected clip (where
- * it starts, its length, fades and gain, with buttons to split, duplicate and
+ * it starts, its length, fades and gain, its speed and pitch, with buttons to split, duplicate and
  * delete it, for touch screens) and its audio file; and removing the track.
  * On phones the clip's part opens in a sheet from the edit bar instead.
  */
@@ -11,6 +11,7 @@ import { findClip } from "../../studio/edit";
 import { checkpoint } from "../../studio/history";
 import { barsBeats, type Clip, type Source } from "../../studio/model";
 import { changed, changedQuietly, selectedTrack, studio } from "../../studio/state";
+import { pitchForAll, timeParts, wireClipTime } from "./clip-time";
 import { deleteSelectedClip, duplicateSelected, splitAtPlayhead } from "./commands";
 import { heardNotes } from "./notes-draw";
 import { el, instrumentPicker, trackStrip } from "./strip";
@@ -71,6 +72,7 @@ function clipParts(c: Clip, actions = true): HTMLElement[] {
   row.append(el("span", "", "Gain"), gain, value);
   const parts = [el("div", "label", "Clip"), facts(rows), row];
   if (c.notes) parts.push(clipButton("notes", "Edit notes"));
+  else parts.push(...timeParts(c));
   if (!actions) return parts;
   const buttons = el("div", "insp-actions");
   for (const [action, text] of [
@@ -107,6 +109,7 @@ const CLIP_ACTIONS: Record<string, () => unknown> = {
   duplicate: duplicateSelected,
   delete: deleteSelectedClip,
   notes: () => openRoll(studio.selectedClip),
+  "pitch-all": pitchForAll,
 };
 
 /** On phones: the selected clip's facts and gain in a sheet, opened from the edit bar. */
@@ -150,9 +153,12 @@ export function initInspector(): void {
     const action = (e.target as HTMLElement).closest<HTMLElement>("[data-clip-action]")?.dataset.clipAction;
     if (action) CLIP_ACTIONS[action]();
   });
-  wireClipGain($("inspector"));
-  wireClipGain($("m-sheet"));
+  for (const box of [$("inspector"), $("m-sheet")]) {
+    wireClipGain(box);
+    wireClipTime(box);
+  }
   $("m-sheet").addEventListener("click", (e) => {
+    if ((e.target as HTMLElement).closest("[data-clip-action=pitch-all]")) return pitchForAll();
     if (!(e.target as HTMLElement).closest("[data-clip-action=notes]")) return;
     $<HTMLDialogElement>("m-sheet").close();
     openRoll(studio.selectedClip);

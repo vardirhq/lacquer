@@ -34,6 +34,7 @@ import { initPanels } from "./panels";
 import { initPinch } from "./pinch";
 import { initProjectMenu } from "./project-menu";
 import { status } from "./status";
+import { initStretching } from "./stretching";
 import { showTimeline } from "./timeline";
 import { initTransport, onTick, restart, showTime } from "./transport";
 
@@ -50,6 +51,8 @@ interface Placement {
   name?: string;
   start?: number;
   muted?: boolean;
+  /** The song's tempo: its clips follow the project's. */
+  tempo?: number;
 }
 
 /** Stores and decodes one file, then adds it as a new track; a .mid file adds instrument tracks. */
@@ -62,6 +65,7 @@ async function addFile(file: File, place: Placement = {}): Promise<void> {
     checkpoint();
     studio.project.sources.push(source);
     const track = { ...trackFor(source, place.start), mute: place.muted ?? false };
+    if (place.tempo) track.clips[0].tempo = place.tempo;
     track.name = place.name ?? track.name;
     studio.project.tracks.push(track);
     if (!track.mute) studio.selected = track.id;
@@ -105,6 +109,7 @@ export function initStudio(): void {
   onChange(showFxWindow);
   onChange(showPianoRoll);
   onChange(showKeyboard);
+  initStretching();
   onCheckpoint(showCommands);
   onSaveFailed(() => status("Couldn't save in this browser. Its storage may be full or turned off."));
   initPanels();
@@ -177,7 +182,9 @@ async function addHandedOff(): Promise<void> {
     showTime();
   }
   const start = fresh ? (h.start ?? 0) : 0;
-  for (const t of h.tracks) queue = queue.then(() => addFile(t.file, { name: t.name, start, muted: t.muted }));
+  // On the song's own tempo, the stems follow the project's: a new tempo plays them faster or slower.
+  const tempo = fresh && h.tempo ? studio.project.tempo : undefined;
+  for (const t of h.tracks) queue = queue.then(() => addFile(t.file, { name: t.name, start, muted: t.muted, tempo }));
   await queue;
   studio.selected = studio.project.tracks.find((t) => !t.mute)?.id ?? studio.selected;
   changed();

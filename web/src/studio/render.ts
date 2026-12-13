@@ -1,16 +1,17 @@
 /**
  * Renders the mix offline, faster than real time: the same graph as live
  * playback (each track's effects, fader, pan and reverb send, the shared
- * reverb and the master fader), with every clip and its fades and every
+ * reverb and the master fader), with every clip (stretched where it is) and its fades and every
  * instrument track's notes, into one stereo buffer.
  */
 
 import { playClip } from "./clip-play";
 import { MAX_TAIL, ReverbBus, TrackChain } from "./fx";
 import { loadInstruments } from "./instruments";
-import { audible, dbToGain, projectEnd, type Project } from "./model";
+import { audible, dbToGain, isStretched, projectEnd, type Project } from "./model";
 import { EVERYTHING, scheduleNotes } from "./note-play";
 import { sourceAudio } from "./sources";
+import { allStretched, stretchedAudio } from "./stretched";
 
 export interface RenderRange {
   from: number;
@@ -29,7 +30,7 @@ export function songRange(p: Project): RenderRange {
 }
 
 export async function renderMix(p: Project, range: RenderRange, sampleRate: number): Promise<AudioBuffer> {
-  await loadInstruments(p);
+  await Promise.all([loadInstruments(p), allStretched(p)]);
   const length = Math.max(1, Math.ceil((range.to - range.from) * sampleRate));
   const ctx = new OfflineAudioContext(2, length, sampleRate);
   const master = ctx.createGain();
@@ -55,7 +56,8 @@ export async function renderMix(p: Project, range: RenderRange, sampleRate: numb
     pan.connect(send).connect(reverb.input);
     for (const c of t.clips) {
       const audio = sourceAudio(c.sourceId);
-      if (audio) playClip(c, audio.buffer, chain.input, seg);
+      const copy = isStretched(c) ? stretchedAudio(c) : undefined;
+      if (audio) playClip(c, copy ?? audio.buffer, chain.input, seg, copy !== undefined);
     }
     scheduleNotes([t], [seg], EVERYTHING, () => chain.input);
   }

@@ -6,7 +6,7 @@ import { canRedo, canUndo, checkpoint, redo, undo } from "../../studio/history";
 import { changed, selectedTrack, studio } from "../../studio/state";
 import { selectClip } from "./clips";
 import { openClipSheet } from "./inspector";
-import { restart } from "./transport";
+import { restart, showTime } from "./transport";
 
 /** Makes one undoable edit: remembers the project, runs `fn`, then redraws, saves and updates playback. */
 export function edit(fn: () => void): void {
@@ -59,6 +59,8 @@ function afterHistory(moved: boolean): void {
   $<HTMLInputElement>("project-name").value = studio.project.name;
   changed();
   restart();
+  // The tempo and time signature can be undone too.
+  showTime();
 }
 
 export const undoEdit = () => afterHistory(undo());
