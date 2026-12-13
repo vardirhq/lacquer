@@ -7,13 +7,14 @@
  * to the sample before the current one ends.
  */
 
-import { audible, dbToGain, type Clip, type Project, type Track } from "./model";
+import { audible, dbToGain, isStretched, type Clip, type Project, type Track } from "./model";
 import { playClip } from "./clip-play";
 import { ReverbBus, TrackChain } from "./fx";
 import { playNote } from "./instruments";
 import { scheduleClicks, type ClickRule, type Segment } from "./metronome";
 import { scheduleNotes } from "./note-play";
 import { sourceAudio } from "./sources";
+import { stretchedAudio } from "./stretched";
 
 /** Queue the next cycle pass this long before the current one ends, in seconds. */
 const LOOKAHEAD = 0.3;
@@ -248,7 +249,8 @@ export class StudioPlayer {
 
   private scheduleClip(t: Track, c: Clip, seg: Segment): void {
     const audio = sourceAudio(c.sourceId);
-    const src = audio && playClip(c, audio.buffer, this.strip(t).input, seg);
+    const copy = isStretched(c) ? stretchedAudio(c) : undefined;
+    const src = audio && playClip(c, copy ?? audio.buffer, this.strip(t).input, seg, copy !== undefined);
     if (!src) return;
     src.addEventListener("ended", () => this.sources.delete(src));
     this.sources.add(src);

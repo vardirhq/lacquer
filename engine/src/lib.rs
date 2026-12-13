@@ -22,10 +22,12 @@ pub mod resample;
 pub mod spectrum;
 pub mod stems;
 pub mod stereo;
+pub mod stretch;
 pub mod targets;
 mod wasm;
 mod wasm_inspect;
 mod wasm_stems;
+mod wasm_stretch;
 pub mod width;
 pub mod yamnet;
 

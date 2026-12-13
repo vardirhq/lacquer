@@ -5,6 +5,7 @@ import { barsBeats, projectEnd } from "../../studio/model";
 import { checkpoint } from "../../studio/history";
 import { loadInstruments, missingInstruments } from "../../studio/instruments";
 import { changed, studio } from "../../studio/state";
+import { setTempo } from "../../studio/tempo";
 import { showReduction } from "./fx-window";
 import { resetMeters, showMeters } from "./mixer";
 import { status } from "./status";
@@ -139,7 +140,13 @@ function initDisplay(): void {
   $("tempo").addEventListener("change", (e) => {
     const bpm = Math.round(Number((e.target as HTMLInputElement).value) * 100) / 100;
     checkpoint();
-    if (Number.isFinite(bpm)) studio.project.tempo = Math.min(MAX_BPM, Math.max(MIN_BPM, bpm));
+    if (Number.isFinite(bpm)) {
+      const to = Math.min(MAX_BPM, Math.max(MIN_BPM, bpm));
+      // The playhead keeps its place in the bars too.
+      const at = studio.player.position() * (studio.project.tempo / to);
+      setTempo(studio.project, to);
+      seek(at);
+    }
     changed();
     showTime();
   });

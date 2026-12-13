@@ -87,7 +87,8 @@ suits a computer better than a phone. The stems come back at the song's own samp
 to the song exactly: "other" holds everything the rest don't, so nothing is lost (or choose the model's own "other").
 Play the stems together, solo or mute any of them, download each as a 24-bit WAV, all of them as a zip, or an
 instrumental or a cappella mix, or open them in Studio to rework the song: Lacquer finds the song's tempo and where its
-bars start, sets Studio's grid to match, and adds the original as a muted track to compare against. The last four
+bars start, sets Studio's grid to match with the stems following its tempo, and adds the original as a muted track to
+compare against. The last four
 splits are kept in the browser, listed on the page to open again in a moment. Nothing is uploaded.
 
 ## Coming soon
@@ -103,7 +104,9 @@ Open MIDI files too, or add an instrument track and draw notes in the piano roll
 keyboard, the computer keyboard or the on-screen keys and record them: they're played by a sampled grand
 piano, strings, brass (trumpet, trombone, French horn, tuba), woodwinds (flute, oboe, clarinet, bassoon), a drum kit
 (drum parts in MIDI files play on it) or a built-in synth. Then
-move, trim, split and fade clips, with undo for every edit, and play and mix them. It works with touch on a tablet, and phones get their own
+move, trim, split and fade clips, with undo for every edit, and play and mix them. Change a clip's speed or its pitch
+(in semitones) on its own, or let it follow the tempo: stems opened from Split do, so a new tempo plays the whole song
+faster or slower in time, and Same pitch for all changes its key. It works with touch on a tablet, and phones get their own
 views (tracks as cards, the timeline and the mixer, with the transport at the bottom) to play, edit, mix, record and
 export. The project is saved in your browser, with its files, and
 reopens where you left it. Export the mix as a WAV file, or press Master it to master it in one click without leaving Studio, and compare
