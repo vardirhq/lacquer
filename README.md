@@ -109,7 +109,9 @@ piano, strings, brass (trumpet, trombone, French horn, tuba), woodwinds (flute, 
 move, trim, split and fade clips (overlap two and they crossfade), with undo for every edit, and play and mix them,
 drawing each track's volume and pan over time in its automation lane. Change a clip's speed or its pitch
 (in semitones) on its own, or let it follow the tempo: stems opened from Split do, so a new tempo plays the whole song
-faster or slower in time, and Same pitch for all changes its key. It works with touch on a tablet, and phones get their own
+faster or slower in time, and Same pitch for all changes its key. Turn into notes finds the notes an audio clip
+plays (a bass or vocal stem, say) with [Basic Pitch](https://github.com/spotify/basic-pitch) (by Spotify, Apache
+licence), and adds them as a new instrument track below it, to replay on another sound or edit in the piano roll. It works with touch on a tablet, and phones get their own
 views (tracks as cards, the timeline and the mixer, with the transport at the bottom) to play, edit, mix, record and
 export. The project is saved in your browser, with its files, and
 reopens where you left it. Export the mix as a WAV file, or press Master it to master it in one click without leaving Studio, and compare

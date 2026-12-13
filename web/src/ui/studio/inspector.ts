@@ -1,6 +1,6 @@
 /**
  * The inspector: the selected track's channel strip; the selected clip (where
- * it starts, its length, fades and gain, its speed and pitch, with buttons to split, duplicate and
+ * it starts, its length, fades and gain, its speed and pitch, turning it into notes, with buttons to split, duplicate and
  * delete it, for touch screens) and its audio file; and removing the track.
  * On phones the clip's part opens in a sheet from the edit bar instead.
  */
@@ -16,6 +16,7 @@ import { deleteSelectedClip, duplicateSelected, splitAtPlayhead } from "./comman
 import { heardNotes } from "./notes-draw";
 import { el, instrumentPicker, trackStrip } from "./strip";
 import { openRoll } from "./piano-roll";
+import { toNotesParts, turnIntoNotes } from "./to-notes";
 import { restart } from "./transport";
 
 /** Clip gain range, in dB. */
@@ -72,7 +73,7 @@ function clipParts(c: Clip, actions = true): HTMLElement[] {
   row.append(el("span", "", "Gain"), gain, value);
   const parts = [el("div", "label", "Clip"), facts(rows), row];
   if (c.notes) parts.push(clipButton("notes", "Edit notes"));
-  else parts.push(...timeParts(c));
+  else parts.push(...timeParts(c), ...toNotesParts());
   if (!actions) return parts;
   const buttons = el("div", "insp-actions");
   for (const [action, text] of [
@@ -110,6 +111,7 @@ const CLIP_ACTIONS: Record<string, () => unknown> = {
   delete: deleteSelectedClip,
   notes: () => openRoll(studio.selectedClip),
   "pitch-all": pitchForAll,
+  "to-notes": turnIntoNotes,
 };
 
 /** On phones: the selected clip's facts and gain in a sheet, opened from the edit bar. */
@@ -159,6 +161,10 @@ export function initInspector(): void {
   }
   $("m-sheet").addEventListener("click", (e) => {
     if ((e.target as HTMLElement).closest("[data-clip-action=pitch-all]")) return pitchForAll();
+    if ((e.target as HTMLElement).closest("[data-clip-action=to-notes]")) {
+      $<HTMLDialogElement>("m-sheet").close();
+      return void turnIntoNotes();
+    }
     if (!(e.target as HTMLElement).closest("[data-clip-action=notes]")) return;
     $<HTMLDialogElement>("m-sheet").close();
     openRoll(studio.selectedClip);
