@@ -145,11 +145,21 @@ export const sourceTime = (c: Clip, t: number) => c.offset + t * clipSpeed(c);
 /** Whether a clip plays its audio at another speed or pitch than recorded. */
 export const isStretched = (c: Clip) => !c.notes && (clipSpeed(c) !== 1 || (c.semitones ?? 0) !== 0);
 
+/** A clip as it plays on its track: its fades widened where it crosses another clip (see crossfade.ts). */
+export interface Faded extends Clip {
+  /** Whether each fade is a crossfade, shaped for equal power, rather than a straight line. */
+  crossIn?: boolean;
+  crossOut?: boolean;
+}
+
+/** A fade's level `x` of the way through it: straight, or a quarter sine for a crossfade (equal power). */
+const fadeShape = (x: number, cross?: boolean) => (cross ? Math.sin((x * Math.PI) / 2) : x);
+
 /** A clip's gain `t` seconds into it, with its fades: what the player plays and the waveform shows. */
-export function clipGainAt(c: Clip, t: number): number {
-  const fadeIn = c.fadeIn > 0 ? Math.min(1, Math.max(0, t / c.fadeIn)) : 1;
-  const fadeOut = c.fadeOut > 0 ? Math.min(1, Math.max(0, (c.duration - t) / c.fadeOut)) : 1;
-  return c.gain * Math.min(fadeIn, fadeOut);
+export function clipGainAt(c: Faded, t: number): number {
+  const rise = c.fadeIn > 0 ? Math.min(1, Math.max(0, t / c.fadeIn)) : 1;
+  const fall = c.fadeOut > 0 ? Math.min(1, Math.max(0, (c.duration - t) / c.fadeOut)) : 1;
+  return c.gain * Math.min(fadeShape(rise, c.crossIn), fadeShape(fall, c.crossOut));
 }
 
 /** A new track with no clips yet, for recording into. */

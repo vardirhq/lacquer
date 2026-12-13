@@ -6,6 +6,7 @@
  */
 
 import { playClip } from "./clip-play";
+import { crossfaded } from "./crossfade";
 import { MAX_TAIL, ReverbBus, TrackChain } from "./fx";
 import { loadInstruments } from "./instruments";
 import { audible, dbToGain, isStretched, projectEnd, type Project } from "./model";
@@ -54,7 +55,7 @@ export async function renderMix(p: Project, range: RenderRange, sampleRate: numb
     const send = ctx.createGain();
     send.gain.value = dbToGain(t.fx.send);
     pan.connect(send).connect(reverb.input);
-    for (const c of t.clips) {
+    for (const c of crossfaded(t)) {
       const audio = sourceAudio(c.sourceId);
       const copy = isStretched(c) ? stretchedAudio(c) : undefined;
       if (audio) playClip(c, copy ?? audio.buffer, chain.input, seg, copy !== undefined);
