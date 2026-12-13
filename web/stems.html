@@ -45,6 +45,7 @@
               <button type="button" class="chip" data-value="standard"><span class="chip-value">4 stems</span><span class="chip-sub">Vocals, drums, bass, other · 88 MB</span></button>
               <button type="button" class="chip" data-value="best"><span class="chip-value">Best</span><span class="chip-sub">Cleanest vocals, guitar and piano if there · 518 MB, slow without a graphics card</span></button>
             </div>
+            <p class="muted small" id="mode-note" hidden></p>
           </div>
           <div class="drop-actions">
             <button type="button" class="btn btn-primary btn-lg" id="choose">Choose a file</button>
@@ -135,7 +136,9 @@
     </template>
 
     <footer class="footer muted small">
-      Separation by <a href="https://github.com/adefossez/demucs">Demucs v4</a> (htdemucs, by Meta, MIT licence), run with ONNX Runtime Web.
+      Separation by <a href="https://github.com/adefossez/demucs">Demucs v4</a> (htdemucs, by Meta, MIT licence) and, in Best,
+      <a href="https://huggingface.co/KimberleyJSN/melbandroformer">Mel-Band RoFormer</a> vocals (by Kimberley Jensen, MIT licence),
+      run with ONNX Runtime Web.
       Free and open source under <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a>.
     </footer>
 

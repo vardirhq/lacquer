@@ -9,6 +9,7 @@
  */
 
 import * as ort from "onnxruntime-web/webgpu";
+import { hasGpu } from "../lib/gpu";
 
 /** The ways to split: four stems; six (guitar and piano kept when the song has them); or the vocals model, then six. */
 export type StemMode = "standard" | "best" | "six";
@@ -150,16 +151,6 @@ export async function loadManifest(base: string): Promise<StemManifest> {
     // Old models stay until next time.
   }
   return manifest;
-}
-
-async function hasGpu(): Promise<boolean> {
-  const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
-  if (!gpu) return false;
-  try {
-    return (await gpu.requestAdapter()) !== null;
-  } catch {
-    return false;
-  }
 }
 
 /** Threads for the CPU: all cores, up to 8, when the page is cross-origin isolated (stems.html's service worker); else one. */
