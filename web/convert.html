@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101112" />
+    <meta name="description" content="Convert audio files between WAV and FLAC, sample rates and bit depths, with dither. Runs in your browser; nothing is uploaded." />
+    <title>Convert · Lacquer</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./">
+        <img class="logo" src="./logo.svg" alt="Lacquer" width="120" height="28" />
+        <span class="badge">Convert</span>
+      </a>
+      <div class="topbar-meta">
+        <span class="private">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+          </svg>
+          <span class="wide-only">Processed on this device.</span> Nothing is uploaded.
+        </span>
+        <a href="./"><span class="wide-only">All tools</span><span class="narrow-only">Tools</span></a>
+      </div>
+    </header>
+
+    <main>
+      <!-- 1 · Empty -->
+      <div id="view-empty" class="view enter">
+        <section class="dropzone">
+          <svg class="record" width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
+            <circle cx="66" cy="66" r="64" fill="#1C1E21" stroke="#2E3135" stroke-width="2" />
+            <circle cx="66" cy="66" r="48" fill="none" stroke="#2A2D30" />
+            <circle cx="66" cy="66" r="34" fill="none" stroke="#2A2D30" />
+            <circle cx="66" cy="66" r="20" fill="#F2B544" />
+            <circle cx="66" cy="66" r="3" fill="#101112" />
+          </svg>
+          <h1>Convert audio files</h1>
+          <p class="lede">Drop one file or a batch. Choose WAV or FLAC, a bit depth and a sample rate; Lacquer converts them with dither at 16 bits and a clean resampling filter. Nothing is uploaded.</p>
+          <div class="drop-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="choose">Choose files</button>
+            <span class="muted small">or drag them anywhere on this page</span>
+          </div>
+          <input type="file" id="file" accept="audio/*,.wav,.flac,.mp3" multiple hidden />
+          <p class="error" id="empty-error" role="alert" hidden></p>
+        </section>
+      </div>
+
+      <!-- 2 · Tracks -->
+      <div id="view-tracks" class="view" hidden>
+        <section class="panel level-head">
+          <div>
+            <h1 class="h-section" tabindex="-1" id="tracks-title"></h1>
+            <p class="muted" id="tracks-status" aria-live="polite"></p>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn btn-ghost" id="add">Add tracks</button>
+            <button type="button" class="btn btn-ghost" id="clear">Start over</button>
+          </div>
+        </section>
+
+        <section class="panel level-settings">
+          <div class="adjust-row">
+            <span class="label" id="container-label">Format</span>
+            <div class="chips" role="group" aria-labelledby="container-label" id="container">
+              <button type="button" class="chip" data-value="flac"><span class="chip-value">FLAC</span><span class="chip-sub">Lossless, about half the size</span></button>
+              <button type="button" class="chip" data-value="wav"><span class="chip-value">WAV</span><span class="chip-sub">Uncompressed, opens anywhere</span></button>
+            </div>
+          </div>
+          <div class="adjust-row">
+            <span class="label" id="format-label">Bit depth</span>
+            <div class="chips" role="group" aria-labelledby="format-label" id="format">
+              <button type="button" class="chip chip-sm" data-value="16"><span class="chip-value">16-bit, dithered</span></button>
+              <button type="button" class="chip chip-sm" data-value="24"><span class="chip-value">24-bit</span></button>
+              <button type="button" class="chip chip-sm" data-value="32f" id="format-32f"><span class="chip-value">32-bit float (WAV)</span></button>
+            </div>
+          </div>
+          <div class="adjust-row">
+            <span class="label" id="rate-label">Sample rate</span>
+            <div class="chips" role="group" aria-labelledby="rate-label" id="rate">
+              <button type="button" class="chip chip-sm" data-value="keep"><span class="chip-value">Keep</span></button>
+              <button type="button" class="chip chip-sm" data-value="44100"><span class="chip-value">44.1 kHz</span></button>
+              <button type="button" class="chip chip-sm" data-value="48000"><span class="chip-value">48 kHz</span></button>
+              <button type="button" class="chip chip-sm" data-value="88200"><span class="chip-value">88.2 kHz</span></button>
+              <button type="button" class="chip chip-sm" data-value="96000"><span class="chip-value">96 kHz</span></button>
+            </div>
+          </div>
+          <p class="muted small" id="target-note"></p>
+          <div class="level-go">
+            <button type="button" class="btn btn-primary btn-lg" id="match">Convert</button>
+            <button type="button" class="btn btn-outline" id="download-all" hidden>Download all (.zip)</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <ul class="level-list" id="level-list"></ul>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer muted small">
+      Free and open source under <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a>.
+    </footer>
+
+    <div class="drag-overlay" id="drag-overlay" hidden><span>Drop to add</span></div>
+    <script type="module" src="./src/convert.ts"></script>
+  </body>
+</html>

@@ -101,10 +101,14 @@ track turned up so far that its peaks would pass −1 dBTP goes through the true
 beforehand which tracks that is and by how much. Download each track as a WAV (24-bit, or 16-bit with dither) or all of
 them as a zip.
 
-## Coming soon
+## Convert
 
-The [home page](https://vardirhq.github.io/lacquer/) lists the tools, and the one on the way: **Convert**, for format,
-sample rate and bit depth.
+[Convert](https://vardirhq.github.io/lacquer/convert.html) changes the format, bit depth and sample rate of one file or
+a batch: WAV, FLAC or MP3 in; WAV (16-bit, 24-bit or 32-bit float) or FLAC (16 or 24-bit) out, at the file's own
+rate or 44.1, 48, 88.2 or 96 kHz. A 16-bit file converted without resampling keeps its exact samples, so WAV to FLAC
+and back loses nothing; anything finer brought down to 16 bits gets TPDF dither. Resampling uses the same filter as
+Stems, which keeps up to 97% of the lower rate's highest frequency. FLAC is written by Lacquer's own encoder, about
+half the size of WAV.
 
 **[Studio](https://vardirhq.github.io/lacquer/studio.html)** is in preview: a multitrack editor that masters in one
 click. It's laid out like a DAW: a control bar with the position in bars and beats, a ruler with a cycle range, an
@@ -129,7 +133,7 @@ as one file, with its audio, to keep a copy or carry on on another computer. See
 
 ## Status
 
-Lacquer is an **early beta**. Everything above, apart from the tools marked coming soon, works today. Next up: running the listening tests against commercial services, and settings tuned per genre.
+Lacquer is an **early beta**. Everything above works today. Next up: running the listening tests against commercial services, and settings tuned per genre.
 See the [roadmap](docs/ROADMAP.md) for the full list, and the [architecture notes](docs/ARCHITECTURE.md)
 for how the engine fits together.
 

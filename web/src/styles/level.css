@@ -1,4 +1,4 @@
-/* The Match loudness page (level.html). Shares base, components, views and motion with the other tools. */
+/* The Match loudness and Convert pages (level.html, convert.html): a batch of tracks, settings, and the results. */
 
 .chip-sub { font-size: 12px; color: var(--muted); }
 .chip[aria-pressed="true"] .chip-sub { color: inherit; opacity: 0.8; }
@@ -28,3 +28,4 @@
   .level-settings .chip { flex: 1 1 140px; }
   .level-go .btn { width: 100%; }
 }
+.chip:disabled { opacity: 0.4; cursor: default; }
