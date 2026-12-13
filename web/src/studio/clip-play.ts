@@ -1,20 +1,35 @@
-/** Plays one clip into a node, with its fades: shared by live playback and rendering the mix. */
+/** Plays one clip into a node, with its fades and crossfades: shared by live playback and rendering the mix. */
 
 import type { Segment } from "./metronome";
-import { clipGainAt, clipSpeed, sourceTime, type Clip } from "./model";
+import { clipGainAt, clipSpeed, sourceTime, type Faded } from "./model";
+
+/** Points in a crossfade's curve: the gain is interpolated straight between them. */
+const CURVE_POINTS = 64;
 
 /**
- * Schedules a clip's gain with its fades (linear ramps), for a clip that
- * starts playing `from` seconds into itself at context time `at`.
+ * Schedules a clip's gain with its fades, for a clip that starts playing
+ * `from` seconds into itself at context time `at`: straight ramps for fades,
+ * equal-power curves for crossfades.
  */
-export function fadeGain(g: AudioParam, c: Clip, from: number, at: number): void {
+export function fadeGain(g: AudioParam, c: Faded, from: number, at: number): void {
   const time = (t: number) => at + t - from;
-  g.setValueAtTime(clipGainAt(c, from), at);
-  if (from < c.fadeIn) g.linearRampToValueAtTime(c.gain, time(c.fadeIn));
-  if (c.fadeOut <= 0) return;
-  const fadeStart = c.duration - c.fadeOut;
-  if (from < fadeStart) g.setValueAtTime(c.gain, time(fadeStart));
-  g.linearRampToValueAtTime(0, time(c.duration));
+  const outStart = c.duration - c.fadeOut;
+  const fade = (a: number, b: number, cross: boolean | undefined, to: number) => {
+    if (b <= a) return;
+    if (cross) {
+      const curve = Float32Array.from({ length: CURVE_POINTS }, (_, i) =>
+        clipGainAt(c, a + ((b - a) * i) / (CURVE_POINTS - 1)),
+      );
+      g.setValueCurveAtTime(curve, time(a), b - a);
+    } else {
+      g.setValueAtTime(clipGainAt(c, a), time(a));
+      g.linearRampToValueAtTime(to, time(b));
+    }
+  };
+  if (from < c.fadeIn) fade(from, c.fadeIn, c.crossIn, c.gain);
+  const steady = Math.max(from, c.fadeIn);
+  if (steady < outStart) g.setValueAtTime(c.gain, time(steady));
+  if (c.fadeOut > 0) fade(Math.max(from, outStart), c.duration, c.crossOut, 0);
 }
 
 /**
@@ -25,7 +40,7 @@ export function fadeGain(g: AudioParam, c: Clip, from: number, at: number): void
  * the clip is outside the segment.
  */
 export function playClip(
-  c: Clip,
+  c: Faded,
   buffer: AudioBuffer,
   dest: AudioNode,
   seg: Segment,

@@ -7,8 +7,9 @@
  * to the sample before the current one ends.
  */
 
-import { audible, dbToGain, isStretched, type Clip, type Project, type Track } from "./model";
+import { audible, dbToGain, isStretched, type Faded, type Project, type Track } from "./model";
 import { playClip } from "./clip-play";
+import { crossfaded } from "./crossfade";
 import { ReverbBus, TrackChain } from "./fx";
 import { playNote } from "./instruments";
 import { scheduleClicks, type ClickRule, type Segment } from "./metronome";
@@ -233,7 +234,7 @@ export class StudioPlayer {
   private queue(seg: Segment): void {
     const p = this.project!;
     this.segments = [...this.segments.filter((s) => s.at + s.to - s.from > this.ctx!.currentTime), seg];
-    for (const t of p.tracks) for (const c of t.clips) this.scheduleClip(t, c, seg);
+    for (const t of p.tracks) for (const c of crossfaded(t)) this.scheduleClip(t, c, seg);
     const c = p.cycle;
     const loops = this.cycling && c.on && seg.to === c.end && c.end > c.start;
     const endsAt = seg.at + seg.to - seg.from;
@@ -247,7 +248,7 @@ export class StudioPlayer {
     );
   }
 
-  private scheduleClip(t: Track, c: Clip, seg: Segment): void {
+  private scheduleClip(t: Track, c: Faded, seg: Segment): void {
     const audio = sourceAudio(c.sourceId);
     const copy = isStretched(c) ? stretchedAudio(c) : undefined;
     const src = audio && playClip(c, copy ?? audio.buffer, this.strip(t).input, seg, copy !== undefined);

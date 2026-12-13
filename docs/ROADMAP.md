@@ -86,8 +86,9 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
 - [x] Speed and pitch: each audio clip's speed (50 to 200%) and pitch (±12 semitones), stretched by the engine (a
   phase vocoder in two bands, the hits kept in time to the millisecond); clips that follow the tempo (stems from Split
   do) move and stretch with it, as clips of notes do; Same pitch for all changes a song's key
-- [ ] Editing, next: crossfades where clips overlap (today both play), a pointer tool for selecting several clips,
-  and formants kept when a voice is shifted
+- [x] Crossfades: where clips on a track overlap, they cross over the overlap with equal-power curves (drawn on the
+  clips), so the level holds steady; move or trim a clip to change one, pull them apart to remove it
+- [ ] Editing, next: a pointer tool for selecting several clips, and formants kept when a voice is shifted
 - [x] Step 3, effects: an EQ (low cut, low and high shelves, a mid bell, with its curve) and a compressor (with gain
   reduction shown) on every track, and a reverb send on every track to one shared reverb with its own return strip
 - [ ] Effects, next: more insert slots and effect types (delay, saturation), effects on the master, and automation

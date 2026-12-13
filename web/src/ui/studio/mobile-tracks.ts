@@ -6,6 +6,7 @@
  */
 
 import { $ } from "../../lib/dom";
+import { crossfaded } from "../../studio/crossfade";
 import { audible, clipGainAt, projectEnd, sourceTime, type Track } from "../../studio/model";
 import { PEAKS_PER_SECOND, sourceAudio } from "../../studio/sources";
 import { studio } from "../../studio/state";
@@ -26,7 +27,7 @@ function drawOverview(canvas: HTMLCanvasElement, t: Track): void {
   const g = canvas.getContext("2d")!;
   g.fillStyle = WAVE_COLOR;
   const perPx = span() / w;
-  for (const c of t.clips) {
+  for (const c of crossfaded(t)) {
     if (c.notes) {
       paintNotes(g, c, { x0: c.start / perPx, w: c.duration / perPx, h });
       continue;

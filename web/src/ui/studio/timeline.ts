@@ -2,7 +2,9 @@
 
 import { $ } from "../../lib/dom";
 import { instrumentName } from "../../studio/instruments";
-import { audible, clipGainAt, clipSpeed, projectEnd, type Clip, type Track } from "../../studio/model";
+import { crossfadedClip } from "../../studio/crossfade";
+import { findClip } from "../../studio/edit";
+import { audible, clipGainAt, clipSpeed, projectEnd, type Clip, type Faded, type Track } from "../../studio/model";
 import { PEAKS_PER_SECOND, sourceAudio } from "../../studio/sources";
 import { selectedTrack, studio } from "../../studio/state";
 import { drawNotes } from "./notes-draw";
@@ -17,6 +19,8 @@ const TAIL_SECONDS = 30;
 const MAX_CANVAS_PX = 4096;
 const WAVE_COLOR = "#f2b544";
 const FADE_COLOR = "rgba(232, 230, 225, 0.75)";
+/** Points along a drawn fade. */
+const FADE_STEPS = 24;
 
 /** The timeline's length in seconds: the project plus a tail, and at least the visible width. */
 export function timelineSeconds(): number {
@@ -25,8 +29,10 @@ export function timelineSeconds(): number {
 }
 
 /** Draws a clip's waveform, shaped by its gain and fades, or its notes. */
-export function drawWave(canvas: HTMLCanvasElement, clip: Clip, widthPx: number): void {
-  if (clip.notes) return drawNotes(canvas, clip, widthPx);
+export function drawWave(canvas: HTMLCanvasElement, plain: Clip, widthPx: number): void {
+  if (plain.notes) return drawNotes(canvas, plain, widthPx);
+  const track = findClip(studio.project, plain.id)?.track;
+  const clip = track ? crossfadedClip(track, plain) : plain;
   const audio = sourceAudio(clip.sourceId);
   if (!audio) return;
   const scale = Math.min(window.devicePixelRatio || 1, 2);
@@ -48,19 +54,23 @@ export function drawWave(canvas: HTMLCanvasElement, clip: Clip, widthPx: number)
   drawFades(g, clip, w, h);
 }
 
-/** Draws each fade as a line from silence to full level. */
-function drawFades(g: CanvasRenderingContext2D, clip: Clip, w: number, h: number): void {
+/** Draws each fade as a line from silence to full level: straight, or curved for a crossfade. */
+function drawFades(g: CanvasRenderingContext2D, clip: Faded, w: number, h: number): void {
   const px = w / clip.duration;
+  const level = (t: number) => h - clipGainAt({ ...clip, gain: 1 }, t) * h;
   g.strokeStyle = FADE_COLOR;
   g.lineWidth = Math.max(1, h / 64);
   g.beginPath();
-  if (clip.fadeIn > 0) {
-    g.moveTo(0, h);
-    g.lineTo(clip.fadeIn * px, 0);
-  }
-  if (clip.fadeOut > 0) {
-    g.moveTo(w - clip.fadeOut * px, 0);
-    g.lineTo(w, h);
+  for (const [a, b] of [
+    [0, clip.fadeIn],
+    [clip.duration - clip.fadeOut, clip.duration],
+  ]) {
+    if (b <= a) continue;
+    for (let i = 0; i <= FADE_STEPS; i++) {
+      const t = a + ((b - a) * i) / FADE_STEPS;
+      if (i === 0) g.moveTo(t * px, level(t));
+      else g.lineTo(t * px, level(t));
+    }
   }
   g.stroke();
 }
