@@ -80,8 +80,13 @@ with [Demucs v4](https://github.com/adefossez/demucs) (by Meta, MIT licence), a 
 browser with ONNX Runtime Web: on the graphics card where the browser has WebGPU, otherwise, much more slowly, on the
 processor, using every core (on 4 cores, about 1.3× the song's length). By default it splits automatically (a 58 MB
 six-stem model): guitar and piano get stems of their own only when the song has them, and otherwise stay in "other".
-Or choose four stems (88 MB), or four at the best quality (four fine-tuned models, 351 MB, four times as long, a little
-cleaner). The models are downloaded the first time and kept by the browser. It needs about 4 GB of memory, so it
+Or choose four stems (88 MB), or Best (518 MB): first a model made only for vocals,
+[Mel-Band RoFormer](https://huggingface.co/KimberleyJSN/melbandroformer) (by Kimberley Jensen, MIT licence), takes the
+vocals out, then the six-stem model splits what's left. On six clips of the MUSDB18 test set with clear singing, Best's
+vocals came out 3.0 dB cleaner than Automatic's (median signal-to-distortion ratio 12.9 dB against 10.0 dB, better on
+every clip), the instrumental 2.6 dB cleaner, and the drums 0.5 dB. It is much slower without a graphics card: on 4
+processor cores, about 12 to 20 times the song's length. The models are downloaded the first time and kept by the
+browser. It needs about 4 GB of memory, so it
 suits a computer better than a phone. The stems come back at the song's own sample rate, and by default they add up
 to the song exactly: "other" holds everything the rest don't, so nothing is lost (or choose the model's own "other").
 Play the stems together, solo or mute any of them, download each as a 24-bit WAV, all of them as a zip, or an

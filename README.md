@@ -24,7 +24,8 @@ phones get their own views.
 ![Studio: drums, bass, keys and vocals on four tracks, with the inspector open beside them](docs/images/studio.png)
 
 **✂️ [Stems](https://vardirhq.github.io/lacquer/stems.html).** Split any song into vocals, drums, bass and the rest,
-with guitar and piano when the song has them. The stems add back up to the song exactly. Download them, make an
+with guitar and piano when the song has them. Best mode adds a dedicated vocals model for the cleanest vocals and
+instrumentals. The stems add back up to the song exactly. Download them, make an
 instrumental or an a cappella, or open them in Studio already lined up to the song's tempo.
 
 **🎹 Turn into notes.** In Studio, turn a bass line or a melody into notes, then play them on another instrument or

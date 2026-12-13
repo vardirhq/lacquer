@@ -64,8 +64,11 @@ The same engine, the same privacy: everything runs in the browser and nothing is
   - [x] For reworking songs: stems at the song's own rate that add up to it exactly, and Open in Studio setting the
     grid to the song's tempo and bars (found by the engine), with the original as a muted reference track
   - [x] Splits kept in the browser (the last four), listed to open again in a moment
-  - [x] Six stems (guitar and piano), a best quality mode (the four fine-tuned models), and instrumental and a cappella
-    mixes to download
+  - [x] Six stems (guitar and piano), and instrumental and a cappella mixes to download
+  - [x] Best: a vocals-only model (Mel-Band RoFormer) first, then six stems from the rest: vocals 3.0 dB cleaner on
+    MUSDB18 test clips, replacing the four fine-tuned Demucs models
+  - [ ] Next, for splitting: finer parts within a stem (kick, snare and cymbals; lead and backing vocals), and Best's
+    speed on graphics cards (not measured yet)
   - [x] Automatic: the six-stem model by default, keeping a guitar or piano stem only when it holds the instrument for
     at least 4 s (otherwise it goes into "other", so the stems still add up)
   - [x] Turn a stem into notes (audio to MIDI): Turn into notes on any audio clip in Studio, with Basic Pitch, at the

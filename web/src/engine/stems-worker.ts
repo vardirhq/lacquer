@@ -2,14 +2,23 @@
 /**
  * Splits a song into stems off the main thread: brings the song to the
  * models' rate, loads each model of the chosen mode in turn and separates
- * segment by segment, finds the beat grid, and brings the stems back to the
- * song's rate.
+ * segment by segment (in the best mode, the vocals model first, then Demucs
+ * on the song less the vocals), finds the beat grid, and brings the stems
+ * back to the song's rate.
  */
 
-import init, { stems_grid, stems_inverse, stems_resample, stems_spectrogram } from "../wasm/engine.js";
-import { loadManifest, loadStemModel, prefetch, type Backend } from "../stems/model";
+import init, {
+  stems_grid,
+  stems_inverse,
+  stems_resample,
+  stems_spectrogram,
+  vocals_audio,
+  vocals_spectrogram,
+} from "../wasm/engine.js";
+import { loadManifest, loadStemModel, loadVocalsModel, type Backend, type ModelFile, prefetch } from "../stems/model";
 import { foldAbsent } from "../stems/presence";
-import { separate, type Spectral } from "../stems/separate";
+import { separate, type SegmentProgress, type Spectral } from "../stems/separate";
+import { separateVocals, type VocalsSpectral } from "../stems/vocals";
 import { STEMS_RATE, type BeatGrid, type StemsReply, type StemsRequest } from "./stems";
 
 const ready = init();
@@ -21,6 +30,16 @@ const spectral: Spectral = {
   spectrogram: (left, right) => stems_spectrogram(left, right),
   inverse: (spec, wave, sources) => stems_inverse(spec, wave, sources),
 };
+
+const vocalsSpectral: VocalsSpectral = {
+  spectrogram: (left, right) => vocals_spectrogram(left, right),
+  audio: (spec, mask, indices, length) => vocals_audio(spec, mask, indices, length),
+};
+
+/** Each part's share of the progress bar: the vocals model takes most of the time in the best mode. */
+const WORK: Record<"vocals" | "demucs", number> = { vocals: 4, demucs: 1 };
+/** Parts of the bar, as whole steps. */
+const STEPS = 1000;
 
 /** Bars of four: what nearly all songs made to a click use. */
 const BEATS_PER_BAR = 4;
@@ -66,30 +85,76 @@ interface Separated {
   threads: number;
 }
 
-/** Runs each model of the request's mode in turn over `song` (at the model's rate), keeping the sources it gives. */
+/** `song` less `part`, channel by channel. */
+const less = (song: Float32Array[], part: Float32Array[]) => song.map((ch, c) => ch.map((v, i) => v - part[c][i]));
+
+interface Part {
+  request: StemsRequest;
+  file: ModelFile;
+  index: number;
+  count: number;
+  prefer?: Backend;
+  /** Called once the model has loaded, before its first segment. */
+  onLoaded: (backend: Backend, threads: number) => void;
+  onSegment: SegmentProgress;
+}
+
+/** Separates `input` with one model, keeping the sources the mode keeps from it. */
+async function runPart(p: Part, input: Float32Array[]): Promise<Separated> {
+  const { request, file } = p;
+  const manifest = await loadManifest(request.base);
+  const onDownload = (loaded: number, total: number) =>
+    reply({ kind: "download", loaded, total, part: p.index + 1, parts: p.count });
+  if (file.kind === "vocals") {
+    const model = await loadVocalsModel(request.base, manifest, file, onDownload, p.prefer);
+    const { backend, threads } = model;
+    using = backend;
+    p.onLoaded(backend, threads);
+    const vocals = await separateVocals(model, vocalsSpectral, input, p.onSegment).finally(() => void model.release());
+    return { sources: ["vocals"], stems: [vocals], backend, threads };
+  }
+  const model = await loadStemModel(request.base, manifest, file, onDownload, p.prefer);
+  const { backend, threads } = model;
+  using = backend;
+  p.onLoaded(backend, threads);
+  const result = await separate(model, spectral, { left: input[0], right: input[1] }, p.onSegment).finally(
+    () => void model.release(),
+  );
+  const kept = result.sources.flatMap((name, s) => (!file.keep || file.keep.includes(name) ? [s] : []));
+  return { sources: kept.map((s) => result.sources[s]), stems: kept.map((s) => result.stems[s]), backend, threads };
+}
+
+/**
+ * Runs each model of the request's mode in turn over `song` (at the model's
+ * rate). After the vocals model, the models that follow split the song less
+ * the vocals.
+ */
 async function separateAll(request: StemsRequest, song: Float32Array[], prefer?: Backend): Promise<Separated> {
   const manifest = await loadManifest(request.base);
-  const parts = manifest.modes[request.mode].models;
-  await prefetch(request.base, parts, (loaded, total, part, count) =>
+  const files = manifest.modes[request.mode].models;
+  await prefetch(request.base, files, (loaded, total, part, count) =>
     reply({ kind: "download", loaded, total, part, parts: count }),
   );
+  const weights = files.map((f) => WORK[f.kind ?? "demucs"]);
+  const all = weights.reduce((a, b) => a + b, 0);
   const out: Separated = { sources: [], stems: [], backend: "cpu", threads: 0 };
-  for (const [i, part] of parts.entries()) {
-    const onDownload = (loaded: number, total: number) =>
-      reply({ kind: "download", loaded, total, part: i + 1, parts: parts.length });
-    const model = await loadStemModel(request.base, manifest, part, onDownload, prefer);
-    const { backend, threads } = model;
-    Object.assign(out, { backend, threads });
-    using = backend;
-    if (i === 0) reply({ kind: "separating", done: 0, total: 0, backend, threads });
-    const result = await separate(model, spectral, { left: song[0], right: song[1] }, (done, total) =>
-      reply({ kind: "separating", done: i * total + done, total: total * parts.length, backend, threads }),
-    ).finally(() => void model.release());
-    for (const [s, name] of result.sources.entries()) {
-      if (part.keep && part.keep !== name) continue;
-      out.sources.push(name);
-      out.stems.push(result.stems[s]);
-    }
+  let input = song;
+  let before = 0;
+  for (const [index, file] of files.entries()) {
+    const share = weights[index] / all;
+    const onLoaded = (backend: Backend, threads: number) => {
+      Object.assign(out, { backend, threads });
+      if (index === 0) reply({ kind: "separating", done: 0, total: 0, backend, threads });
+    };
+    const onSegment = (done: number, total: number) => {
+      const step = Math.round(STEPS * (before + (share * done) / total));
+      reply({ kind: "separating", done: step, total: STEPS, backend: out.backend, threads: out.threads });
+    };
+    const part = await runPart({ request, file, index, count: files.length, prefer, onLoaded, onSegment }, input);
+    out.sources.push(...part.sources);
+    out.stems.push(...part.stems);
+    if (file.kind === "vocals") input = less(input, part.stems[0]);
+    before += share;
   }
   return out;
 }
@@ -101,9 +166,9 @@ async function split(request: StemsRequest, prefer?: Backend): Promise<void> {
   const separated = await separateAll(request, song, prefer);
   const { backend, threads } = separated;
   reply({ kind: "finishing" });
-  // Six stems: guitar and piano only when the song has them.
+  // Six stems (also in the best mode): guitar and piano only when the song has them.
   const { sources, stems: atModelRate } =
-    request.mode === "six" ? foldAbsent(separated.sources, separated.stems, song, STEMS_RATE) : separated;
+    request.mode === "standard" ? separated : foldAbsent(separated.sources, separated.stems, song, STEMS_RATE);
   const grid = beatGrid(song, sources, atModelRate);
   const stems = atModelRate.map((source) => source.map((ch) => convert(ch, STEMS_RATE, rate, left.length)));
   const seconds = (performance.now() - started) / 1000;
