@@ -34,6 +34,10 @@ export interface SegmentOut {
 export interface StemModel {
   info: StemModelInfo;
   backend: Backend;
+  /** CPU threads in use; 0 on the graphics card. */
+  threads: number;
+  /** Frees the model's memory. */
+  release(): Promise<void>;
   /** `mix` is [channel][sample]; `mag` is the mix's spectrogram, [channel × re/im][bin][frame]. */
   run(mix: Float32Array, mag: Float32Array): Promise<SegmentOut>;
 }
@@ -65,9 +69,14 @@ async function modelBytes(base: string, info: StemModelInfo, onProgress?: Progre
   const hit = await cache?.match(url);
   if (hit) return new Uint8Array(await hit.arrayBuffer());
   const bytes = await download(url, info.bytes, onProgress);
-  if (cache) {
-    for (const old of await cache.keys()) if (old.url !== url) await cache.delete(old);
-    await cache.put(url, new Response(bytes.slice()));
+  try {
+    if (cache) {
+      for (const old of await cache.keys()) if (old.url !== url) await cache.delete(old);
+      await cache.put(url, new Response(bytes.slice()));
+    }
+  } catch (err) {
+    // Out of storage, or private browsing: the model works, it's just downloaded again next time.
+    console.warn("Couldn't keep the stems model in this browser.", err);
   }
   return bytes;
 }
@@ -82,21 +91,28 @@ async function hasGpu(): Promise<boolean> {
   }
 }
 
-/** Downloads (or reads from the cache) and loads the model. `base` is the absolute URL of the stems folder. */
-export async function loadStemModel(base: string, onProgress?: Progress, prefer?: Backend): Promise<StemModel> {
-  const response = await fetch(new URL("model.json", base), { cache: "no-cache" });
-  if (!response.ok) throw new Error(`The stems model isn't on this site (HTTP ${response.status}).`);
-  const info = (await response.json()) as StemModelInfo;
-  const bytes = await modelBytes(base, info, onProgress);
-  const backend: Backend = prefer ?? ((await hasGpu()) ? "gpu" : "cpu");
-  // Threads need a cross-origin isolated page, which GitHub Pages can't give.
-  ort.env.wasm.numThreads = globalThis.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency) : 1;
-  const session = await ort.InferenceSession.create(bytes, {
+/** Threads for the CPU: all cores, up to 8, when the page is cross-origin isolated (stems.html's service worker); else one. */
+export function cpuThreads(): number {
+  return globalThis.crossOriginIsolated ? Math.max(1, Math.min(8, navigator.hardwareConcurrency || 1)) : 1;
+}
+
+function createSession(bytes: Uint8Array, backend: Backend): Promise<ort.InferenceSession> {
+  ort.env.wasm.numThreads = cpuThreads();
+  return ort.InferenceSession.create(bytes, {
     executionProviders: [backend === "gpu" ? "webgpu" : "wasm"],
     graphOptimizationLevel: "all",
   });
+}
+
+/** True if every value is a number: a graphics driver that miscomputes tends to give NaN or infinity. */
+function finite(values: Float32Array): boolean {
+  for (let i = 0; i < values.length; i += 7) if (!Number.isFinite(values[i])) return false;
+  return true;
+}
+
+function runner(info: StemModelInfo, session: ort.InferenceSession): StemModel["run"] {
   const { segment, bins, frames, sources } = info;
-  const run = async (mix: Float32Array, mag: Float32Array): Promise<SegmentOut> => {
+  return async (mix, mag) => {
     const out = await session.run({
       mix: new ort.Tensor("float32", mix, [1, 2, segment]),
       mag: new ort.Tensor("float32", mag, [1, 4, bins, frames]),
@@ -104,7 +120,31 @@ export async function loadStemModel(base: string, onProgress?: Progress, prefer?
     const spec = (await out.spec.getData()) as Float32Array;
     const wave = (await out.wave.getData()) as Float32Array;
     if (spec.length !== sources.length * 4 * bins * frames) throw new Error("The model gave an unexpected shape.");
+    if (!finite(spec) || !finite(wave)) throw new Error("The model gave invalid numbers.");
     return { spec, wave };
   };
-  return { info, backend, run };
+}
+
+/**
+ * Downloads (or reads from the cache) and loads the model. `base` is the
+ * absolute URL of the stems folder. If the graphics card can't load it, the
+ * CPU does.
+ */
+export async function loadStemModel(base: string, onProgress?: Progress, prefer?: Backend): Promise<StemModel> {
+  const response = await fetch(new URL("model.json", base), { cache: "no-cache" });
+  if (!response.ok) throw new Error(`The stems model isn't on this site (HTTP ${response.status}).`);
+  const info = (await response.json()) as StemModelInfo;
+  const bytes = await modelBytes(base, info, onProgress);
+  let backend: Backend = prefer ?? ((await hasGpu()) ? "gpu" : "cpu");
+  let session: ort.InferenceSession;
+  try {
+    session = await createSession(bytes, backend);
+  } catch (err) {
+    if (backend === "cpu") throw err;
+    console.warn("The graphics card couldn't load the stems model; using the CPU.", err);
+    backend = "cpu";
+    session = await createSession(bytes, backend);
+  }
+  const threads = backend === "cpu" ? cpuThreads() : 0;
+  return { info, backend, threads, run: runner(info, session), release: () => session.release() };
 }

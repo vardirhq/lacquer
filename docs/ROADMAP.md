@@ -58,7 +58,11 @@ The same engine, the same privacy: everything runs in the browser and nothing is
     Demucs does, in a worker (the same stems as Demucs to 65 dB; on a CPU without a GPU, about 2.7× the song's length)
   - [x] The page: play the stems together, solo or mute each, download each as WAV or all as a zip, or open them in
     Studio as tracks; the home page offers Split it
-  - [ ] Slower machines: the CPU path's speed, phones' memory, and saying plainly what to expect
+  - [x] Slower machines: every CPU core through a service worker (2.8× faster on 4 cores), the CPU taking over when
+    the graphics card fails, the memory it needs said up front and a warning on small devices, and the speed shown
+    after each split
+  - [ ] Next: the speed on real graphics cards (not measured yet), and less memory, so phones can split (one segment
+    needs about 2.4 GB)
 
 ## Studio
 

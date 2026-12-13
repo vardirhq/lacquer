@@ -41,6 +41,9 @@ on `main`. After pushing, confirm CI passes on your pull request.
   in step with `wasm.rs`.
 - **New clippy lints arrive with new Rust versions.** The toolchain is pinned so CI and local builds agree. Upgrade it on
   purpose, together with the lint fixes.
+- **`web/public/coi-sw.js` makes `stems.html` cross-origin isolated** (for ONNX Runtime's threads), and the first visit
+  reloads once. In Playwright, wait for `crossOriginIsolated` before setting a file, or block service workers to test
+  the one-thread path.
 - **Test signals need fades.** Signals that start at full level or are hard-gated make filters and compressors ring at the
   edges, and tests fail for the wrong reason. Fade them in and out, or measure away from the edges.
 

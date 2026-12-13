@@ -1,11 +1,13 @@
 /** The Stems page's flow: load a song, split it with progress, show the stems, and hand them to Studio. */
 
-import { splitStems, stopStems, type StemsProgress } from "../../engine/stems";
+import { splitStems, STEMS_RATE, stopStems, type StemsProgress } from "../../engine/stems";
+import type { Backend } from "../../stems/model";
 import { decode } from "../../lib/audio";
 import { $, reducedMotion, replay } from "../../lib/dom";
 import { initFileInput } from "../../lib/drop";
-import { time } from "../../lib/format";
+import { num, time } from "../../lib/format";
 import { HANDOFF_PARAM, handOffFiles, takeHandedOff } from "../../lib/handoff";
+import { isolate } from "../../lib/isolate";
 import { remember } from "../../lib/recent";
 import { initResults, showStems, stemFiles, stopStemsPlayback } from "./results";
 
@@ -13,6 +15,15 @@ type View = "empty" | "working" | "stems";
 
 const state = { busy: false, run: 0 };
 const MB = 1e6;
+/** Float channels of the song's length alive at the peak: the song (twice while resampling) and 4 stereo stems twice. */
+const BUFFERS_PER_SAMPLE = 22;
+/**
+ * The model and ONNX Runtime's working memory, in GB: Chromium's peak while splitting a 1-minute song on the CPU,
+ * less the song's own buffers. One 7.8 s segment alone takes about 2.4 GB.
+ */
+const MODEL_GB = 3.3;
+/** Warn when a split needs more than this share of the device's memory. */
+const MEMORY_SHARE = 0.5;
 
 function show(view: View): void {
   for (const v of ["empty", "working", "stems"] as View[]) {
@@ -40,7 +51,7 @@ function setBar(fraction: number): void {
 }
 
 /** Shows the download or the separating, with the time left once a part has been timed. */
-function progress(started: { at?: number }): (p: StemsProgress) => void {
+function progress(started: { at?: number; memory?: string }): (p: StemsProgress) => void {
   return (p) => {
     if (p.kind === "download") {
       setBar(p.loaded / p.total);
@@ -49,11 +60,11 @@ function progress(started: { at?: number }): (p: StemsProgress) => void {
       $("work-note").textContent = "Only the first time: your browser keeps it for next time.";
       return;
     }
-    const where = p.backend === "gpu" ? "on the graphics card" : "on the processor";
-    $("work-note").textContent =
-      p.backend === "gpu"
-        ? ""
-        : "No graphics card is available to this browser, so this is slow: expect a few times the song's length.";
+    const where = whereText(p.backend, p.threads);
+    $("work-note").textContent = [
+      p.backend === "gpu" ? "" : "No graphics card is available to this browser, so this takes a while.",
+      started.memory ?? "",
+    ].join(" ");
     if (!p.total) {
       started.at = performance.now();
       setBar(0);
@@ -68,6 +79,29 @@ function progress(started: { at?: number }): (p: StemsProgress) => void {
 }
 
 const songName = (file: File) => file.name.replace(/\.[^.]+$/, "") || "Song";
+
+const whereText = (backend: Backend, threads: number) =>
+  backend === "gpu" ? "on the graphics card" : `on the processor (${threads} thread${threads === 1 ? "" : "s"})`;
+
+/** How long the split took against the song's length, so a slow or fast machine shows as such. */
+function speedText(seconds: number, duration: number): string {
+  const ratio = seconds / Math.max(duration, 1e-6);
+  return ratio >= 1 ? `${num(ratio)}× the song's length` : `${num(1 / ratio)}× faster than playing it`;
+}
+
+/**
+ * A plain warning when a song looks long for this device's memory. Only
+ * Chromium browsers say how much memory there is (and at most 8 GB).
+ */
+function memoryNote(seconds: number): string | undefined {
+  const gb = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  const need = (seconds * STEMS_RATE * 4 * BUFFERS_PER_SAMPLE) / 1e9 + MODEL_GB;
+  if (!gb || need < gb * MEMORY_SHARE) return undefined;
+  return (
+    `This song needs about ${num(need)} GB of memory and this device has about ${gb} GB. ` +
+    "If the split stops, try a shorter part of the song."
+  );
+}
 
 async function splitFile(file: File): Promise<void> {
   if (state.busy) return;
@@ -85,20 +119,20 @@ async function splitFile(file: File): Promise<void> {
   } catch {
     return fail(`Couldn't read “${file.name}”. Try a WAV, FLAC or MP3 file.`);
   }
+  const duration = audio.left.length / audio.sampleRate;
   let stems;
   try {
-    stems = await splitStems(audio, progress({}));
+    stems = await splitStems(audio, progress({ memory: memoryNote(duration) }));
   } catch (err) {
     if (run !== state.run) return;
     return fail(`Couldn't split “${file.name}”: ${err instanceof Error ? err.message : String(err)}`);
   }
   if (run !== state.run) return;
   state.busy = false;
-  const where = stems.backend === "gpu" ? "the graphics card" : "the processor";
   $("file-name").textContent = file.name;
   $("file-meta").textContent =
-    `${time(audio.left.length / audio.sampleRate)} · ${stems.sources.length} stems · ` +
-    `split in ${time(Math.round(stems.seconds))} on ${where}`;
+    `${time(duration)} · ${stems.sources.length} stems · split in ${time(Math.round(stems.seconds))} ` +
+    `${whereText(stems.backend, stems.threads)}, ${speedText(stems.seconds, duration)}`;
   show("stems");
   showStems(stems, songName(file));
   remember(file.name, `Split into ${stems.sources.length} stems`, "stems.html");
@@ -128,5 +162,8 @@ export function initStemsPage(): void {
   $("cancel").addEventListener("click", cancel);
   $("another").addEventListener("click", () => (stopStemsPlayback(), show("empty")));
   $("to-studio").addEventListener("click", () => void toStudio());
-  void takeHandedOff().then((file) => file && splitFile(file));
+  // Isolate first (it may reload the page), then pick up a file from the home page.
+  void isolate(() => !state.busy)
+    .then(takeHandedOff)
+    .then((file) => file && splitFile(file));
 }

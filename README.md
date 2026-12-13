@@ -77,12 +77,13 @@ are kept in a log in your browser and can be exported as CSV.
 
 ## Stems
 
-[Stems](https://vardirhq.github.io/lacquer/stems.html) splits a mixed song into vocals, drums, bass and everything
-else, with [Demucs v4](https://github.com/adefossez/demucs) (htdemucs, by Meta, MIT licence), a neural network that runs
-in your browser with ONNX Runtime Web: on the graphics card where the browser has WebGPU, otherwise, much more slowly,
-on the processor. The model (88 MB) is downloaded the first time and kept by the browser. Play the stems together, solo
-or mute any of them, download each as a 24-bit WAV or all four as a zip, or open them in Studio as tracks. Nothing is
-uploaded.
+[Stems](https://vardirhq.github.io/lacquer/stems.html) splits a mixed song into vocals, drums, bass and everything else,
+with [Demucs v4](https://github.com/adefossez/demucs) (htdemucs, by Meta, MIT licence), a neural network that runs in
+your browser with ONNX Runtime Web: on the graphics card where the browser has WebGPU, otherwise, much more slowly, on
+the processor, using every core (on 4 cores, about 1.3× the song's length). The model (88 MB) is downloaded the first
+time and kept by the browser. It needs about 4 GB of memory, so it suits a computer better than a phone. Play the stems
+together, solo or mute any of them, download each as a 24-bit WAV or all four as a zip, or open them in Studio as
+tracks. Nothing is uploaded.
 
 ## Coming soon
 
