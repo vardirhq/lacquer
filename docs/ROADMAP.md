@@ -68,7 +68,9 @@ The same engine, the same privacy: everything runs in the browser and nothing is
     mixes to download
   - [x] Automatic: the six-stem model by default, keeping a guitar or piano stem only when it holds the instrument for
     at least 4 s (otherwise it goes into "other", so the stems still add up)
-  - [ ] Next: turn a stem into notes (audio to MIDI)
+  - [x] Turn a stem into notes (audio to MIDI): Turn into notes on any audio clip in Studio, with Basic Pitch, at the
+    clip's speed and pitch, as a new instrument track under it
+  - [ ] Next, for notes: pitch bends, and drums (Basic Pitch finds pitched notes only)
   - [ ] Later: the speed on real graphics cards (not measured yet), and less memory, so phones can split (one segment
     needs about 2.4 GB)
 
