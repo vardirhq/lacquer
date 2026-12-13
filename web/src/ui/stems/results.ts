@@ -84,8 +84,11 @@ function stemRow(name: string): HTMLElement {
 /** Shows `stems` of the song `name` (its file name without the extension). */
 export function showStems(stems: Stems, name: string): void {
   song = name;
-  shown = ordered(stems);
-  player.load(shown.map((s) => s.audio));
+  const named = ordered(stems);
+  // Keep the player's copies only: four stereo stems of a long song are hundreds of MB.
+  const views = player.load(named.map((s) => s.audio));
+  shown = named.map((s, i) => ({ name: s.name, audio: views[i] }));
+  stems.stems = [];
   $("stem-rows").replaceChildren(...shown.map((s) => stemRow(s.name)));
   const loudest = Math.max(...shown.map((s) => Math.max(...levels(s.audio, 200))));
   gain = Math.max(1, Math.min(MAX_GAIN, FILL / Math.max(loudest, 1e-6)));

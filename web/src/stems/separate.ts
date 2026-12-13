@@ -64,11 +64,31 @@ export async function separate(
   audio: { left: Float32Array; right: Float32Array },
   onProgress?: SegmentProgress,
 ): Promise<Separation> {
-  const { sources, segment } = model.info;
   const total = audio.left.length;
   const { mean, std } = meanAndStd(audio.left, audio.right);
   const scale = std > 1e-8 ? std : 1;
-  const mix = [audio.left, audio.right].map((ch) => ch.map((v) => (v - mean) / scale));
+  // Levelled in place, to save memory, and put back as it was at the end, so a failed run can be retried.
+  const mix = [audio.left, audio.right];
+  for (const ch of mix) for (let i = 0; i < total; i++) ch[i] = (ch[i] - mean) / scale;
+  try {
+    return await separateLevelled({ model, spectral, mix, onProgress }, { mean, scale });
+  } finally {
+    for (const ch of mix) for (let i = 0; i < total; i++) ch[i] = ch[i] * scale + mean;
+  }
+}
+
+interface Job {
+  model: StemModel;
+  spectral: Spectral;
+  mix: Float32Array[];
+  onProgress?: SegmentProgress;
+}
+
+async function separateLevelled(job: Job, level: { mean: number; scale: number }): Promise<Separation> {
+  const { model, spectral, mix, onProgress } = job;
+  const { sources, segment } = model.info;
+  const total = mix[0].length;
+  const { mean, scale } = level;
   const stems = sources.map(() => [new Float32Array(total), new Float32Array(total)]);
   const sumWeight = new Float32Array(total);
   const weight = triangle(segment);

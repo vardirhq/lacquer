@@ -33,8 +33,12 @@ export class StemPlayer {
     return this.offset;
   }
 
-  /** Replaces the stems, stopped at the start. */
-  load(stems: Stereo[]): void {
+  /**
+   * Replaces the stems, stopped at the start. Returns them as views of the
+   * player's own buffers, so the caller can drop its copies and the audio is
+   * held once.
+   */
+  load(stems: Stereo[]): Stereo[] {
     this.stop();
     this.ctx ??= new AudioContext();
     const ctx = this.ctx;
@@ -53,6 +57,11 @@ export class StemPlayer {
     this.soloed = stems.map(() => false);
     this.offset = 0;
     this.applyGains(false);
+    return this.buffers.map((b) => ({
+      left: b.getChannelData(0),
+      right: b.getChannelData(1),
+      sampleRate: b.sampleRate,
+    }));
   }
 
   /** Whether stem `i` is heard: not muted, and soloed if any stem is. */
