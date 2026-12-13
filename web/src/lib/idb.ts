@@ -1,12 +1,13 @@
 /**
  * Lacquer's IndexedDB database in this browser: files handed between pages,
- * and Studio's projects and their audio. Nothing in it leaves the machine.
+ * Studio's projects and their audio, and kept splits into stems. Nothing in
+ * it leaves the machine.
  */
 
 const DB = "lacquer";
-const VERSION = 2;
-export type Store = "handoff" | "studio-projects" | "studio-sources";
-const STORES: Store[] = ["handoff", "studio-projects", "studio-sources"];
+const VERSION = 3;
+export type Store = "handoff" | "studio-projects" | "studio-sources" | "stems-splits";
+const STORES: Store[] = ["handoff", "studio-projects", "studio-sources", "stems-splits"];
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

@@ -2,14 +2,16 @@
 
 import { splitStems, STEMS_RATE, stopStems, type BeatGrid, type StemsProgress } from "../../engine/stems";
 import type { Backend } from "../../stems/model";
-import { decode } from "../../lib/audio";
+import { decode, type Stereo } from "../../lib/audio";
 import { $, reducedMotion, replay } from "../../lib/dom";
 import { initFileInput } from "../../lib/drop";
 import { num, time } from "../../lib/format";
 import { HANDOFF_PARAM, handOffToStudio, takeHandedOff, type StudioHandoff } from "../../lib/handoff";
 import { isolate } from "../../lib/isolate";
 import { remember } from "../../lib/recent";
-import { initResults, showStems, stemTracks, stopStemsPlayback } from "./results";
+import { keepSplit, loadSplit, splitId, stemsOf } from "../../stems/store";
+import { initResults, showStems, stemTracks, stopStemsPlayback, type Separated } from "./results";
+import { initSaved, showSaved } from "./saved";
 
 type View = "empty" | "working" | "stems";
 
@@ -144,16 +146,62 @@ async function splitFile(file: File): Promise<void> {
     return fail(`Couldn't split “${file.name}”: ${err instanceof Error ? err.message : String(err)}`);
   }
   if (run !== state.run) return;
-  state.busy = false;
-  $("file-name").textContent = file.name;
-  $("file-meta").textContent =
+  const meta =
     `${time(duration)} · ${stems.sources.length} stems · split in ${time(Math.round(stems.seconds))} ` +
     `${whereText(stems.backend, stems.threads)}, ${speedText(stems.seconds, duration)}`;
+  const kept = new Blob(stems.stems.flat() as Float32Array<ArrayBuffer>[]);
+  present(file, stems, audio, meta);
+  remember(file.name, `Split into ${stems.sources.length} stems`, "stems.html");
+  const info = { id: splitId(file), name: file.name, duration, sampleRate: audio.sampleRate, sources: stems.sources };
+  const split = { ...info, grid: stems.grid, file, stems: kept, savedAt: Date.now(), bytes: kept.size + file.size };
+  const ok = await keepSplit(split).catch(() => false);
+  if (run !== state.run) return;
+  $("file-meta").textContent += ok ? " · kept in this browser" : " · not kept: this browser's storage is full";
+  void showSaved();
+}
+
+/** Shows split stems: from a split just made, or one kept in this browser. */
+function present(file: File, stems: Separated, audio: Stereo, meta: string): void {
+  state.busy = false;
   state.file = file;
   state.grid = stems.grid;
+  $("file-name").textContent = file.name;
+  $("file-meta").textContent = meta;
   show("stems");
   showStems(stems, songName(file), audio);
-  remember(file.name, `Split into ${stems.sources.length} stems`, "stems.html");
+}
+
+const day = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+/** Opens a split kept in this browser. */
+async function openSaved(id: string): Promise<void> {
+  if (state.busy) return;
+  state.busy = true;
+  const run = ++state.run;
+  stopStemsPlayback();
+  $("empty-error").hidden = true;
+  setBar(0);
+  $("work-note").textContent = "";
+  $("work-status").textContent = "Opening a kept split…";
+  show("working");
+  try {
+    const split = await loadSplit(id);
+    if (!split) throw new Error("gone");
+    const audio = await decode(split.file);
+    const stems = {
+      sources: split.sources,
+      stems: await stemsOf(split),
+      sampleRate: split.sampleRate,
+      grid: split.grid,
+    };
+    if (run !== state.run) return;
+    const meta = `${time(split.duration)} · ${split.sources.length} stems · split on ${day.format(split.savedAt)}`;
+    present(split.file, stems, audio, meta);
+  } catch {
+    if (run !== state.run) return;
+    fail("Couldn't open that split: it may have been removed from this browser. Split the song again.");
+    void showSaved();
+  }
 }
 
 function cancel(): void {
@@ -190,8 +238,9 @@ async function toStudio(): Promise<void> {
 export function initStemsPage(): void {
   initFileInput({ choose: "choose", input: "file", overlay: "drag-overlay" }, (file) => void splitFile(file));
   initResults();
+  initSaved((id) => void openSaved(id));
   $("cancel").addEventListener("click", cancel);
-  $("another").addEventListener("click", () => (stopStemsPlayback(), show("empty")));
+  $("another").addEventListener("click", () => (stopStemsPlayback(), show("empty"), void showSaved()));
   $("to-studio").addEventListener("click", () => void toStudio());
   // Isolate first (it may reload the page), then pick up a file from the home page.
   void isolate(() => !state.busy)
