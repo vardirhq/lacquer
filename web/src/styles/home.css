@@ -58,11 +58,14 @@ a.tile:hover { border-color: var(--line-strong); background: var(--raised); colo
 .preview-abc { display: flex; gap: 8px; font: 500 14px var(--mono); }
 .preview-abc span { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line-strong); display: grid; place-items: center; }
 .preview-abc .on { border-color: var(--master); background: var(--master-tint); color: var(--master); }
-.preview-lanes { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-.preview-lanes span { display: block; height: 10px; border-radius: 3px; background: var(--original-dim); }
-.preview-lanes span:nth-child(2) { background: var(--master-dim); }
-.preview-lanes span:nth-child(3) { background: var(--off); }
-.preview-stems span { width: 100%; }
+.preview-lanes { position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.preview-lanes .lane { position: relative; height: 10px; border-radius: 3px; background: var(--off); }
+.preview-lanes .lane i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--original); }
+.preview-lanes .lane:nth-child(2) i { background: var(--master); }
+.preview-lanes .playhead { position: absolute; top: -4px; bottom: -4px; left: 58%; width: 2px; border-radius: 1px; background: var(--fg); }
+.preview-stems { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.preview-stems .row { display: flex; align-items: center; gap: 2px; height: 9px; }
+.preview-stems .row span { flex: 1; border-radius: 1px; }
 .preview-text { font: 13px var(--mono); color: var(--muted); }
 .preview-steps { display: flex; align-items: flex-end; gap: 4px; height: 40px; }
 .preview-steps span { width: 12px; border-radius: 2px; background: var(--off); }

@@ -69,10 +69,29 @@ function drawBars(): void {
   );
 }
 
+/** The Stems tile's preview: four stems, each a row of bars, in turn gold and orange. */
+function drawStems(): void {
+  const rows = [0, 7, 3, 11].map((shift, r) => {
+    const row = document.createElement("span");
+    row.className = "row";
+    row.append(
+      ...BARS.map((_, i) => {
+        const bar = document.createElement("span");
+        bar.style.height = `${BARS[(i + shift) % BARS.length]}%`;
+        bar.style.background = r % 2 ? "var(--master)" : "var(--original)";
+        return bar;
+      }),
+    );
+    return row;
+  });
+  $("preview-stems").replaceChildren(...rows);
+}
+
 export function initHome(): void {
   initWell();
   showRecent();
   drawBars();
+  drawStems();
   $("recent-clear").addEventListener("click", () => {
     forgetRecent();
     showRecent();
