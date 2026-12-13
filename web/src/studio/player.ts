@@ -1,19 +1,29 @@
 /**
- * Plays a project through the Web Audio graph: each track has its effects
- * (fx.ts), level automation, a fader, a pan, a level meter and a reverb send
- * (strip-graph.ts), into the master fader; the shared reverb returns through a strip of its own. Instrument tracks' notes
+ * Plays a project through the Web Audio graph (strip-graph.ts): each track's
+ * effects, level automation, fader, pan, meter and sends to the shared reverb
+ * and delay, which return through strips of their own, into the master's
+ * effects and fader. Instrument tracks' notes
  * are scheduled a little ahead of the playhead, as the metronome is. Playback is a run of segments
  * (one stretch of the timeline each), so cycle mode can queue the next pass
  * to the sample before the current one ends. Each segment schedules the
  * tracks' automation lines too (automation.ts).
  */
 
-import { audible, dbToGain, isStretched, type Faded, type Project, type Track } from "./model";
+import { isStretched, type Faded, type Project, type Track } from "./model";
 import { playClip } from "./clip-play";
-import { automated, scheduleLine } from "./automation";
+import { scheduleLine } from "./automation";
 import { crossfaded } from "./crossfade";
-import { ReverbBus } from "./fx";
-import { holdLines, makeStrip, METER_SAMPLES, type Strip } from "./strip-graph";
+import {
+  applyBuses,
+  applyTrack,
+  holdLines,
+  makeBuses,
+  makeStrip,
+  METER_SAMPLES,
+  unplug,
+  type Buses,
+  type Strip,
+} from "./strip-graph";
 import { playNote } from "./instruments";
 import { scheduleClicks, type ClickRule, type Segment } from "./metronome";
 import { scheduleNotes } from "./note-play";
@@ -27,15 +37,12 @@ const CLICK_EVERY_MS = 50;
 const CLICK_AHEAD = 0.25;
 /** Delay before the first sound, so every clip starts together, in seconds. */
 const START_DELAY = 0.05;
-const SMOOTHING = 0.01;
 /** How long a note heard while editing is held, in seconds. */
 const AUDITION_S = 0.35;
 
 export class StudioPlayer {
   private ctx: AudioContext | undefined;
-  private master: Strip | undefined;
-  private reverb: ReverbBus | undefined;
-  private reverbStrip: Strip | undefined;
+  private buses: Buses | undefined;
   private strips = new Map<string, Strip>();
   private sources = new Set<AudioScheduledSourceNode>();
   private segments: Segment[] = [];
@@ -68,23 +75,16 @@ export class StudioPlayer {
   private context(): AudioContext {
     if (!this.ctx) {
       this.ctx = new AudioContext({ latencyHint: "interactive" });
-      this.master = this.newStrip(this.ctx.destination);
-      this.reverb = new ReverbBus(this.ctx);
-      this.reverbStrip = this.newStrip(this.master.gain);
-      this.reverb.output.connect(this.reverbStrip.input);
+      this.buses = makeBuses(this.ctx, this.ctx.destination);
     }
     return this.ctx;
-  }
-
-  private newStrip(out: AudioNode, track = false): Strip {
-    return makeStrip(this.ctx!, out, track ? this.reverb!.input : undefined);
   }
 
   private strip(track: Track): Strip {
     let s = this.strips.get(track.id);
     if (!s) {
       this.context();
-      s = this.newStrip(this.master!.gain, true);
+      s = makeStrip(this.ctx!, this.buses!.master.input, true, this.buses);
       this.strips.set(track.id, s);
     }
     return s;
@@ -94,32 +94,30 @@ export class StudioPlayer {
   mix(p: Project): void {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    for (const t of p.tracks) {
-      const s = this.strip(t);
-      s.gain.gain.setTargetAtTime(audible(p, t) ? dbToGain(t.volumeDb) : 0, now, SMOOTHING);
-      if (!automated(t, "pan")) s.pan.pan.setTargetAtTime(t.pan, now, SMOOTHING);
-      s.chain!.apply(t.fx, now);
-      s.send!.gain.setTargetAtTime(dbToGain(t.fx.send), now, SMOOTHING);
-    }
-    this.master!.gain.gain.setTargetAtTime(dbToGain(p.masterDb), now, SMOOTHING);
-    this.reverb!.apply(p.reverb);
-    this.reverbStrip!.gain.gain.setTargetAtTime(dbToGain(p.reverb.returnDb), now, SMOOTHING);
+    for (const t of p.tracks) applyTrack(this.strip(t), t, p, now);
+    applyBuses(this.buses!, p, now);
     for (const [id, s] of this.strips) {
       if (p.tracks.some((t) => t.id === id)) continue;
-      s.pan.disconnect();
-      s.send!.disconnect();
+      unplug(s);
       this.strips.delete(id);
     }
   }
 
-  /** How much a track's compressor is turning it down right now, in dB (0 or less). */
+  /** How much a track's or the master's compressor is turning it down right now, in dB (0 or less). */
   reduction(id: string): number {
-    return this.playing ? (this.strips.get(id)?.chain?.comp.reduction ?? 0) : 0;
+    const s = id === "master" ? this.buses?.master : this.strips.get(id);
+    return this.playing ? (s?.chain?.comp.reduction ?? 0) : 0;
   }
 
-  /** The peak level of a track, "reverb" or "master" over the last few ms, 0–1 and up. */
+  /** The peak level of a track, "reverb", "delay" or "master" over the last few ms, 0–1 and up. */
   level(id: string): number {
-    const s = id === "master" ? this.master : id === "reverb" ? this.reverbStrip : this.strips.get(id);
+    const b = this.buses;
+    const buses: Record<string, Strip | undefined> = {
+      master: b?.master,
+      reverb: b?.reverbReturn,
+      delay: b?.delayReturn,
+    };
+    const s = id in buses ? buses[id] : this.strips.get(id);
     if (!s || !this.playing) return 0;
     s.meter.getFloatTimeDomainData(this.buf);
     let peak = 0;

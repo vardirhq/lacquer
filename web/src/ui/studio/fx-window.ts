@@ -1,5 +1,6 @@
 /**
- * The effect window: opened from a strip's EQ, Compressor or reverb slot. It
+ * The effect window: opened from a strip's effect slot (EQ, saturation,
+ * compressor, or the shared reverb or delay on their returns). It
  * shows the effect's settings as sliders, an on/off switch, the EQ's curve and
  * the compressor's gain reduction. Moving a setting turns the effect on, and
  * each drag is one step to undo. Drag the title bar to move the window.
@@ -20,17 +21,24 @@ let open: { owner: string; kind: FxKind } | undefined;
 let built = "";
 let dragging = false;
 
+/** The shared effects, which are always on: their windows have no on switch. */
+const isBus = (kind: FxKind) => kind === "reverb" || kind === "delay";
+
 function settings(): Settings | undefined {
   if (!open) return undefined;
-  if (open.kind === "reverb") return studio.project.reverb as unknown as Settings;
-  const t = studio.project.tracks.find((x) => x.id === open!.owner);
-  return t ? (t.fx[open.kind] as unknown as Settings) : undefined;
+  const p = studio.project;
+  const kind = open.kind;
+  if (kind === "reverb" || kind === "delay") return p[kind] as unknown as Settings;
+  if (open.owner === "master") return p.master[kind] as unknown as Settings;
+  const t = p.tracks.find((x) => x.id === open!.owner);
+  return t ? (t.fx[kind] as unknown as Settings) : undefined;
 }
 
 function ownerName(): string {
-  return open?.kind === "reverb"
-    ? "Shared reverb"
-    : (studio.project.tracks.find((t) => t.id === open?.owner)?.name ?? "");
+  if (open?.kind === "reverb") return "Shared reverb";
+  if (open?.kind === "delay") return "Shared delay";
+  if (open?.owner === "master") return "Master";
+  return studio.project.tracks.find((t) => t.id === open?.owner)?.name ?? "";
 }
 
 function build(kind: FxKind): void {
@@ -63,9 +71,9 @@ export function showFxWindow(): void {
   win.hidden = false;
   $("fx-title").textContent = `${ownerName()} · ${TITLES[open.kind]}`;
   const power = $("fx-power");
-  power.hidden = open.kind === "reverb";
+  power.hidden = isBus(open.kind);
   power.setAttribute("aria-pressed", String(s.on === true));
-  win.classList.toggle("off", open.kind !== "reverb" && s.on !== true);
+  win.classList.toggle("off", !isBus(open.kind) && s.on !== true);
   for (const p of PARAMS[open.kind]) {
     const v = s[p.key] as number;
     const input = $("fx-params").querySelector<HTMLInputElement>(`[data-key="${p.key}"]`)!;
@@ -100,7 +108,7 @@ function onInput(e: Event): void {
   if (!dragging) checkpoint();
   dragging = true;
   s[p.key] = fromSlider(p, Number(input.value));
-  if (open!.kind !== "reverb") s.on = true;
+  if (!isBus(open!.kind)) s.on = true;
   changedQuietly();
   showFxWindow();
 }

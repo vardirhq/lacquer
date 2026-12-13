@@ -95,15 +95,17 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
   still trims the whole track) or its pan over time: click to add a point, drag to move it (snapped to the grid),
   double-click to remove it; on touch screens, tap to add. Lines move with the bars when the tempo changes, and play,
   export and master as heard
-- [ ] Effects, next: more insert slots and effect types (delay, saturation), effects on the master, automation of
-  effects and of the master, and writing automation by moving a fader while playing
+- [x] More effects: saturation (a tanh drive, oversampled, with a tone filter) between the EQ and the compressor on every
+  track; a shared delay timed in beats (1/16 to 1/2, dotted), with feedback through a tone filter, ping-pong or each
+  side, fed by a second send on every track; and the EQ, saturation and compressor on the master
+- [ ] Effects, next: automation of effects and of the master, and writing automation by moving a fader while playing
 - [x] Step 4, recording: arm a track (or let Record make one), record from a microphone or audio interface with the
   input unprocessed, a metronome and a one-bar count-in, the other tracks playing, and takes moved earlier by the
   latency the browser reports plus an offset you can set; each take is saved as a WAV file and can be undone
 - [x] New track: an empty track, armed and ready to record onto, from the control bar, the empty page or the phone's
   Tracks view
 - [ ] Recording, next: input monitoring, punch in and out, takes stacked while cycling, and a guided latency check
-- [x] Step 5, out: export the mix (the whole song with the reverb's tail, or the cycle range) as a 24-bit or dithered
+- [x] Step 5, out: export the mix (the whole song with the tails of the reverb and the echoes, or the cycle range) as a 24-bit or dithered
   16-bit WAV at 48 or 44.1 kHz, rendered faster than real time; Master it opens the mix in Master; save a project, with
   its audio, as one `.lacquer` file, open it again, or start a new one
 - [x] Mastering in Studio: Master it masters the mix with the same engine as Master, says what it did, compares the
