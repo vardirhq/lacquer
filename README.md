@@ -86,7 +86,8 @@ back at the song's own sample rate, and by default they add up to the song exact
 three don't, so nothing is lost (or choose the model's own "other"). Play the stems together, solo or mute any of
 them, download each as a 24-bit WAV or all four as a zip, or open them in Studio to rework the song: Lacquer finds the
 song's tempo and where its bars start, sets Studio's grid to match, and adds the original as a muted track to compare
-against. Nothing is uploaded.
+against. The last four splits are kept in the browser, listed on the page to open again in a moment. Nothing is
+uploaded.
 
 ## Coming soon
 

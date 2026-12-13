@@ -7,7 +7,7 @@
 import type { Stems } from "../../engine/stems";
 import { encodeWav, levels, type Stereo } from "../../lib/audio";
 import { $, all } from "../../lib/dom";
-import { num, time } from "../../lib/format";
+import { khz, num, time } from "../../lib/format";
 import { saveBlob } from "../../lib/save";
 import { zip } from "../../lib/zip";
 import { rest, shortfallDb } from "../../stems/sum";
@@ -49,7 +49,7 @@ const label = (source: string) => NAMES[source] ?? source[0].toUpperCase() + sou
 const rank = (source: string) => (ORDER.includes(source) ? ORDER.indexOf(source) : ORDER.length);
 
 /** The stems in display order, named. */
-function ordered(stems: Stems): Shown[] {
+function ordered(stems: Separated): Shown[] {
   const list = stems.sources.map((source, i) => ({ source, stem: stems.stems[i] }));
   list.sort((a, b) => rank(a.source) - rank(b.source));
   return list.map(({ source, stem }) => ({
@@ -118,9 +118,6 @@ function otherAudio(): Stereo | undefined {
     : modelOther;
 }
 
-/** A sample rate in kHz, as people write it: 44.1, 48, 96. */
-const khz = (rate: number) => (rate % 1000 === 0 ? String(rate / 1000) : num(rate / 1000, 1));
-
 function showNote(): void {
   const sum =
     otherIndex() < 0
@@ -130,7 +127,7 @@ function showNote(): void {
         : "Other is the model's own estimate: sometimes cleaner, but then the stems miss the song by a residue " +
           `at ${num(gapDb, 0)} dB. `;
   $("stems-note").textContent =
-    `Solo or mute a stem while it plays. ${sum}Each downloads as a 24-bit WAV at ${khz(player.sampleRate)} kHz, ` +
+    `Solo or mute a stem while it plays. ${sum}Each downloads as a 24-bit WAV at ${khz(player.sampleRate)}, ` +
     "the song's own rate, lined up from its first sample.";
   for (const chip of all("#other-mode .chip"))
     chip.setAttribute("aria-pressed", String((chip.dataset.value === "exact") === exact));
@@ -152,8 +149,11 @@ function setExact(on: boolean): void {
   showNote();
 }
 
-/** Shows `stems` of the song `name` (its file name without the extension), split from `song`. */
-export function showStems(stems: Stems, name: string, original: Stereo): void {
+/** Stems to show: a split just made, or one kept in this browser. */
+export type Separated = Pick<Stems, "sources" | "stems" | "sampleRate" | "grid">;
+
+/** Shows `stems` of the song `name` (its file name without the extension), split from `original`. */
+export function showStems(stems: Separated, name: string, original: Stereo): void {
   song = name;
   mix = original;
   const named = ordered(stems);

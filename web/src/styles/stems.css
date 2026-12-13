@@ -4,6 +4,17 @@
 .stems-progress { height: 8px; border-radius: 4px; background: var(--off); overflow: hidden; }
 .stems-progress span { display: block; height: 100%; width: 0; background: var(--original); }
 
+/* Kept splits */
+.saved { display: flex; flex-direction: column; gap: 10px; }
+.saved h2 { margin: 0; }
+.saved-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.saved-list li { display: flex; align-items: center; gap: 10px; }
+.saved-open { flex: 1; min-width: 0; min-height: 52px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--raised); text-align: left; display: flex; flex-direction: column; justify-content: center; }
+.saved-open:hover { border-color: var(--muted); }
+.saved-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saved-detail { font: 12px var(--mono); color: var(--muted); }
+.saved-delete { height: 40px; padding: 0 12px; }
+
 /* Stems */
 .stems-player { flex: none; }
 .stems-player .player-head .transport { gap: 14px; }

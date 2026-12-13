@@ -63,8 +63,8 @@ The same engine, the same privacy: everything runs in the browser and nothing is
     after each split
   - [x] For reworking songs: stems at the song's own rate that add up to it exactly, and Open in Studio setting the
     grid to the song's tempo and bars (found by the engine), with the original as a muted reference track
-  - [ ] Next: keep splits in the browser, a list of them to reopen; the six-stem model (guitar and piano); a best
-    quality mode
+  - [x] Splits kept in the browser (the last four), listed to open again in a moment
+  - [ ] Next: the six-stem model (guitar and piano); a best quality mode
   - [ ] Later: the speed on real graphics cards (not measured yet), and less memory, so phones can split (one segment
     needs about 2.4 GB)
 
