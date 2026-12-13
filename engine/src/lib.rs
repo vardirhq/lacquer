@@ -27,6 +27,7 @@ pub mod stems;
 pub mod stereo;
 pub mod stretch;
 pub mod targets;
+pub mod vocals;
 pub(crate) mod wasm;
 mod wasm_convert;
 mod wasm_inspect;

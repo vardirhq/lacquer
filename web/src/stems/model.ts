@@ -1,6 +1,7 @@
 /**
- * The stem separation models: Demucs v4, exported by
- * scripts/stems/export.py. Each is fetched from this site once (55 to 88 MB),
+ * The stem separation models: Demucs v4, and for the best mode a vocals
+ * model (Mel-Band RoFormer), exported by scripts/stems/export.py. Each is
+ * fetched from this site once (55 to 470 MB),
  * kept in the browser's Cache Storage, and run with ONNX Runtime on the
  * graphics card (WebGPU) or, where there is none, on the CPU. Nothing is
  * uploaded. One run separates one segment of 7.8 s; the caller computes the
@@ -9,15 +10,28 @@
 
 import * as ort from "onnxruntime-web/webgpu";
 
-/** The ways to split: four stems; four, each from a model fine-tuned for it; or six. */
+/** The ways to split: four stems; six (guitar and piano kept when the song has them); or the vocals model, then six. */
 export type StemMode = "standard" | "best" | "six";
 
-/** One model file, the sources it gives, and the one to keep from it (`null`: all). */
+/** One model file, the sources it gives, and those to keep from it (`null`: all). */
 export interface ModelFile {
   file: string;
   bytes: number;
   sources: string[];
-  keep: string | null;
+  keep: string[] | null;
+  /** The vocals model; otherwise Demucs. */
+  kind?: "vocals";
+}
+
+/** How the vocals model is run (scripts/stems/roformer.py). */
+export interface VocalsShape {
+  /** Samples per channel in one segment, and segments per segment length (2: one every half segment). */
+  segment: number;
+  overlap: number;
+  nfft: number;
+  hop: number;
+  /** The spectrogram row (`bin * 2 + channel`) of each row of the model's mask. */
+  freqIndices: number[];
 }
 
 /** The input shape every model shares. */
@@ -33,6 +47,7 @@ interface Shape {
 
 /** model.json, written next to the models by the export script. */
 export interface StemManifest extends Shape {
+  vocals: VocalsShape;
   modes: Record<StemMode, { sources: string[]; models: ModelFile[] }>;
 }
 
@@ -181,18 +196,13 @@ function runner(info: StemModelInfo, session: ort.InferenceSession): StemModel["
   };
 }
 
-/**
- * Downloads (or reads from the cache) and loads one model of `manifest`.
- * `base` is the absolute URL of the stems folder. If the graphics card can't
- * load it, the CPU does.
- */
-export async function loadStemModel(
+/** Downloads (or reads from the cache) and loads a model file, on the graphics card if it can. */
+async function open(
   base: string,
-  manifest: StemManifest,
   model: ModelFile,
   onProgress?: Progress,
   prefer?: Backend,
-): Promise<StemModel> {
+): Promise<{ session: ort.InferenceSession; backend: Backend; threads: number }> {
   const bytes = await modelBytes(base, model, onProgress);
   let backend: Backend = prefer ?? ((await hasGpu()) ? "gpu" : "cpu");
   let session: ort.InferenceSession;
@@ -204,8 +214,53 @@ export async function loadStemModel(
     backend = "cpu";
     session = await createSession(bytes, backend);
   }
-  const { modes: _modes, ...shape } = manifest;
+  return { session, backend, threads: backend === "cpu" ? cpuThreads() : 0 };
+}
+
+/**
+ * Downloads (or reads from the cache) and loads one Demucs model of
+ * `manifest`. `base` is the absolute URL of the stems folder. If the graphics
+ * card can't load it, the CPU does.
+ */
+export async function loadStemModel(
+  base: string,
+  manifest: StemManifest,
+  model: ModelFile,
+  onProgress?: Progress,
+  prefer?: Backend,
+): Promise<StemModel> {
+  const { session, backend, threads } = await open(base, model, onProgress, prefer);
+  const { modes: _modes, vocals: _vocals, ...shape } = manifest;
   const info = { ...shape, sources: model.sources };
-  const threads = backend === "cpu" ? cpuThreads() : 0;
   return { info, backend, threads, run: runner(info, session), release: () => session.release() };
+}
+
+/** The vocals model: a segment's spectrogram in, the mask of each of its bands' frequencies out. */
+export interface VocalsModel {
+  shape: VocalsShape;
+  backend: Backend;
+  threads: number;
+  release(): Promise<void>;
+  /** `spec` is [channel × re/im][bin][frame] for `frames` frames; the mask is [row][frame][re/im]. */
+  run(spec: Float32Array, frames: number): Promise<Float32Array>;
+}
+
+export async function loadVocalsModel(
+  base: string,
+  manifest: StemManifest,
+  model: ModelFile,
+  onProgress?: Progress,
+  prefer?: Backend,
+): Promise<VocalsModel> {
+  const { session, backend, threads } = await open(base, model, onProgress, prefer);
+  const shape = manifest.vocals;
+  const bins = shape.nfft / 2 + 1;
+  const run = async (spec: Float32Array, frames: number) => {
+    const out = await session.run({ spec: new ort.Tensor("float32", spec, [1, 4, bins, frames]) });
+    const mask = (await out.mask.getData()) as Float32Array;
+    if (mask.length !== shape.freqIndices.length * frames * 2) throw new Error("The model gave an unexpected shape.");
+    if (!finite(mask)) throw new Error("The model gave invalid numbers.");
+    return mask;
+  };
+  return { shape, backend, threads, run, release: () => session.release() };
 }

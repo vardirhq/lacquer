@@ -1,10 +1,12 @@
-//! JavaScript bindings for the stems: the model's spectrogram (see `stems.rs`), resampling, and the beat grid.
+//! JavaScript bindings for the stems: the models' spectrograms (see `stems.rs` and `vocals.rs`), resampling, and the
+//! beat grid.
 
 use wasm_bindgen::prelude::*;
 
 use crate::beats;
 use crate::resample::Resampler;
 use crate::stems;
+use crate::vocals;
 
 /// The model's spectrogram input for one stereo segment.
 #[wasm_bindgen]
@@ -29,6 +31,29 @@ pub fn stems_inverse(spec: &[f32], wave: &[f32], sources: usize) -> Result<Vec<f
         stems::add_inverse(&spec[s * per..(s + 1) * per], chunk);
     }
     Ok(out)
+}
+
+/// The vocals model's input for one stereo segment.
+#[wasm_bindgen]
+pub fn vocals_spectrogram(left: &[f32], right: &[f32]) -> Result<Vec<f32>, JsError> {
+    if left.len() != right.len() || left.is_empty() {
+        return Err(JsError::new("Both channels need the same, non-zero length."));
+    }
+    Ok(vocals::spectrogram(left, right))
+}
+
+/// A segment's vocals (`len` samples per channel, left then right), from its spectrogram and the model's mask.
+#[wasm_bindgen]
+pub fn vocals_audio(spec: &[f32], mask: &[f32], freq_indices: &[u32], len: usize) -> Result<Vec<f32>, JsError> {
+    let frames = vocals::frames(len);
+    let rows = 2 * vocals::BINS as u32;
+    if spec.len() != 4 * vocals::BINS * frames
+        || mask.len() != freq_indices.len() * frames * 2
+        || freq_indices.iter().any(|&i| i >= rows)
+    {
+        return Err(JsError::new("The spectrogram, the mask and the bands don't match."));
+    }
+    Ok(vocals::inverse(&vocals::apply_mask(spec, mask, freq_indices), len))
 }
 
 /// `x`, sampled at `in_rate`, at `out_rate` instead, through the fine resampler. The same length in time.

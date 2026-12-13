@@ -3,9 +3,10 @@
 Demucs (https://github.com/adefossez/demucs) separates a mix into drums, bass,
 other and vocals (and, with the six-source model, guitar and piano). Its code
 is MIT-licensed (LICENSE-DEMUCS); the weights are Meta's published
-checkpoints. The page offers three ways to split (MODES): htdemucs; the four
-fine-tuned htdemucs_ft models, one per source (four times the work, a little
-cleaner); and htdemucs_6s. For each checkpoint, this script:
+checkpoints. The page offers three ways to split (MODES): htdemucs_6s
+(automatic), htdemucs, and the best mode, where Mel-Band RoFormer
+(roformer.py) takes out the vocals and htdemucs_6s splits the rest. For each
+checkpoint, this script:
 
 - downloads it and checks its SHA-256,
 - exports the network between the spectrogram and the inverse spectrogram,
@@ -13,14 +14,16 @@ cleaner); and htdemucs_6s. For each checkpoint, this script:
 - stores every large weight as a 16-bit float, cast back to 32 bits when the
   model loads, so the download is halved and all the maths stays 32-bit,
 - checks that the exported model gives the same stems as PyTorch on a
-  synthetic mix, and fails if any stem differs by more than MIN_SNR_DB.
+  synthetic mix, and fails if any stem differs by more than MIN_SNR_DB (the
+  vocals model: its own MIN_SNR_DB, in roformer.py).
 
 Usage, with the packages in requirements.txt installed:
 
     python export.py ../../web/public/stems [CACHE_DIR]
 
 It writes one <checkpoint>-<hash>.onnx per checkpoint, model.json (the modes,
-their files and the shapes the page needs) and LICENSE-DEMUCS. The deploy
+their files and the shapes the page needs), LICENSE-DEMUCS and
+LICENSE-MELBAND-ROFORMER. The deploy
 workflow runs it; the output is not committed.
 """
 
@@ -38,28 +41,20 @@ import torch
 from demucs.states import load_model
 from onnx import TensorProto, helper, numpy_helper
 
+import roformer
 from core import Core
 
 URL = "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/{}.th"
 # Meta's checkpoints and their SHA-256.
 CHECKPOINTS = {
     "955717e8-8726e21a": "8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4",
-    "f7e0c4bc-ba3fe64a": "ba3fe64ae8ef66ac9a4857222ce48efbdc5eb3ad375cb79dd13debee5aaa4066",
-    "d12395a8-e57c48e6": "e57c48e6b0e38af4f7118d7bd08c49f0a0c0edf7d09143bdd902ea0d237303e6",
-    "92cfc3b6-ef3bcb9c": "ef3bcb9c8b40d14ae5d51b6db2587339cc12c6b77c0be151ce6d69002e087bf2",
-    "04573f0d-f3cf25b2": "f3cf25b222c4eed7cd49dd8b2c9597d50c18bd154090f7b919cfa5f93cf22c49",
     "5c90dfd2-34c22ccb": "34c22ccb381c6f9fdbf324f04e1e2fe21aaaf293f5ded163a162697ff9a02ddd",
 }
-# Each mode: its checkpoints, and which source to keep from each (None: all of them). The fine-tuned
-# models each separate every source but are each best at one, as Demucs's own htdemucs_ft bag uses them.
+# Each mode: its models in order, and the sources to keep from each (None: all of them). In the best mode the
+# vocals model goes first, and Demucs splits what it leaves (the song less the vocals) into the rest.
 MODES = {
     "standard": [("955717e8-8726e21a", None)],
-    "best": [
-        ("f7e0c4bc-ba3fe64a", "drums"),
-        ("d12395a8-e57c48e6", "bass"),
-        ("92cfc3b6-ef3bcb9c", "other"),
-        ("04573f0d-f3cf25b2", "vocals"),
-    ],
+    "best": [(roformer.NAME, ["vocals"]), ("5c90dfd2-34c22ccb", ["drums", "bass", "other", "guitar", "piano"])],
     "six": [("5c90dfd2-34c22ccb", None)],
 }
 # Weights with at least this many values are stored as 16-bit floats.
@@ -197,18 +192,21 @@ def main(out, cache):
         shapes.append(shape)
     if any(shape != shapes[0] for shape in shapes):
         sys.exit("The checkpoints don't share one input shape, which the page assumes.")
+    exported[roformer.NAME], vocals_shape = roformer.export_vocals(out, cache, OPSET, store_half)
     modes = {}
     for mode, parts in MODES.items():
-        sources = [s for checkpoint, keep in parts for s in ([keep] if keep else exported[checkpoint]["sources"])]
+        sources = [s for name, keep in parts for s in (keep or exported[name]["sources"])]
         models = [
-            {"file": exported[c]["file"], "bytes": exported[c]["bytes"], "sources": exported[c]["sources"], "keep": k}
-            for c, k in parts
+            {"file": exported[n]["file"], "bytes": exported[n]["bytes"], "sources": exported[n]["sources"], "keep": k}
+            | ({"kind": "vocals"} if n == roformer.NAME else {})
+            for n, k in parts
         ]
         modes[mode] = {"sources": sources, "models": models}
     snr = {e["file"]: {k: round(v, 1) for k, v in e["snrDb"].items()} for e in exported.values()}
-    manifest = {**shapes[0], "modes": modes, "snrDb": snr}
+    manifest = {**shapes[0], "vocals": vocals_shape, "modes": modes, "snrDb": snr}
     (out / "model.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    shutil.copy(Path(__file__).with_name("LICENSE-DEMUCS"), out / "LICENSE-DEMUCS")
+    for licence in ("LICENSE-DEMUCS", "LICENSE-MELBAND-ROFORMER"):
+        shutil.copy(Path(__file__).with_name(licence), out / licence)
 
 
 if __name__ == "__main__":
