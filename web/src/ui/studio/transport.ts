@@ -137,7 +137,7 @@ export function zoom(factor: number, clientX?: number): void {
 
 function initDisplay(): void {
   $("tempo").addEventListener("change", (e) => {
-    const bpm = Math.round(Number((e.target as HTMLInputElement).value));
+    const bpm = Math.round(Number((e.target as HTMLInputElement).value) * 100) / 100;
     checkpoint();
     if (Number.isFinite(bpm)) studio.project.tempo = Math.min(MAX_BPM, Math.max(MIN_BPM, bpm));
     changed();

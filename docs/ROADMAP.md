@@ -61,7 +61,11 @@ The same engine, the same privacy: everything runs in the browser and nothing is
   - [x] Slower machines: every CPU core through a service worker (2.8× faster on 4 cores), the CPU taking over when
     the graphics card fails, the memory it needs said up front and a warning on small devices, and the speed shown
     after each split
-  - [ ] Next: the speed on real graphics cards (not measured yet), and less memory, so phones can split (one segment
+  - [x] For reworking songs: stems at the song's own rate that add up to it exactly, and Open in Studio setting the
+    grid to the song's tempo and bars (found by the engine), with the original as a muted reference track
+  - [ ] Next: keep splits in the browser, a list of them to reopen; the six-stem model (guitar and piano); a best
+    quality mode
+  - [ ] Later: the speed on real graphics cards (not measured yet), and less memory, so phones can split (one segment
     needs about 2.4 GB)
 
 ## Studio

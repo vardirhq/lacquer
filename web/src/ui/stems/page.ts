@@ -1,22 +1,33 @@
 /** The Stems page's flow: load a song, split it with progress, show the stems, and hand them to Studio. */
 
-import { splitStems, STEMS_RATE, stopStems, type StemsProgress } from "../../engine/stems";
+import { splitStems, STEMS_RATE, stopStems, type BeatGrid, type StemsProgress } from "../../engine/stems";
 import type { Backend } from "../../stems/model";
 import { decode } from "../../lib/audio";
 import { $, reducedMotion, replay } from "../../lib/dom";
 import { initFileInput } from "../../lib/drop";
 import { num, time } from "../../lib/format";
-import { HANDOFF_PARAM, handOffFiles, takeHandedOff } from "../../lib/handoff";
+import { HANDOFF_PARAM, handOffToStudio, takeHandedOff, type StudioHandoff } from "../../lib/handoff";
 import { isolate } from "../../lib/isolate";
 import { remember } from "../../lib/recent";
-import { initResults, showStems, stemFiles, stopStemsPlayback } from "./results";
+import { initResults, showStems, stemTracks, stopStemsPlayback } from "./results";
 
 type View = "empty" | "working" | "stems";
 
-const state = { busy: false, run: 0 };
+const state = {
+  busy: false,
+  run: 0,
+  /** The song split last, and its beat grid, for Studio. */
+  file: undefined as File | undefined,
+  grid: undefined as BeatGrid | undefined,
+};
 const MB = 1e6;
-/** Float channels of the song's length alive at the peak: the song (twice while resampling) and 4 stereo stems twice. */
-const BUFFERS_PER_SAMPLE = 22;
+/** The beat grid assumes bars of four. */
+const BEATS_PER_BAR = 4;
+/**
+ * Float channels of the song's length alive at the peak: the song (three times while resampling), four stereo
+ * stems at the model's rate and at the song's, and the page's copies.
+ */
+const BUFFERS_PER_SAMPLE = 28;
 /**
  * The model and ONNX Runtime's working memory, in GB: Chromium's peak while splitting a 1-minute song on the CPU,
  * less the song's own buffers. One 7.8 s segment alone takes about 2.4 GB.
@@ -53,6 +64,11 @@ function setBar(fraction: number): void {
 /** Shows the download or the separating, with the time left once a part has been timed. */
 function progress(started: { at?: number; memory?: string }): (p: StemsProgress) => void {
   return (p) => {
+    if (p.kind === "finishing") {
+      setBar(1);
+      $("work-status").textContent = "Finishing: bringing the stems to the song's rate and finding its beat…";
+      return;
+    }
     if (p.kind === "download") {
       setBar(p.loaded / p.total);
       $("work-status").textContent =
@@ -93,9 +109,9 @@ function speedText(seconds: number, duration: number): string {
  * A plain warning when a song looks long for this device's memory. Only
  * Chromium browsers say how much memory there is (and at most 8 GB).
  */
-function memoryNote(seconds: number): string | undefined {
+function memoryNote(seconds: number, rate: number): string | undefined {
   const gb = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  const need = (seconds * STEMS_RATE * 4 * BUFFERS_PER_SAMPLE) / 1e9 + MODEL_GB;
+  const need = (seconds * Math.max(rate, STEMS_RATE) * 4 * BUFFERS_PER_SAMPLE) / 1e9 + MODEL_GB;
   if (!gb || need < gb * MEMORY_SHARE) return undefined;
   return (
     `This song needs about ${num(need)} GB of memory and this device has about ${gb} GB. ` +
@@ -122,7 +138,7 @@ async function splitFile(file: File): Promise<void> {
   const duration = audio.left.length / audio.sampleRate;
   let stems;
   try {
-    stems = await splitStems(audio, progress({ memory: memoryNote(duration) }));
+    stems = await splitStems(audio, progress({ memory: memoryNote(duration, audio.sampleRate) }));
   } catch (err) {
     if (run !== state.run) return;
     return fail(`Couldn't split “${file.name}”: ${err instanceof Error ? err.message : String(err)}`);
@@ -133,8 +149,10 @@ async function splitFile(file: File): Promise<void> {
   $("file-meta").textContent =
     `${time(duration)} · ${stems.sources.length} stems · split in ${time(Math.round(stems.seconds))} ` +
     `${whereText(stems.backend, stems.threads)}, ${speedText(stems.seconds, duration)}`;
+  state.file = file;
+  state.grid = stems.grid;
   show("stems");
-  showStems(stems, songName(file));
+  showStems(stems, songName(file), audio);
   remember(file.name, `Split into ${stems.sources.length} stems`, "stems.html");
 }
 
@@ -145,10 +163,23 @@ function cancel(): void {
   show("empty");
 }
 
+/** What Studio needs to open the stems as a project: named tracks, the original muted, and the beat grid. */
+function studioHandoff(file: File): StudioHandoff {
+  const name = songName(file);
+  const tracks = [...stemTracks(), { name: "Original", file, muted: true }];
+  const grid = state.grid;
+  if (!grid) return { name, tracks };
+  // Move the song later so its first whole bar starts on one of Studio's bar lines.
+  const bar = (60 / grid.bpm) * BEATS_PER_BAR;
+  const start = (bar - grid.downbeat) % bar;
+  return { name, tracks, tempo: grid.bpm, beatsPerBar: BEATS_PER_BAR, start };
+}
+
 async function toStudio(): Promise<void> {
+  if (!state.file) return;
   stopStemsPlayback();
   try {
-    await handOffFiles(stemFiles());
+    await handOffToStudio(studioHandoff(state.file));
     location.href = `./studio.html?${HANDOFF_PARAM}=stems`;
   } catch {
     $("stems-note").textContent = "This browser wouldn't keep the stems for Studio. Download them and add them there.";

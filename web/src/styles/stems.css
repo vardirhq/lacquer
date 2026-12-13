@@ -21,9 +21,13 @@
 .stem-toggle[data-stem-action=solo][aria-pressed=true] { background: var(--original); border-color: var(--original); color: #121314; }
 .stem-toggle[data-stem-action=mute][aria-pressed=true] { background: var(--master); border-color: var(--master); color: #121314; }
 .stem-save { height: 36px; padding: 0 12px; }
+.stems-options { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.stems-options .chip { min-width: 0; }
 
 @media (max-width: 640px) {
   .stem-row { grid-template-columns: 1fr auto; gap: 8px 10px; }
   .stem-wave { grid-column: 1 / -1; grid-row: 2; height: 56px; }
   .stems-player .player-head { flex-direction: column; align-items: flex-start; }
+  .stems-options .chips { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .stems-options .chip { padding: 0 8px; justify-content: center; text-align: center; }
 }
