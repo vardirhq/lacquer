@@ -12,8 +12,11 @@ export const OPTIONAL = ["guitar", "piano"];
 const WINDOW_S = 1;
 /** Seconds quieter than this (−50 dBFS RMS) are left out: there is nothing to share there. */
 const SILENT = 10 ** (-50 / 20);
-/** A second counts when the stem holds at least this share of the song's level: −16 dB. */
-const CLEAR_SHARE = 10 ** (-16 / 20);
+/**
+ * A second counts when the stem holds at least this share of the song's level: −23 dB. On test songs, a guitar 19 dB
+ * under the mix measured −17 to −21 dB; spill, in songs without the instrument, −26 to −32 dB.
+ */
+const CLEAR_SHARE = 10 ** (-23 / 20);
 /** The stem is there when it is clear for at least this many seconds. */
 const MIN_SECONDS = 4;
 
