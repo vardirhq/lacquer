@@ -33,6 +33,7 @@
             <a href="./analyze.html"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16V9M8 16V4M12 16v-6M16 16V7" /></svg>Analyze</a>
             <a href="./listen.html"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 12v-1a7 7 0 0 1 14 0v1" /><rect x="2.5" y="12" width="4" height="5" rx="1.2" /><rect x="13.5" y="12" width="4" height="5" rx="1.2" /></svg>Listening test</a>
             <a href="./studio.html"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" /></svg>Studio</a>
+            <a href="./stems.html"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4v12M8 7v6M12 3v14M16 6v8" /></svg>Stems</a>
           </nav>
         <section class="recent" id="recent" aria-labelledby="recent-label" hidden>
           <div class="recent-head">
@@ -59,7 +60,7 @@
           </svg>
           <div class="well-text" id="well-empty">
             <span class="well-title">Drop a track to start</span>
-            <span class="muted small">WAV, FLAC or MP3. Then choose what to do with it: master it or check it.</span>
+            <span class="muted small">WAV, FLAC or MP3. Then choose what to do with it: master it, check it or split it into stems.</span>
           </div>
           <div class="well-text" id="well-chosen" hidden>
             <span class="well-title" id="chosen-name"></span>
@@ -71,6 +72,7 @@
           <div class="well-actions" id="well-actions-chosen" hidden>
             <button type="button" class="btn btn-primary" data-open="master.html">Master it</button>
             <button type="button" class="btn btn-outline" data-open="analyze.html">Analyze it</button>
+            <button type="button" class="btn btn-outline" data-open="stems.html">Split it</button>
             <button type="button" class="btn btn-ghost" id="choose-other">Pick another</button>
           </div>
           <input type="file" id="file" accept="audio/*,.wav,.flac,.mp3" hidden />
@@ -104,6 +106,12 @@
               <span class="tile-text">A simple multitrack editor. Add audio files as tracks, play them together, mute, solo and level them. Editing and effects are on the way.</span>
               <span class="tile-open">Open<span aria-hidden="true"> →</span></span>
             </a>
+            <a class="tile" href="./stems.html">
+              <div class="tile-preview" aria-hidden="true"><span class="preview-lanes preview-stems"><span></span><span></span><span></span></span></div>
+              <span class="tile-name">Stems</span>
+              <span class="tile-text">Split a mixed track into vocals, drums, bass and the rest, on your own machine. Play them, solo them, download them or open them in Studio.</span>
+              <span class="tile-open">Open<span aria-hidden="true"> →</span></span>
+            </a>
           </div>
         </section>
 
@@ -119,11 +127,6 @@
               <div class="tile-preview" aria-hidden="true"><span class="preview-steps"><span style="height: 40%"></span><span style="height: 75%"></span><span style="height: 55%"></span><span class="even"></span><span class="even"></span><span class="even"></span></span></div>
               <span class="tile-name">Match loudness<span class="badge">Coming soon</span></span>
               <span class="tile-text">Bring a batch of tracks to the same loudness for an album, a playlist or a set.</span>
-            </div>
-            <div class="tile tile-soon">
-              <div class="tile-preview" aria-hidden="true"><span class="preview-lanes preview-stems"><span></span><span></span><span></span></span></div>
-              <span class="tile-name">Stems<span class="badge">Coming soon</span></span>
-              <span class="tile-text">Split a mixed track into vocals, drums, bass and the rest, on your own machine.</span>
             </div>
           </div>
         </section>

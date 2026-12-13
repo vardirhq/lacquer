@@ -75,10 +75,19 @@ all, and rate each version from 0 to 100 without knowing which is which. Every v
 the quietest, so louder can't win, and lined up in time to the sample, so switching doesn't give anything away. Scores
 are kept in a log in your browser and can be exported as CSV.
 
+## Stems
+
+[Stems](https://vardirhq.github.io/lacquer/stems.html) splits a mixed song into vocals, drums, bass and everything
+else, with [Demucs v4](https://github.com/adefossez/demucs) (htdemucs, by Meta, MIT licence), a neural network that runs
+in your browser with ONNX Runtime Web: on the graphics card where the browser has WebGPU, otherwise, much more slowly,
+on the processor. The model (88 MB) is downloaded the first time and kept by the browser. Play the stems together, solo
+or mute any of them, download each as a 24-bit WAV or all four as a zip, or open them in Studio as tracks. Nothing is
+uploaded.
+
 ## Coming soon
 
 The [home page](https://vardirhq.github.io/lacquer/) lists the tools, and the ones on the way: **Convert**, for format,
-sample rate and bit depth; **Match loudness**, for a batch of tracks; and **Stems**, to split a mix into its parts.
+sample rate and bit depth; and **Match loudness**, for a batch of tracks.
 
 **[Studio](https://vardirhq.github.io/lacquer/studio.html)** is in preview: a multitrack editor that masters in one
 click. It's laid out like a DAW: a control bar with the position in bars and beats, a ruler with a cycle range, an
@@ -109,11 +118,14 @@ That's exactly the feedback that improves it.
 ```
 engine/   Rust audio engine (analysis, processing chain), compiled to WebAssembly
 web/      TypeScript + Vite front end
-scripts/  Repository checks (file sizes), the genre model's converter, and the genre survey
+scripts/  Repository checks (file sizes), the genre model's converter, the stems model's export, the instrument packs, and the genre survey
 docs/     Architecture, roadmap, code style, and the genre survey results
 ```
 
 The genre classifier is YAMNet (Google, Apache-2.0), converted for Lacquer; see [web/src/models](web/src/models/README.md).
+
+The stems model is Demucs v4 (Meta, MIT), exported for the browser when the site is built; see
+[scripts/stems/export.py](scripts/stems/export.py).
 
 Studio's grand piano is the [Salamander Grand Piano V3](https://github.com/sfzinstruments/SalamanderGrandPiano) by
 Alexander Holm (CC-BY 3.0); its strings, brass and woodwinds are from
