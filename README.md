@@ -78,16 +78,17 @@ are kept in a log in your browser and can be exported as CSV.
 ## Stems
 
 [Stems](https://vardirhq.github.io/lacquer/stems.html) splits a mixed song into vocals, drums, bass and everything else,
-with [Demucs v4](https://github.com/adefossez/demucs) (htdemucs, by Meta, MIT licence), a neural network that runs in
-your browser with ONNX Runtime Web: on the graphics card where the browser has WebGPU, otherwise, much more slowly, on
-the processor, using every core (on 4 cores, about 1.3× the song's length). The model (88 MB) is downloaded the first
-time and kept by the browser. It needs about 4 GB of memory, so it suits a computer better than a phone. The stems come
-back at the song's own sample rate, and by default they add up to the song exactly: "other" holds everything the other
-three don't, so nothing is lost (or choose the model's own "other"). Play the stems together, solo or mute any of
-them, download each as a 24-bit WAV or all four as a zip, or open them in Studio to rework the song: Lacquer finds the
-song's tempo and where its bars start, sets Studio's grid to match, and adds the original as a muted track to compare
-against. The last four splits are kept in the browser, listed on the page to open again in a moment. Nothing is
-uploaded.
+with [Demucs v4](https://github.com/adefossez/demucs) (by Meta, MIT licence), a neural network that runs in your
+browser with ONNX Runtime Web: on the graphics card where the browser has WebGPU, otherwise, much more slowly, on the
+processor, using every core (on 4 cores, about 1.3× the song's length). Choose four stems (an 88 MB model), six (adds
+guitar and piano, 58 MB), or four at the best quality (four fine-tuned models, 351 MB, four times as long, a little
+cleaner). The models are downloaded the first time and kept by the browser. It needs about 4 GB of memory, so it
+suits a computer better than a phone. The stems come back at the song's own sample rate, and by default they add up
+to the song exactly: "other" holds everything the rest don't, so nothing is lost (or choose the model's own "other").
+Play the stems together, solo or mute any of them, download each as a 24-bit WAV, all of them as a zip, or an
+instrumental or a cappella mix, or open them in Studio to rework the song: Lacquer finds the song's tempo and where its
+bars start, sets Studio's grid to match, and adds the original as a muted track to compare against. The last four
+splits are kept in the browser, listed on the page to open again in a moment. Nothing is uploaded.
 
 ## Coming soon
 

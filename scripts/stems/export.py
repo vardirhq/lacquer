@@ -1,10 +1,13 @@
-"""Exports Demucs v4 (htdemucs) to the ONNX model the Stems page runs.
+"""Exports Demucs v4 to the ONNX models the Stems page runs.
 
 Demucs (https://github.com/adefossez/demucs) separates a mix into drums, bass,
-other and vocals. Its code is MIT-licensed (LICENSE-DEMUCS); the weights are
-Meta's published htdemucs checkpoint. This script:
+other and vocals (and, with the six-source model, guitar and piano). Its code
+is MIT-licensed (LICENSE-DEMUCS); the weights are Meta's published
+checkpoints. The page offers three ways to split (MODES): htdemucs; the four
+fine-tuned htdemucs_ft models, one per source (four times the work, a little
+cleaner); and htdemucs_6s. For each checkpoint, this script:
 
-- downloads the checkpoint and checks its SHA-256,
+- downloads it and checks its SHA-256,
 - exports the network between the spectrogram and the inverse spectrogram,
   which the page computes itself (ONNX has no inverse STFT),
 - stores every large weight as a 16-bit float, cast back to 32 bits when the
@@ -16,9 +19,9 @@ Usage, with the packages in requirements.txt installed:
 
     python export.py ../../web/public/stems [CACHE_DIR]
 
-It writes htdemucs-<hash>.onnx, model.json (the file name and the shapes the
-page needs) and LICENSE-DEMUCS. The deploy workflow runs it; the output is not
-committed.
+It writes one <checkpoint>-<hash>.onnx per checkpoint, model.json (the modes,
+their files and the shapes the page needs) and LICENSE-DEMUCS. The deploy
+workflow runs it; the output is not committed.
 """
 
 import hashlib
@@ -37,25 +40,48 @@ from onnx import TensorProto, helper, numpy_helper
 
 from core import Core
 
-URL = "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th"
-SHA256 = "8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4"
+URL = "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/{}.th"
+# Meta's checkpoints and their SHA-256.
+CHECKPOINTS = {
+    "955717e8-8726e21a": "8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4",
+    "f7e0c4bc-ba3fe64a": "ba3fe64ae8ef66ac9a4857222ce48efbdc5eb3ad375cb79dd13debee5aaa4066",
+    "d12395a8-e57c48e6": "e57c48e6b0e38af4f7118d7bd08c49f0a0c0edf7d09143bdd902ea0d237303e6",
+    "92cfc3b6-ef3bcb9c": "ef3bcb9c8b40d14ae5d51b6db2587339cc12c6b77c0be151ce6d69002e087bf2",
+    "04573f0d-f3cf25b2": "f3cf25b222c4eed7cd49dd8b2c9597d50c18bd154090f7b919cfa5f93cf22c49",
+    "5c90dfd2-34c22ccb": "34c22ccb381c6f9fdbf324f04e1e2fe21aaaf293f5ded163a162697ff9a02ddd",
+}
+# Each mode: its checkpoints, and which source to keep from each (None: all of them). The fine-tuned
+# models each separate every source but are each best at one, as Demucs's own htdemucs_ft bag uses them.
+MODES = {
+    "standard": [("955717e8-8726e21a", None)],
+    "best": [
+        ("f7e0c4bc-ba3fe64a", "drums"),
+        ("d12395a8-e57c48e6", "bass"),
+        ("92cfc3b6-ef3bcb9c", "other"),
+        ("04573f0d-f3cf25b2", "vocals"),
+    ],
+    "six": [("5c90dfd2-34c22ccb", None)],
+}
 # Weights with at least this many values are stored as 16-bit floats.
 HALF_FROM = 1024
 # The exported model's stems must match PyTorch's to within this, in dB.
 MIN_SNR_DB = 60.0
+# A stem quieter than this share of the mix's energy (−20 dB) is judged against that level instead: the test mix
+# has no guitar or piano, so those stems are near silence, where tiny differences are large in proportion.
+QUIET = 0.01
 OPSET = 18
 
 
-def fetch(cache):
-    """The checkpoint, downloaded once into `cache`."""
-    path = cache / "htdemucs.th"
+def fetch(cache, checkpoint):
+    """A checkpoint, downloaded once into `cache`."""
+    path = cache / f"{checkpoint}.th"
     if not path.exists():
         cache.mkdir(parents=True, exist_ok=True)
-        print(f"Downloading {URL}")
-        urllib.request.urlretrieve(URL, path)
+        print(f"Downloading {URL.format(checkpoint)}")
+        urllib.request.urlretrieve(URL.format(checkpoint), path)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    if digest != SHA256:
-        sys.exit(f"{path}: SHA-256 {digest}, expected {SHA256}")
+    if digest != CHECKPOINTS[checkpoint]:
+        sys.exit(f"{path}: SHA-256 {digest}, expected {CHECKPOINTS[checkpoint]}")
     return path
 
 
@@ -115,7 +141,7 @@ def test_mix(length, rate):
 
 
 def check(model, path, mix):
-    """Stems from the ONNX model against PyTorch's, as signal-to-difference ratios in dB."""
+    """Stems from the ONNX model against PyTorch's, as signal-to-difference ratios in dB (see QUIET)."""
     session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
     z = model._spec(mix)
     mag = model._magnitude(z)
@@ -124,47 +150,65 @@ def check(model, path, mix):
         expected = model(mix)[0].numpy()
         got = (model._ispec(model._mask(z, torch.tensor(spec)), mix.shape[-1]) + torch.tensor(wave))[0].numpy()
     snr = {}
+    floor = QUIET * np.sum(mix.numpy() ** 2)
     for i, name in enumerate(model.sources):
         diff = np.sum((got[i] - expected[i]) ** 2)
-        snr[name] = float(10 * np.log10(np.sum(expected[i] ** 2) / diff))
+        snr[name] = float(10 * np.log10(max(np.sum(expected[i] ** 2), floor) / diff))
     return snr
 
 
-def main(out, cache):
-    model = load_model(str(fetch(cache))).eval()
+def export_checkpoint(checkpoint, out, cache):
+    """Exports one checkpoint to out/<checkpoint>-<hash>.onnx, checked against PyTorch, and describes it."""
+    model = load_model(str(fetch(cache, checkpoint))).eval()
     length = int(model.segment * model.samplerate)
     mix = test_mix(length, model.samplerate)
     mag = model._magnitude(model._spec(mix))
-    out.mkdir(parents=True, exist_ok=True)
-    full = cache / "htdemucs-full.onnx"
+    full = cache / f"{checkpoint}-full.onnx"
     # Eval mode, and kept there: export() restores the wrapper's mode on everything inside it.
     export(Core(model).eval(), mix, mag, full)
-    half = cache / "htdemucs-half.onnx"
+    half = cache / f"{checkpoint}-half.onnx"
     store_half(full, half)
     snr = check(model, half, mix)
-    print("Stems against PyTorch: " + ", ".join(f"{k} {v:.1f} dB" for k, v in snr.items()))
+    print(f"{checkpoint} against PyTorch: " + ", ".join(f"{k} {v:.1f} dB" for k, v in snr.items()))
     if min(snr.values()) < MIN_SNR_DB:
         sys.exit(f"The exported model differs from PyTorch by more than {MIN_SNR_DB} dB allows.")
     data = half.read_bytes()
-    name = f"htdemucs-{hashlib.sha256(data).hexdigest()[:8]}.onnx"
-    for old in out.glob("htdemucs-*.onnx"):
-        old.unlink()
+    name = f"{checkpoint}-{hashlib.sha256(data).hexdigest()[:8]}.onnx"
     (out / name).write_bytes(data)
-    shutil.copy(Path(__file__).with_name("LICENSE-DEMUCS"), out / "LICENSE-DEMUCS")
-    manifest = {
-        "file": name,
-        "bytes": len(data),
-        "sources": list(model.sources),
+    shape = {
         "sampleRate": model.samplerate,
         "segment": length,
         "nfft": model.nfft,
         "hop": model.hop_length,
         "bins": int(mag.shape[2]),
         "frames": int(mag.shape[3]),
-        "snrDb": {k: round(v, 1) for k, v in snr.items()},
     }
-    (out / "model.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"Wrote {out / name} ({len(data) / 1e6:.1f} MB)")
+    return {"file": name, "bytes": len(data), "sources": list(model.sources), "snrDb": snr}, shape
+
+
+def main(out, cache):
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.onnx"):
+        old.unlink()
+    exported, shapes = {}, []
+    for checkpoint in CHECKPOINTS:
+        exported[checkpoint], shape = export_checkpoint(checkpoint, out, cache)
+        shapes.append(shape)
+    if any(shape != shapes[0] for shape in shapes):
+        sys.exit("The checkpoints don't share one input shape, which the page assumes.")
+    modes = {}
+    for mode, parts in MODES.items():
+        sources = [s for checkpoint, keep in parts for s in ([keep] if keep else exported[checkpoint]["sources"])]
+        models = [
+            {"file": exported[c]["file"], "bytes": exported[c]["bytes"], "sources": exported[c]["sources"], "keep": k}
+            for c, k in parts
+        ]
+        modes[mode] = {"sources": sources, "models": models}
+    snr = {e["file"]: {k: round(v, 1) for k, v in e["snrDb"].items()} for e in exported.values()}
+    manifest = {**shapes[0], "modes": modes, "snrDb": snr}
+    (out / "model.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    shutil.copy(Path(__file__).with_name("LICENSE-DEMUCS"), out / "LICENSE-DEMUCS")
 
 
 if __name__ == "__main__":

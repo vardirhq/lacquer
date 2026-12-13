@@ -4,6 +4,13 @@
 .stems-progress { height: 8px; border-radius: 4px; background: var(--off); overflow: hidden; }
 .stems-progress span { display: block; height: 100%; width: 0; background: var(--original); }
 
+/* Choosing how to split */
+.stems-mode { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.stems-mode .chips { justify-content: center; }
+.stems-mode .chip { min-width: 190px; }
+.chip-sub { font-size: 12px; color: var(--muted); }
+.chip[aria-pressed="true"] .chip-sub { color: inherit; opacity: 0.8; }
+
 /* Kept splits */
 .saved { display: flex; flex-direction: column; gap: 10px; }
 .saved h2 { margin: 0; }
@@ -41,4 +48,6 @@
   .stems-player .player-head { flex-direction: column; align-items: flex-start; }
   .stems-options .chips { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .stems-options .chip { padding: 0 8px; justify-content: center; text-align: center; }
+  .stems-mode { align-items: stretch; }
+  .stems-mode .chips { display: grid; grid-template-columns: 1fr; }
 }
