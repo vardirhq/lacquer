@@ -1,12 +1,16 @@
-/** The stems view: a row per stem with its waveform, solo, mute and download, one transport, and saving them all. */
+/**
+ * The stems view: a row per stem with its waveform, solo, mute and download,
+ * one transport, whether "other" makes the stems add up to the song, and
+ * saving them all.
+ */
 
 import type { Stems } from "../../engine/stems";
-import { STEMS_RATE } from "../../engine/stems";
 import { encodeWav, levels, type Stereo } from "../../lib/audio";
 import { $, all } from "../../lib/dom";
-import { time } from "../../lib/format";
+import { num, time } from "../../lib/format";
 import { saveBlob } from "../../lib/save";
 import { zip } from "../../lib/zip";
+import { rest, shortfallDb } from "../../stems/sum";
 import { drawWave, fractionAt, setWaveProgress } from "../wave";
 import { StemPlayer } from "./player";
 
@@ -19,31 +23,50 @@ const STEP_S = 5;
 const FILL = 0.9;
 const MAX_GAIN = 8;
 
+/** Where the choice of "other" is kept between visits. */
+const EXACT_KEY = "lacquer.stems.exact";
+
+interface Shown {
+  source: string;
+  name: string;
+  audio: Stereo;
+}
+
 const player = new StemPlayer();
-let shown: { name: string; audio: Stereo }[] = [];
+let shown: Shown[] = [];
 let song = "";
 let gain = 1;
 let frame = 0;
+/** The song itself, and the model's own "other", to switch between it and the song less the rest. */
+let mix: Stereo | undefined;
+let modelOther: Stereo | undefined;
+/** How closely the model's stems add up to the song, in dB. */
+let gapDb = 0;
+let exact = localStorage.getItem(EXACT_KEY) !== "0";
 
 const label = (source: string) => NAMES[source] ?? source[0].toUpperCase() + source.slice(1);
 
 const rank = (source: string) => (ORDER.includes(source) ? ORDER.indexOf(source) : ORDER.length);
 
 /** The stems in display order, named. */
-function ordered(stems: Stems): { name: string; audio: Stereo }[] {
+function ordered(stems: Stems): Shown[] {
   const list = stems.sources.map((source, i) => ({ source, stem: stems.stems[i] }));
   list.sort((a, b) => rank(a.source) - rank(b.source));
   return list.map(({ source, stem }) => ({
+    source,
     name: label(source),
-    audio: { left: stem[0], right: stem[1], sampleRate: STEMS_RATE },
+    audio: { left: stem[0], right: stem[1], sampleRate: stems.sampleRate },
   }));
 }
 
 const fileName = (stem: string) => `${song} - ${stem}.wav`;
 
-/** Every stem as a 24-bit WAV file. */
-export function stemFiles(): File[] {
-  return shown.map((s) => new File([encodeWav(s.audio, 24)], fileName(s.name), { type: "audio/wav" }));
+/** Every stem as a 24-bit WAV file, with its name. */
+export function stemTracks(): { name: string; file: File }[] {
+  return shown.map((s) => ({
+    name: s.name,
+    file: new File([encodeWav(s.audio, 24)], fileName(s.name), { type: "audio/wav" }),
+  }));
 }
 
 function showPosition(): void {
@@ -81,22 +104,77 @@ function stemRow(name: string): HTMLElement {
   return li;
 }
 
-/** Shows `stems` of the song `name` (its file name without the extension). */
-export function showStems(stems: Stems, name: string): void {
+const otherIndex = () => shown.findIndex((s) => s.source === "other");
+
+/** "Other" as the song less the rest, or the model's own. */
+function otherAudio(): Stereo | undefined {
+  const i = otherIndex();
+  if (i < 0 || !mix || !modelOther) return undefined;
+  return exact
+    ? rest(
+        mix,
+        shown.filter((_, j) => j !== i).map((s) => s.audio),
+      )
+    : modelOther;
+}
+
+/** A sample rate in kHz, as people write it: 44.1, 48, 96. */
+const khz = (rate: number) => (rate % 1000 === 0 ? String(rate / 1000) : num(rate / 1000, 1));
+
+function showNote(): void {
+  const sum =
+    otherIndex() < 0
+      ? ""
+      : exact
+        ? "Other holds everything the other stems don't, so together they are the song, sample for sample. "
+        : "Other is the model's own estimate: sometimes cleaner, but then the stems miss the song by a residue " +
+          `at ${num(gapDb, 0)} dB. `;
+  $("stems-note").textContent =
+    `Solo or mute a stem while it plays. ${sum}Each downloads as a 24-bit WAV at ${khz(player.sampleRate)} kHz, ` +
+    "the song's own rate, lined up from its first sample.";
+  for (const chip of all("#other-mode .chip"))
+    chip.setAttribute("aria-pressed", String((chip.dataset.value === "exact") === exact));
+}
+
+function setExact(on: boolean): void {
+  exact = on;
+  try {
+    localStorage.setItem(EXACT_KEY, on ? "1" : "0");
+  } catch {
+    // Not kept for next time; this visit still switches.
+  }
+  const i = otherIndex();
+  const audio = otherAudio();
+  if (i >= 0 && audio) {
+    shown[i].audio = player.replace(i, audio);
+    drawWave(all(".stem-wave")[i], shown[i].audio, gain);
+  }
+  showNote();
+}
+
+/** Shows `stems` of the song `name` (its file name without the extension), split from `song`. */
+export function showStems(stems: Stems, name: string, original: Stereo): void {
   song = name;
+  mix = original;
   const named = ordered(stems);
+  gapDb = shortfallDb(
+    original,
+    named.map((s) => s.audio),
+  );
   // Keep the player's copies only: four stereo stems of a long song are hundreds of MB.
   const views = player.load(named.map((s) => s.audio));
-  shown = named.map((s, i) => ({ name: s.name, audio: views[i] }));
+  shown = named.map((s, i) => ({ ...s, audio: views[i] }));
   stems.stems = [];
+  const i = otherIndex();
+  modelOther = i >= 0 ? shown[i].audio : undefined;
+  if (exact && i >= 0) shown[i].audio = player.replace(i, otherAudio()!);
+  $("other-options").hidden = i < 0;
   $("stem-rows").replaceChildren(...shown.map((s) => stemRow(s.name)));
   const loudest = Math.max(...shown.map((s) => Math.max(...levels(s.audio, 200))));
   gain = Math.max(1, Math.min(MAX_GAIN, FILL / Math.max(loudest, 1e-6)));
-  all(".stem-wave").forEach((wave, i) => drawWave(wave, shown[i].audio, gain));
+  all(".stem-wave").forEach((wave, j) => drawWave(wave, shown[j].audio, gain));
   $("time-total").textContent = time(player.duration);
-  $("stems-note").textContent =
-    `Solo or mute a stem while it plays. Each downloads as a 24-bit WAV at ${STEMS_RATE / 1000} kHz, ` +
-    `the rate the model works at, lined up from the song's first sample.`;
+  showNote();
   showToggles();
   showPosition();
 }
@@ -137,7 +215,7 @@ async function downloadAll(button: HTMLButtonElement): Promise<void> {
   const text = button.textContent;
   button.textContent = "Zipping…";
   try {
-    const files = stemFiles();
+    const files = stemTracks().map((t) => t.file);
     saveBlob(await zip(files.map((f) => ({ name: f.name, blob: f }))), `${song} - stems.zip`);
   } finally {
     button.disabled = false;
@@ -153,6 +231,10 @@ export function initResults(): void {
     showPosition();
   });
   $("stem-rows").addEventListener("click", onRowClick);
+  $("other-mode").addEventListener("click", (e) => {
+    const value = (e.target as HTMLElement).closest<HTMLElement>(".chip")?.dataset.value;
+    if (value) setExact(value === "exact");
+  });
   $("stem-rows").addEventListener("keydown", onWaveKey);
   $<HTMLButtonElement>("download-all").addEventListener(
     "click",

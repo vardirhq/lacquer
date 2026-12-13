@@ -4,6 +4,7 @@
 
 pub mod analysis;
 pub mod auto_tone;
+pub mod beats;
 pub mod chain;
 pub mod compressor;
 pub mod dynamics;

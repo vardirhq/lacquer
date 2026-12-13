@@ -59,60 +59,76 @@ pub fn tilt(bands: &Bands) -> f64 {
     cov / var
 }
 
-const FRAME: usize = 1024;
-const HOP: usize = 512;
+/// Analysis frame and hop, in samples.
+pub(crate) const FRAME: usize = 1024;
+pub(crate) const HOP: usize = 512;
 
-/// Onset strength per hop: positive spectral flux on a log-magnitude
-/// spectrum, so a kick, a snare and a strum all register.
-fn onset_envelope(mono: &[f32]) -> Vec<f64> {
-    if mono.len() < FRAME {
-        return Vec::new();
-    }
+/// Calls `each` with the spectrum of every Hann-windowed frame of `mono`, one hop apart; its first half is bins
+/// 0 to FRAME / 2 - 1.
+pub(crate) fn spectra(mono: &[f32], mut each: impl FnMut(&[Complex<f32>])) {
     let fft = FftPlanner::<f32>::new().plan_fft_forward(FRAME);
     let window: Vec<f32> =
         (0..FRAME).map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / FRAME as f32).cos()).collect();
-    let bins = FRAME / 2;
-    let mut prev = vec![0f32; bins];
     let mut buf = vec![Complex::new(0f32, 0.0); FRAME];
-    let mut env = Vec::with_capacity(mono.len() / HOP);
     let mut start = 0;
     while start + FRAME <= mono.len() {
         for (i, b) in buf.iter_mut().enumerate() {
             *b = Complex::new(mono[start + i] * window[i], 0.0);
         }
         fft.process(&mut buf);
+        each(&buf);
+        start += HOP;
+    }
+}
+
+/// Compressed magnitude, so quiet and loud onsets both count.
+pub(crate) fn log_magnitude(c: Complex<f32>) -> f32 {
+    (1.0 + 1000.0 * c.norm()).ln()
+}
+
+/// Onset strength per hop: positive spectral flux on a log-magnitude
+/// spectrum, so a kick, a snare and a strum all register.
+pub(crate) fn onset_envelope(mono: &[f32]) -> Vec<f64> {
+    let bins = FRAME / 2;
+    let mut prev = vec![0f32; bins];
+    let mut env = Vec::with_capacity(mono.len() / HOP);
+    spectra(mono, |spec| {
         let mut flux = 0f64;
         for k in 1..bins {
-            let m = (1.0 + 1000.0 * buf[k].norm()).ln();
+            let m = log_magnitude(spec[k]);
             flux += (m - prev[k]).max(0.0) as f64;
             prev[k] = m;
         }
         env.push(flux);
-        start += HOP;
-    }
+    });
     env
 }
 
-/// Tempo and pulse strength from the onset envelope's autocorrelation. A
-/// gentle preference for tempos near 120 BPM breaks ties between a tempo and
-/// its half or double.
-fn tempo(env: &[f64], sample_rate: u32) -> (f64, f64) {
-    let fps = sample_rate as f64 / HOP as f64;
-    if env.len() < (fps * 6.0) as usize {
-        return (120.0, 0.0);
-    }
-    // Remove the slowly moving average so only the rhythm remains.
+/// The rhythm in an onset envelope: each value less the average of the half second around it, floored at zero.
+pub(crate) fn rhythm(env: &[f64], fps: f64) -> Vec<f64> {
     let w = (fps * 0.5) as usize;
     let mut prefix = vec![0.0; env.len() + 1];
     for (i, v) in env.iter().enumerate() {
         prefix[i + 1] = prefix[i] + v;
     }
-    let x: Vec<f64> = (0..env.len())
+    (0..env.len())
         .map(|i| {
             let (a, b) = (i.saturating_sub(w), (i + w + 1).min(env.len()));
             (env[i] - (prefix[b] - prefix[a]) / (b - a) as f64).max(0.0)
         })
-        .collect();
+        .collect()
+}
+
+/// Tempo and pulse strength from the onset envelope's autocorrelation. A
+/// gentle preference for tempos near 120 BPM breaks ties between a tempo and
+/// its half or double.
+pub(crate) fn tempo(env: &[f64], sample_rate: u32) -> (f64, f64) {
+    let fps = sample_rate as f64 / HOP as f64;
+    if env.len() < (fps * 6.0) as usize {
+        return (120.0, 0.0);
+    }
+    // Remove the slowly moving average so only the rhythm remains.
+    let x = rhythm(env, fps);
     let ac = |lag: usize| -> f64 { x.iter().zip(&x[lag..]).map(|(a, b)| a * b).sum::<f64>() / (x.len() - lag) as f64 };
     let zero = ac(0);
     if zero <= 0.0 {

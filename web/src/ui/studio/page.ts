@@ -2,8 +2,8 @@
 
 import { $ } from "../../lib/dom";
 import { initFileInput } from "../../lib/drop";
-import { takeHandedOffFiles } from "../../lib/handoff";
-import { trackFor, type Track } from "../../studio/model";
+import { takeStudioHandoff, type StudioHandoff } from "../../lib/handoff";
+import { newProject, trackFor, type Track } from "../../studio/model";
 import { checkpoint, onCheckpoint } from "../../studio/history";
 import { loadInstrument, missingInstruments } from "../../studio/instruments";
 import { loadSource } from "../../studio/sources";
@@ -29,13 +29,13 @@ import { initNewTrack } from "./new-track";
 import { showPianoRoll, showRollPlayhead } from "./piano-roll";
 import { initRollControls } from "./roll-controls";
 import { initRollEdit } from "./roll-edit";
-import { openLast, showMemory } from "./open";
+import { openLast, replaceProject, showMemory } from "./open";
 import { initPanels } from "./panels";
 import { initPinch } from "./pinch";
 import { initProjectMenu } from "./project-menu";
 import { status } from "./status";
 import { showTimeline } from "./timeline";
-import { initTransport, onTick, restart } from "./transport";
+import { initTransport, onTick, restart, showTime } from "./transport";
 
 let queue = Promise.resolve();
 
@@ -45,8 +45,15 @@ function showEmpty(): void {
   $("studio-body").hidden = empty;
 }
 
+/** How to lay out a track added from another page. */
+interface Placement {
+  name?: string;
+  start?: number;
+  muted?: boolean;
+}
+
 /** Stores and decodes one file, then adds it as a new track; a .mid file adds instrument tracks. */
-async function addFile(file: File): Promise<void> {
+async function addFile(file: File, place: Placement = {}): Promise<void> {
   if (isMidiFile(file)) return addMidiFile(file);
   status(`Adding “${file.name}”…`);
   try {
@@ -54,9 +61,10 @@ async function addFile(file: File): Promise<void> {
     await putSourceFile(source.id, file);
     checkpoint();
     studio.project.sources.push(source);
-    const track = trackFor(source);
+    const track = { ...trackFor(source, place.start), mute: place.muted ?? false };
+    track.name = place.name ?? track.name;
     studio.project.tracks.push(track);
-    studio.selected = track.id;
+    if (!track.mute) studio.selected = track.id;
     changed();
     showMemory();
   } catch {
@@ -139,15 +147,50 @@ export function initStudio(): void {
   void openLast().then(addHandedOff);
 }
 
-/** Adds files another page left for Studio (the Stems page's stems) as tracks of the open project. */
+/** Whether to open handed-over tracks as a new project: yes if the open one is empty, else the user says. */
+function asNewProject(song: string): boolean {
+  const p = studio.project;
+  return (
+    !p.tracks.length ||
+    confirm(
+      `Start a new project for “${song}”? OK replaces “${p.name}”, which is removed from this browser ` +
+        `(save it as a project file first to keep it). Cancel adds the tracks to “${p.name}”.`,
+    )
+  );
+}
+
+/**
+ * Opens tracks another page left for Studio (the Stems page's stems) as a new
+ * project on the song's tempo, its bars on the grid, or adds them to the open project.
+ */
 async function addHandedOff(): Promise<void> {
-  const files = await takeHandedOffFiles();
-  if (!files.length) return;
-  if (!studio.project.tracks.length) {
-    studio.project.name = files[0].name.replace(/ - [^-]+\.wav$/i, "") || studio.project.name;
-    $<HTMLInputElement>("project-name").value = studio.project.name;
+  const h = await takeStudioHandoff();
+  if (!h) return;
+  const fresh = asNewProject(h.name);
+  if (fresh) {
+    if (studio.project.tracks.length) await replaceProject(newProject());
+    const p = studio.project;
+    p.name = h.name;
+    p.tempo = h.tempo ? Math.round(h.tempo * 100) / 100 : p.tempo;
+    p.beatsPerBar = h.beatsPerBar ?? p.beatsPerBar;
+    $<HTMLInputElement>("project-name").value = p.name;
+    showTime();
   }
-  for (const file of files) queue = queue.then(() => addFile(file));
+  const start = fresh ? (h.start ?? 0) : 0;
+  for (const t of h.tracks) queue = queue.then(() => addFile(t.file, { name: t.name, start, muted: t.muted }));
   await queue;
-  status(`Added ${files.length} tracks. ${studio.project.tracks.length} tracks in “${studio.project.name}”.`);
+  studio.selected = studio.project.tracks.find((t) => !t.mute)?.id ?? studio.selected;
+  changed();
+  status(handedOffText(h, fresh));
+}
+
+function handedOffText(h: StudioHandoff, fresh: boolean): string {
+  const p = studio.project;
+  const where = !fresh
+    ? "from the start"
+    : h.tempo
+      ? `at ${p.tempo} BPM, with the song's bars on the grid`
+      : `at ${p.tempo} BPM: no steady beat was found, so set the tempo to match the song`;
+  const muted = h.tracks.some((t) => t.muted) ? " The original is muted, to compare against." : "";
+  return `Added ${h.tracks.length} tracks to “${p.name}” ${where}.${muted}`;
 }

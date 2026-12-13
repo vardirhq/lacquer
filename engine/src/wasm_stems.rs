@@ -1,7 +1,9 @@
-//! JavaScript bindings for the stems model's spectrogram (see `stems.rs`).
+//! JavaScript bindings for the stems: the model's spectrogram (see `stems.rs`), resampling, and the beat grid.
 
 use wasm_bindgen::prelude::*;
 
+use crate::beats;
+use crate::resample::Resampler;
 use crate::stems;
 
 /// The model's spectrogram input for one stereo segment.
@@ -27,4 +29,22 @@ pub fn stems_inverse(spec: &[f32], wave: &[f32], sources: usize) -> Result<Vec<f
         stems::add_inverse(&spec[s * per..(s + 1) * per], chunk);
     }
     Ok(out)
+}
+
+/// `x`, sampled at `in_rate`, at `out_rate` instead, through the fine resampler. The same length in time.
+#[wasm_bindgen]
+pub fn stems_resample(x: &[f32], in_rate: u32, out_rate: u32) -> Result<Vec<f32>, JsError> {
+    if in_rate == 0 || out_rate == 0 {
+        return Err(JsError::new("Sample rates must be above zero."));
+    }
+    if in_rate == out_rate {
+        return Ok(x.to_vec());
+    }
+    Ok(Resampler::fine(in_rate, out_rate).channel(x))
+}
+
+/// The song's beat grid as `[bpm, first bar start in seconds, steadiness 0–1]`, or empty if it has no steady beat.
+#[wasm_bindgen]
+pub fn stems_grid(mono: &[f32], sample_rate: u32, beats_per_bar: usize) -> Vec<f64> {
+    beats::grid(mono, sample_rate, beats_per_bar).map_or_else(Vec::new, |g| vec![g.bpm, g.downbeat_s, g.steadiness])
 }

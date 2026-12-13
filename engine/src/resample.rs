@@ -1,12 +1,15 @@
-//! Sample-rate conversion for analysis: reads stereo at any rate and writes
-//! a mono passage at another rate, through a windowed-sinc low-pass. Used to
-//! feed the genre classifier, which listens at 16 kHz.
+//! Sample-rate conversion through a windowed-sinc low-pass. `mono` reads
+//! stereo and writes a mono passage, to feed the genre classifier, which
+//! listens at 16 kHz; `channel` converts a whole channel, for the stems.
 
 /// Sinc zero crossings on each side of the kernel: sets how steep the
 /// low-pass is. 16 keeps aliasing well below what the classifier can hear.
 const ZERO_CROSSINGS: f64 = 16.0;
 /// Fraction of the output Nyquist frequency that passes.
 const PASS: f64 = 0.95;
+/// For audio people listen to: a steeper filter that passes up to 21.4 kHz at 44.1 kHz.
+const FINE_ZERO_CROSSINGS: f64 = 32.0;
+const FINE_PASS: f64 = 0.97;
 /// Most precomputed filter phases. Common rate pairs need fewer (160 for
 /// 44.1 to 16 kHz) and are exact; others round the position to 1/2048 sample.
 const MAX_PHASES: usize = 2048;
@@ -24,12 +27,21 @@ pub struct Resampler {
 
 impl Resampler {
     pub fn new(in_rate: u32, out_rate: u32) -> Self {
+        Self::with_filter(in_rate, out_rate, ZERO_CROSSINGS, PASS)
+    }
+
+    /// A converter for audio to listen to, rather than to analyse: slower, with a sharper, wider filter.
+    pub fn fine(in_rate: u32, out_rate: u32) -> Self {
+        Self::with_filter(in_rate, out_rate, FINE_ZERO_CROSSINGS, FINE_PASS)
+    }
+
+    fn with_filter(in_rate: u32, out_rate: u32, zero_crossings: f64, pass: f64) -> Self {
         let g = gcd(in_rate, out_rate);
         let phases = ((out_rate / g) as usize).min(MAX_PHASES);
         let (in_rate, out_rate) = (in_rate as f64, out_rate as f64);
         // Cut-off in cycles per input sample; never above the input's own Nyquist.
-        let cutoff = (PASS * 0.5 * out_rate / in_rate).min(0.5 * PASS);
-        let reach = ZERO_CROSSINGS / (2.0 * cutoff);
+        let cutoff = (pass * 0.5 * out_rate / in_rate).min(0.5 * pass);
+        let reach = zero_crossings / (2.0 * cutoff);
         let half = reach.ceil() as usize;
         let mut coefs = Vec::with_capacity(phases * 2 * half);
         for phase in 0..phases {
@@ -48,14 +60,25 @@ impl Resampler {
     /// `len` output samples of the mono mix of `left` and `right`, starting
     /// `start` seconds in and multiplied by `gain`. Outside the input is silence.
     pub fn mono(&self, left: &[f32], right: &[f32], start: f64, len: usize, gain: f32) -> Vec<f32> {
-        let taps = 2 * self.half;
+        let n = left.len().min(right.len());
         let first = (start * self.in_rate).round() as i64;
-        // The mono input this passage reads, from `origin` on, zero outside the track.
+        self.convert(|i| 0.5 * gain * (left[i] + right[i]), n, first, len)
+    }
+
+    /// The whole of `x` at the output rate, lined up from its first sample.
+    pub fn channel(&self, x: &[f32]) -> Vec<f32> {
+        let len = (x.len() as f64 / self.step).round() as usize;
+        self.convert(|i| x[i], x.len(), 0, len)
+    }
+
+    /// `len` output samples of the `n`-sample input `at`, from input sample `first`.
+    fn convert(&self, at: impl Fn(usize) -> f32, n: usize, first: i64, len: usize) -> Vec<f32> {
+        let taps = 2 * self.half;
+        // The input this passage reads, from `origin` on, zero outside the track.
         let origin = first - self.half as i64;
         let span = (len as f64 * self.step).ceil() as usize + taps + 1;
-        let n = left.len().min(right.len()) as i64;
         let input: Vec<f32> = (origin..origin + span as i64)
-            .map(|i| if (0..n).contains(&i) { 0.5 * gain * (left[i as usize] + right[i as usize]) } else { 0.0 })
+            .map(|i| if (0..n as i64).contains(&i) { at(i as usize) } else { 0.0 })
             .collect();
         (0..len)
             .map(|k| {
@@ -158,5 +181,22 @@ mod tests {
         assert!(out.iter().all(|v| v.abs() < 1e-6));
         let past_end = Resampler::new(16_000, 16_000).mono(&left, &left, 2.0, 100, 1.0);
         assert!(past_end.iter().all(|v| *v == 0.0));
+    }
+
+    #[test]
+    fn converts_a_whole_channel_in_time_and_back() {
+        // A 1 kHz tone, faded in and out, to 48 kHz and back: the same length, in time, nearly unchanged.
+        let n = 44_100;
+        let x: Vec<f32> = sine(1000.0, 0.5, 44_100, 1.0)
+            .iter()
+            .enumerate()
+            .map(|(i, v)| v * (std::f32::consts::PI * i as f32 / n as f32).sin())
+            .collect();
+        let up = Resampler::fine(44_100, 48_000).channel(&x);
+        assert_eq!(up.len(), 48_000);
+        let back = Resampler::fine(48_000, 44_100).channel(&up);
+        assert_eq!(back.len(), n);
+        let err: Vec<f32> = x.iter().zip(&back).map(|(a, b)| a - b).collect();
+        assert!(rms(&err) < 1e-4 * rms(&x), "error {}", rms(&err) / rms(&x));
     }
 }

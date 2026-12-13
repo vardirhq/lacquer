@@ -8,6 +8,12 @@ import type { Stereo } from "../../lib/audio";
 /** Ramp time when a stem is muted or unmuted, in seconds. */
 const RAMP = 0.015;
 
+const view = (b: AudioBuffer): Stereo => ({
+  left: b.getChannelData(0),
+  right: b.getChannelData(1),
+  sampleRate: b.sampleRate,
+});
+
 export class StemPlayer {
   private ctx: AudioContext | undefined;
   private buffers: AudioBuffer[] = [];
@@ -21,6 +27,10 @@ export class StemPlayer {
 
   get playing(): boolean {
     return this.sources.length > 0;
+  }
+
+  get sampleRate(): number {
+    return this.buffers[0]?.sampleRate ?? 0;
   }
 
   get duration(): number {
@@ -42,12 +52,7 @@ export class StemPlayer {
     this.stop();
     this.ctx ??= new AudioContext();
     const ctx = this.ctx;
-    this.buffers = stems.map((s) => {
-      const b = ctx.createBuffer(2, s.left.length, s.sampleRate);
-      b.getChannelData(0).set(s.left);
-      b.getChannelData(1).set(s.right);
-      return b;
-    });
+    this.buffers = stems.map((s) => this.buffer(s));
     this.gains = stems.map(() => {
       const g = ctx.createGain();
       g.connect(ctx.destination);
@@ -57,11 +62,23 @@ export class StemPlayer {
     this.soloed = stems.map(() => false);
     this.offset = 0;
     this.applyGains(false);
-    return this.buffers.map((b) => ({
-      left: b.getChannelData(0),
-      right: b.getChannelData(1),
-      sampleRate: b.sampleRate,
-    }));
+    return this.buffers.map(view);
+  }
+
+  /** Swaps stem `i` for `stem`, carrying on from the same place if playing. Returns it as `load` does. */
+  replace(i: number, stem: Stereo): Stereo {
+    const was = this.playing;
+    this.pause();
+    this.buffers[i] = this.buffer(stem);
+    if (was) this.play();
+    return view(this.buffers[i]);
+  }
+
+  private buffer(s: Stereo): AudioBuffer {
+    const b = this.ctx!.createBuffer(2, s.left.length, s.sampleRate);
+    b.getChannelData(0).set(s.left);
+    b.getChannelData(1).set(s.right);
+    return b;
   }
 
   /** Whether stem `i` is heard: not muted, and soloed if any stem is. */
