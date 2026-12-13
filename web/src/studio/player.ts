@@ -1,16 +1,19 @@
 /**
  * Plays a project through the Web Audio graph: each track has its effects
- * (fx.ts), a fader, a pan, a level meter and a reverb send, into the master
- * fader; the shared reverb returns through a strip of its own. Instrument tracks' notes
+ * (fx.ts), level automation, a fader, a pan, a level meter and a reverb send
+ * (strip-graph.ts), into the master fader; the shared reverb returns through a strip of its own. Instrument tracks' notes
  * are scheduled a little ahead of the playhead, as the metronome is. Playback is a run of segments
  * (one stretch of the timeline each), so cycle mode can queue the next pass
- * to the sample before the current one ends.
+ * to the sample before the current one ends. Each segment schedules the
+ * tracks' automation lines too (automation.ts).
  */
 
 import { audible, dbToGain, isStretched, type Faded, type Project, type Track } from "./model";
 import { playClip } from "./clip-play";
+import { automated, scheduleLine } from "./automation";
 import { crossfaded } from "./crossfade";
-import { ReverbBus, TrackChain } from "./fx";
+import { ReverbBus } from "./fx";
+import { holdLines, makeStrip, METER_SAMPLES, type Strip } from "./strip-graph";
 import { playNote } from "./instruments";
 import { scheduleClicks, type ClickRule, type Segment } from "./metronome";
 import { scheduleNotes } from "./note-play";
@@ -28,17 +31,6 @@ const SMOOTHING = 0.01;
 /** How long a note heard while editing is held, in seconds. */
 const AUDITION_S = 0.35;
 
-interface Strip {
-  /** Where sound enters: the effects chain on a track, the fader elsewhere. */
-  input: AudioNode;
-  chain?: TrackChain;
-  gain: GainNode;
-  pan: StereoPannerNode;
-  meter: AnalyserNode;
-  /** Post-fader send to the reverb. */
-  send?: GainNode;
-}
-
 export class StudioPlayer {
   private ctx: AudioContext | undefined;
   private master: Strip | undefined;
@@ -50,7 +42,7 @@ export class StudioPlayer {
   private project: Project | undefined;
   private timer = 0;
   private from = 0;
-  private buf = new Float32Array(1024);
+  private buf = new Float32Array(METER_SAMPLES);
   private clickTimer = 0;
   private lastClick = 0;
   private lastNotes = 0;
@@ -85,20 +77,7 @@ export class StudioPlayer {
   }
 
   private newStrip(out: AudioNode, track = false): Strip {
-    const ctx = this.ctx!;
-    const gain = ctx.createGain();
-    const s: Strip = { input: gain, gain, pan: ctx.createStereoPanner(), meter: ctx.createAnalyser() };
-    s.meter.fftSize = this.buf.length;
-    s.gain.connect(s.pan).connect(out);
-    s.pan.connect(s.meter);
-    if (track) {
-      s.chain = new TrackChain(ctx);
-      s.chain.output.connect(gain);
-      s.input = s.chain.input;
-      s.send = ctx.createGain();
-      s.pan.connect(s.send).connect(this.reverb!.input);
-    }
-    return s;
+    return makeStrip(this.ctx!, out, track ? this.reverb!.input : undefined);
   }
 
   private strip(track: Track): Strip {
@@ -118,7 +97,7 @@ export class StudioPlayer {
     for (const t of p.tracks) {
       const s = this.strip(t);
       s.gain.gain.setTargetAtTime(audible(p, t) ? dbToGain(t.volumeDb) : 0, now, SMOOTHING);
-      s.pan.pan.setTargetAtTime(t.pan, now, SMOOTHING);
+      if (!automated(t, "pan")) s.pan.pan.setTargetAtTime(t.pan, now, SMOOTHING);
       s.chain!.apply(t.fx, now);
       s.send!.gain.setTargetAtTime(dbToGain(t.fx.send), now, SMOOTHING);
     }
@@ -234,7 +213,12 @@ export class StudioPlayer {
   private queue(seg: Segment): void {
     const p = this.project!;
     this.segments = [...this.segments.filter((s) => s.at + s.to - s.from > this.ctx!.currentTime), seg];
-    for (const t of p.tracks) for (const c of crossfaded(t)) this.scheduleClip(t, c, seg);
+    for (const t of p.tracks) {
+      for (const c of crossfaded(t)) this.scheduleClip(t, c, seg);
+      const s = this.strip(t);
+      scheduleLine(s.auto!.gain, t, "volume", seg);
+      scheduleLine(s.pan.pan, t, "pan", seg);
+    }
     const c = p.cycle;
     const loops = this.cycling && c.on && seg.to === c.end && c.end > c.start;
     const endsAt = seg.at + seg.to - seg.from;
@@ -258,8 +242,8 @@ export class StudioPlayer {
   }
 
   private ended(at: number): void {
-    this.stopSources();
     this.from = at;
+    this.stopSources();
     this.onEnded();
   }
 
@@ -274,6 +258,14 @@ export class StudioPlayer {
     this.from = Math.max(0, seconds);
   }
 
+  /** Stops the automation's ramps, leaving each line's value where the playhead is. */
+  private holdAutomation(): void {
+    for (const t of this.project?.tracks ?? []) {
+      const s = this.strips.get(t.id);
+      if (s) holdLines(s, t, this.from);
+    }
+  }
+
   private stopSources(): void {
     for (const s of this.sources) {
       try {
@@ -285,6 +277,7 @@ export class StudioPlayer {
     }
     this.sources.clear();
     this.segments = [];
+    this.holdAutomation();
     clearInterval(this.clickTimer);
     clearTimeout(this.timer);
     this.timer = 0;

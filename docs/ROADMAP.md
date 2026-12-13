@@ -91,7 +91,12 @@ last. Projects are saved in the browser's IndexedDB, with the original files, so
 - [ ] Editing, next: a pointer tool for selecting several clips, and formants kept when a voice is shifted
 - [x] Step 3, effects: an EQ (low cut, low and high shelves, a mid bell, with its curve) and a compressor (with gain
   reduction shown) on every track, and a reverb send on every track to one shared reverb with its own return strip
-- [ ] Effects, next: more insert slots and effect types (delay, saturation), effects on the master, and automation
+- [x] Automation: each track's A button opens a lane under it to draw its volume (on top of its fader, so the fader
+  still trims the whole track) or its pan over time: click to add a point, drag to move it (snapped to the grid),
+  double-click to remove it; on touch screens, tap to add. Lines move with the bars when the tempo changes, and play,
+  export and master as heard
+- [ ] Effects, next: more insert slots and effect types (delay, saturation), effects on the master, automation of
+  effects and of the master, and writing automation by moving a fader while playing
 - [x] Step 4, recording: arm a track (or let Record make one), record from a microphone or audio interface with the
   input unprocessed, a metronome and a one-bar count-in, the other tracks playing, and takes moved earlier by the
   latency the browser reports plus an offset you can set; each take is saved as a WAV file and can be undone
