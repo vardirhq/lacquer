@@ -1,6 +1,6 @@
 /**
- * The stem separation model: Demucs v4 (htdemucs), exported by
- * scripts/stems/export.py. It is fetched from this site once (about 88 MB),
+ * The stem separation models: Demucs v4, exported by
+ * scripts/stems/export.py. Each is fetched from this site once (55 to 88 MB),
  * kept in the browser's Cache Storage, and run with ONNX Runtime on the
  * graphics card (WebGPU) or, where there is none, on the CPU. Nothing is
  * uploaded. One run separates one segment of 7.8 s; the caller computes the
@@ -9,11 +9,19 @@
 
 import * as ort from "onnxruntime-web/webgpu";
 
-/** model.json, written next to the model by the export script. */
-export interface StemModelInfo {
+/** The ways to split: four stems; four, each from a model fine-tuned for it; or six. */
+export type StemMode = "standard" | "best" | "six";
+
+/** One model file, the sources it gives, and the one to keep from it (`null`: all). */
+export interface ModelFile {
   file: string;
   bytes: number;
   sources: string[];
+  keep: string | null;
+}
+
+/** The input shape every model shares. */
+interface Shape {
   sampleRate: number;
   /** Samples per channel in one segment. */
   segment: number;
@@ -21,6 +29,16 @@ export interface StemModelInfo {
   hop: number;
   bins: number;
   frames: number;
+}
+
+/** model.json, written next to the models by the export script. */
+export interface StemManifest extends Shape {
+  modes: Record<StemMode, { sources: string[]; models: ModelFile[] }>;
+}
+
+/** What a loaded model separates, and its shape. */
+export interface StemModelInfo extends Shape {
+  sources: string[];
 }
 
 export type Backend = "gpu" | "cpu";
@@ -44,10 +62,12 @@ export interface StemModel {
 
 /** Bytes downloaded so far and the total. */
 export type Progress = (loaded: number, total: number) => void;
+/** The same, for model `part` of `parts`. */
+export type PartProgress = (loaded: number, total: number, part: number, parts: number) => void;
 
 const CACHE = "lacquer-stems";
 
-async function download(url: string, total: number, onProgress?: Progress): Promise<Uint8Array> {
+async function download(url: string, total: number, onProgress?: Progress): Promise<Uint8Array<ArrayBuffer>> {
   const response = await fetch(url);
   if (!response.ok || !response.body) throw new Error(`Couldn't download the model (HTTP ${response.status}).`);
   const bytes = new Uint8Array(total);
@@ -62,23 +82,59 @@ async function download(url: string, total: number, onProgress?: Progress): Prom
   return bytes;
 }
 
-/** The model's bytes, from Cache Storage when it was downloaded before. Older versions are removed. */
-async function modelBytes(base: string, info: StemModelInfo, onProgress?: Progress): Promise<Uint8Array> {
-  const url = new URL(info.file, base).href;
+/** The model's bytes, from Cache Storage when it was downloaded before. */
+async function modelBytes(base: string, model: ModelFile, onProgress?: Progress): Promise<Uint8Array> {
+  const url = new URL(model.file, base).href;
   const cache = "caches" in globalThis ? await caches.open(CACHE) : undefined;
   const hit = await cache?.match(url);
   if (hit) return new Uint8Array(await hit.arrayBuffer());
-  const bytes = await download(url, info.bytes, onProgress);
+  const bytes = await download(url, model.bytes, onProgress);
   try {
-    if (cache) {
-      for (const old of await cache.keys()) if (old.url !== url) await cache.delete(old);
-      await cache.put(url, new Response(bytes.slice()));
-    }
+    await cache?.put(url, new Response(bytes.slice()));
   } catch (err) {
     // Out of storage, or private browsing: the model works, it's just downloaded again next time.
     console.warn("Couldn't keep the stems model in this browser.", err);
   }
   return bytes;
+}
+
+/**
+ * Downloads every model in `models` that the browser hasn't kept yet, into
+ * Cache Storage, so a split that uses several doesn't stop to download.
+ * Where the browser won't keep them, they are downloaded as each is needed.
+ */
+export async function prefetch(base: string, models: ModelFile[], onProgress?: PartProgress): Promise<void> {
+  const cache = "caches" in globalThis ? await caches.open(CACHE).catch(() => undefined) : undefined;
+  if (!cache) return;
+  for (const [i, model] of models.entries()) {
+    const url = new URL(model.file, base).href;
+    if (await cache.match(url)) continue;
+    const bytes = await download(url, model.bytes, (loaded, total) =>
+      onProgress?.(loaded, total, i + 1, models.length),
+    );
+    try {
+      await cache.put(url, new Response(bytes));
+    } catch {
+      return;
+    }
+  }
+}
+
+/** The list of models on this site. Removes models of older versions from the browser's cache. */
+export async function loadManifest(base: string): Promise<StemManifest> {
+  const response = await fetch(new URL("model.json", base), { cache: "no-cache" });
+  if (!response.ok) throw new Error(`The stems model isn't on this site (HTTP ${response.status}).`);
+  const manifest = (await response.json()) as StemManifest;
+  try {
+    const current = new Set(
+      Object.values(manifest.modes).flatMap((m) => m.models.map((f) => new URL(f.file, base).href)),
+    );
+    const cache = "caches" in globalThis ? await caches.open(CACHE) : undefined;
+    for (const old of (await cache?.keys()) ?? []) if (!current.has(old.url)) await cache?.delete(old);
+  } catch {
+    // Old models stay until next time.
+  }
+  return manifest;
 }
 
 async function hasGpu(): Promise<boolean> {
@@ -126,15 +182,18 @@ function runner(info: StemModelInfo, session: ort.InferenceSession): StemModel["
 }
 
 /**
- * Downloads (or reads from the cache) and loads the model. `base` is the
- * absolute URL of the stems folder. If the graphics card can't load it, the
- * CPU does.
+ * Downloads (or reads from the cache) and loads one model of `manifest`.
+ * `base` is the absolute URL of the stems folder. If the graphics card can't
+ * load it, the CPU does.
  */
-export async function loadStemModel(base: string, onProgress?: Progress, prefer?: Backend): Promise<StemModel> {
-  const response = await fetch(new URL("model.json", base), { cache: "no-cache" });
-  if (!response.ok) throw new Error(`The stems model isn't on this site (HTTP ${response.status}).`);
-  const info = (await response.json()) as StemModelInfo;
-  const bytes = await modelBytes(base, info, onProgress);
+export async function loadStemModel(
+  base: string,
+  manifest: StemManifest,
+  model: ModelFile,
+  onProgress?: Progress,
+  prefer?: Backend,
+): Promise<StemModel> {
+  const bytes = await modelBytes(base, model, onProgress);
   let backend: Backend = prefer ?? ((await hasGpu()) ? "gpu" : "cpu");
   let session: ort.InferenceSession;
   try {
@@ -145,6 +204,8 @@ export async function loadStemModel(base: string, onProgress?: Progress, prefer?
     backend = "cpu";
     session = await createSession(bytes, backend);
   }
+  const { modes: _modes, ...shape } = manifest;
+  const info = { ...shape, sources: model.sources };
   const threads = backend === "cpu" ? cpuThreads() : 0;
   return { info, backend, threads, run: runner(info, session), release: () => session.release() };
 }

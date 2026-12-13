@@ -1,12 +1,12 @@
 /**
- * Splits a song into stems (drums, bass, other, vocals) in a Web Worker, with
- * the Demucs model in stems/. The worker brings the song to the model's
+ * Splits a song into stems (drums, bass, other, vocals; or six, with guitar
+ * and piano) in a Web Worker, with the Demucs models in stems/. The worker brings the song to the model's
  * 44.1 kHz, and the stems back to the song's own rate, and finds the song's
  * beat grid for Studio. One job at a time: a new one stops the last.
  */
 
 import type { Stereo } from "../lib/audio";
-import type { Backend } from "../stems/model";
+import type { Backend, StemMode } from "../stems/model";
 
 /** The model's sample rate. */
 export const STEMS_RATE = 44_100;
@@ -15,12 +15,14 @@ export interface StemsRequest {
   left: Float32Array;
   right: Float32Array;
   sampleRate: number;
+  mode: StemMode;
   /** Absolute URL of the folder holding the model. */
   base: string;
 }
 
 export type StemsProgress =
-  | { kind: "download"; loaded: number; total: number }
+  /** Downloading model `part` of `parts`. */
+  | { kind: "download"; loaded: number; total: number; part: number; parts: number }
   | { kind: "separating"; done: number; total: number; backend: Backend; threads: number }
   /** Bringing the stems back to the song's rate. */
   | { kind: "finishing" };
@@ -63,7 +65,11 @@ export function stopStems(): void {
 }
 
 /** Splits `audio` into stems. The audio is copied, not moved. */
-export async function splitStems(audio: Stereo, onProgress?: (p: StemsProgress) => void): Promise<Stems> {
+export async function splitStems(
+  audio: Stereo,
+  mode: StemMode,
+  onProgress?: (p: StemsProgress) => void,
+): Promise<Stems> {
   stopStems();
   const w = new Worker(new URL("./stems-worker.ts", import.meta.url), { type: "module" });
   worker = w;
@@ -71,6 +77,7 @@ export async function splitStems(audio: Stereo, onProgress?: (p: StemsProgress) 
     left: audio.left.slice(),
     right: audio.right.slice(),
     sampleRate: audio.sampleRate,
+    mode,
     base: new URL(`${import.meta.env.BASE_URL}stems/`, location.href).href,
   };
   return new Promise((resolve, reject) => {

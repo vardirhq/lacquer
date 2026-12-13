@@ -1,12 +1,13 @@
 /// <reference lib="webworker" />
 /**
  * Splits a song into stems off the main thread: brings the song to the
- * model's rate, loads the model, separates segment by segment, finds the beat
- * grid, and brings the stems back to the song's rate.
+ * models' rate, loads each model of the chosen mode in turn and separates
+ * segment by segment, finds the beat grid, and brings the stems back to the
+ * song's rate.
  */
 
 import init, { stems_grid, stems_inverse, stems_resample, stems_spectrogram } from "../wasm/engine.js";
-import { loadStemModel, type Backend } from "../stems/model";
+import { loadManifest, loadStemModel, prefetch, type Backend } from "../stems/model";
 import { separate, type Spectral } from "../stems/separate";
 import { STEMS_RATE, type BeatGrid, type StemsReply, type StemsRequest } from "./stems";
 
@@ -57,27 +58,52 @@ function convert(x: Float32Array, from: number, to: number, length: number): Flo
   return out;
 }
 
-async function split(request: StemsRequest, prefer?: Backend): Promise<void> {
-  const model = await loadStemModel(
-    request.base,
-    (loaded, total) => reply({ kind: "download", loaded, total }),
-    prefer,
+interface Separated {
+  sources: string[];
+  stems: Float32Array[][];
+  backend: Backend;
+  threads: number;
+}
+
+/** Runs each model of the request's mode in turn over `song` (at the model's rate), keeping the sources it gives. */
+async function separateAll(request: StemsRequest, song: Float32Array[], prefer?: Backend): Promise<Separated> {
+  const manifest = await loadManifest(request.base);
+  const parts = manifest.modes[request.mode].models;
+  await prefetch(request.base, parts, (loaded, total, part, count) =>
+    reply({ kind: "download", loaded, total, part, parts: count }),
   );
-  const { backend, threads } = model;
-  using = backend;
-  reply({ kind: "separating", done: 0, total: 0, backend, threads });
+  const out: Separated = { sources: [], stems: [], backend: "cpu", threads: 0 };
+  for (const [i, part] of parts.entries()) {
+    const onDownload = (loaded: number, total: number) =>
+      reply({ kind: "download", loaded, total, part: i + 1, parts: parts.length });
+    const model = await loadStemModel(request.base, manifest, part, onDownload, prefer);
+    const { backend, threads } = model;
+    Object.assign(out, { backend, threads });
+    using = backend;
+    if (i === 0) reply({ kind: "separating", done: 0, total: 0, backend, threads });
+    const result = await separate(model, spectral, { left: song[0], right: song[1] }, (done, total) =>
+      reply({ kind: "separating", done: i * total + done, total: total * parts.length, backend, threads }),
+    ).finally(() => void model.release());
+    for (const [s, name] of result.sources.entries()) {
+      if (part.keep && part.keep !== name) continue;
+      out.sources.push(name);
+      out.stems.push(result.stems[s]);
+    }
+  }
+  return out;
+}
+
+async function split(request: StemsRequest, prefer?: Backend): Promise<void> {
   const started = performance.now();
   const { sampleRate: rate, left, right } = request;
   const song = [left, right].map((ch) => convert(ch, rate, STEMS_RATE, Math.round((ch.length * STEMS_RATE) / rate)));
-  const result = await separate(model, spectral, { left: song[0], right: song[1] }, (done, total) =>
-    reply({ kind: "separating", done, total, backend, threads }),
-  ).finally(() => void model.release());
+  const { sources, stems: atModelRate, backend, threads } = await separateAll(request, song, prefer);
   reply({ kind: "finishing" });
-  const grid = beatGrid(song, result.sources, result.stems);
-  const stems = result.stems.map((source) => source.map((ch) => convert(ch, STEMS_RATE, rate, left.length)));
+  const grid = beatGrid(song, sources, atModelRate);
+  const stems = atModelRate.map((source) => source.map((ch) => convert(ch, STEMS_RATE, rate, left.length)));
   const seconds = (performance.now() - started) / 1000;
   const buffers = stems.flat().map((ch) => ch.buffer);
-  reply({ kind: "done", sources: result.sources, stems, sampleRate: rate, grid, backend, threads, seconds }, buffers);
+  reply({ kind: "done", sources, stems, sampleRate: rate, grid, backend, threads, seconds }, buffers);
 }
 
 /** Splits on the graphics card if there is one, and starts again on the CPU if the card fails part way. */

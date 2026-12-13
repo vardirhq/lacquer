@@ -15,8 +15,15 @@ import { drawWave, fractionAt, setWaveProgress } from "../wave";
 import { StemPlayer } from "./player";
 
 /** Display order and names, by the model's source names. */
-const ORDER = ["vocals", "drums", "bass", "other"];
-const NAMES: Record<string, string> = { vocals: "Vocals", drums: "Drums", bass: "Bass", other: "Other" };
+const ORDER = ["vocals", "drums", "bass", "guitar", "piano", "other"];
+const NAMES: Record<string, string> = {
+  vocals: "Vocals",
+  drums: "Drums",
+  bass: "Bass",
+  guitar: "Guitar",
+  piano: "Piano",
+  other: "Other",
+};
 /** Arrow keys on a waveform move this many seconds. */
 const STEP_S = 5;
 /** Quiet stems' waveforms are scaled up together, so the loudest fills this much of the height, by at most MAX_GAIN. */
@@ -210,6 +217,25 @@ function onWaveKey(e: KeyboardEvent): void {
   showPosition();
 }
 
+/** The stems `keep` picks, mixed: everything but the vocals for an instrumental, or the vocals alone. */
+function mixOf(keep: (source: string) => boolean): Stereo {
+  const length = shown[0]?.audio.left.length ?? 0;
+  const out = { left: new Float32Array(length), right: new Float32Array(length), sampleRate: player.sampleRate };
+  for (const { source, audio } of shown) {
+    if (!keep(source)) continue;
+    for (let i = 0; i < length; i++) {
+      out.left[i] += audio.left[i];
+      out.right[i] += audio.right[i];
+    }
+  }
+  return out;
+}
+
+function saveMix(vocals: boolean): void {
+  const audio = mixOf((source) => (source === "vocals") === vocals);
+  saveBlob(new Blob([encodeWav(audio, 24)], { type: "audio/wav" }), fileName(vocals ? "A cappella" : "Instrumental"));
+}
+
 async function downloadAll(button: HTMLButtonElement): Promise<void> {
   button.disabled = true;
   const text = button.textContent;
@@ -231,6 +257,8 @@ export function initResults(): void {
     showPosition();
   });
   $("stem-rows").addEventListener("click", onRowClick);
+  $("save-instrumental").addEventListener("click", () => saveMix(false));
+  $("save-acappella").addEventListener("click", () => saveMix(true));
   $("other-mode").addEventListener("click", (e) => {
     const value = (e.target as HTMLElement).closest<HTMLElement>(".chip")?.dataset.value;
     if (value) setExact(value === "exact");

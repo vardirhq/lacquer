@@ -7,11 +7,14 @@
 
 import type { BeatGrid } from "../engine/stems";
 import { request } from "../lib/idb";
+import type { StemMode } from "./model";
 
 export interface SplitInfo {
-  /** The original file's name, size and date, so the same file finds its split. */
+  /** The original file's name, size and date, and the mode, so the same split of the same file replaces it. */
   id: string;
   name: string;
+  /** Kept splits from before there were modes have none: they are "standard". */
+  mode?: StemMode;
   savedAt: number;
   duration: number;
   sampleRate: number;
@@ -32,7 +35,7 @@ const MAX_SPLITS = 4;
 const run = <T>(mode: IDBTransactionMode, act: (s: IDBObjectStore) => IDBRequest<T>) =>
   request("stems-splits", mode, act);
 
-export const splitId = (file: File) => `${file.name}|${file.size}|${file.lastModified}`;
+export const splitId = (file: File, mode: StemMode) => `${file.name}|${file.size}|${file.lastModified}|${mode}`;
 
 /** The kept splits, newest first, without their audio. */
 export async function splitList(): Promise<SplitInfo[]> {
