@@ -11,7 +11,7 @@ import { audible, clipGainAt, projectEnd, sourceTime, type Track } from "../../s
 import { PEAKS_PER_SECOND, sourceAudio } from "../../studio/sources";
 import { studio } from "../../studio/state";
 import { paintNotes } from "./notes-draw";
-import { el, instrumentPicker, panText, range, sendText, slot, toggle, volumeText } from "./strip";
+import { el, insertSlots, instrumentPicker, panText, range, sendLabel, toggle, volumeText } from "./strip";
 import { onTick, seek } from "./transport";
 
 const WAVE_COLOR = "#f2b544";
@@ -117,8 +117,7 @@ function openSheet(t: Track): void {
   name.value = t.name;
   name.dataset.action = "rename";
   name.setAttribute("aria-label", "Track name");
-  const slots = el("div", "fx-slots");
-  slots.append(slot("eq", t.fx.eq.on, t.name), slot("comp", t.fx.comp.on, t.name));
+  const slots = insertSlots(t.fx, t.name);
   const remove = el("button", "btn btn-ghost btn-sm", "Remove track");
   remove.type = "button";
   remove.dataset.action = "remove";
@@ -133,7 +132,8 @@ function openSheet(t: Track): void {
     ...(t.kind === "instrument" ? [instrumentPicker(t)] : []),
     slots,
     row("Pan", range("pan", t.pan, `${t.name} pan`), "pan", panText(t.pan)),
-    row("Reverb", range("send", t.fx.send, `${t.name} reverb send`), "send", `Rev ${sendText(t.fx.send)}`),
+    row("Reverb", range("send", t.fx.send, `${t.name} reverb send`), "send", sendLabel("send", t.fx.send)),
+    row("Delay", range("echo", t.fx.echo, `${t.name} delay send`), "echo", sendLabel("echo", t.fx.echo)),
     row("Volume", range("volume", t.volumeDb, `${t.name} volume`), "volume", volumeText(t.volumeDb)),
     actions,
   );

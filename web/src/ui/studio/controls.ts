@@ -10,7 +10,7 @@ import { checkpoint } from "../../studio/history";
 import { loadInstrument } from "../../studio/instruments";
 import { changed, changedQuietly, studio } from "../../studio/state";
 import { status } from "./status";
-import { MIN_DB, panText, sendText, volumeText } from "./strip";
+import { MIN_DB, panText, sendLabel, volumeText } from "./strip";
 import { restart } from "./transport";
 
 const trackOf = (id: string | undefined): Track | undefined => studio.project.tracks.find((t) => t.id === id);
@@ -37,7 +37,11 @@ function sync(id: string, action: string, value: number, from?: Element): void {
     }
     for (const t of box.querySelectorAll<HTMLElement>(`[data-show="${action}"]`)) {
       t.textContent =
-        action === "pan" ? panText(value) : action === "send" ? `Rev ${sendText(value)}` : volumeText(value);
+        action === "pan"
+          ? panText(value)
+          : action === "send" || action === "echo"
+            ? sendLabel(action, value)
+            : volumeText(value);
     }
   }
 }
@@ -46,8 +50,10 @@ function setLevel(id: string, action: string, value: number, from?: Element): vo
   const t = trackOf(id);
   if (id === "master" && action === "volume") studio.project.masterDb = value;
   else if (id === "reverb" && action === "volume") studio.project.reverb.returnDb = value;
+  else if (id === "delay" && action === "volume") studio.project.delay.returnDb = value;
   else if (t && action === "volume") t.volumeDb = value;
   else if (t && action === "send") t.fx.send = value;
+  else if (t && action === "echo") t.fx.echo = value;
   else if (t && action === "pan") t.pan = value;
   else return;
   sync(id, action, value, from);
@@ -98,7 +104,7 @@ export function initControls(selected: () => void): void {
     if (!id || !r.matches("input[type=range][data-action]")) return;
     checkpoint();
     // Faders and pan go back to 0 (unity, centre); a send goes back to off.
-    setLevel(id, r.dataset.action!, r.dataset.action === "send" ? MIN_DB : 0);
+    setLevel(id, r.dataset.action!, r.dataset.action === "send" || r.dataset.action === "echo" ? MIN_DB : 0);
   });
   root.addEventListener("change", (e) => {
     const input = e.target as HTMLInputElement;

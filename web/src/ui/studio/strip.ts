@@ -1,11 +1,12 @@
 /**
- * A channel strip: name, effect slots (EQ, compressor), reverb send, pan,
- * fader with a level meter, and mute and solo. The mixer and the inspector
- * draw these; the reverb return and the master have shorter ones.
+ * A channel strip: name, effect slots (EQ, saturation, compressor), reverb
+ * and delay sends, pan, fader with a level meter, and mute and solo. The mixer
+ * and the inspector draw these; the master (with its own effect slots) and
+ * the reverb and delay returns have shorter ones.
  */
 
 import { num } from "../../lib/format";
-import type { Reverb } from "../../studio/fx-model";
+import type { Inserts } from "../../studio/fx-model";
 import { DEFAULT_INSTRUMENT, INSTRUMENTS, instrumentCredit } from "../../studio/instruments";
 import type { Track } from "../../studio/model";
 import { TITLES, type FxKind } from "./fx-params";
@@ -38,10 +39,11 @@ export function toggle(action: "mute" | "solo", on: boolean, name: string): HTML
 }
 
 /** A range input wired by `data-action`; double-click resets it (see controls.ts). */
-export function range(action: "volume" | "pan" | "send", value: number, label: string): HTMLInputElement {
+export function range(action: "volume" | "pan" | "send" | "echo", value: number, label: string): HTMLInputElement {
   const r = el("input", action === "volume" ? "fader" : "");
   r.type = "range";
-  const ranges = { volume: [MIN_DB, MAX_DB, 0.5], pan: [-1, 1, 0.01], send: [MIN_DB, 0, 0.5] }[action];
+  const sends = [MIN_DB, 0, 0.5];
+  const ranges = { volume: [MIN_DB, MAX_DB, 0.5], pan: [-1, 1, 0.01], send: sends, echo: sends }[action];
   [r.min, r.max, r.step] = ranges.map(String);
   r.value = String(value);
   r.dataset.action = action;
@@ -94,7 +96,7 @@ function strip(id: string, name: string, volumeDb: number): HTMLElement {
 
 export const sendText = (db: number) => (db <= MIN_DB ? "Off" : `${num(db, 1, true)} dB`);
 
-const SLOT_LABELS: Record<FxKind, string> = { eq: "EQ", comp: "Comp", reverb: "Room" };
+const SLOT_LABELS: Record<FxKind, string> = { eq: "EQ", drive: "Drive", comp: "Comp", reverb: "Room", delay: "Echo" };
 
 /** A button that opens an effect's window; lit while the effect is on. */
 export function slot(kind: FxKind, on: boolean, owner: string): HTMLButtonElement {
@@ -105,43 +107,52 @@ export function slot(kind: FxKind, on: boolean, owner: string): HTMLButtonElemen
   return b;
 }
 
-function send(t: Track): HTMLElement {
+/** What a send's level reads as, with which effect it feeds. */
+export const sendLabel = (action: "send" | "echo", db: number) =>
+  `${action === "send" ? "Rev" : "Dly"} ${sendText(db)}`;
+
+function send(t: Track, action: "send" | "echo"): HTMLElement {
   const box = el("div", "strip-pan");
-  const text = el("span", "strip-small", `Rev ${sendText(t.fx.send)}`);
-  text.dataset.show = "send";
-  box.append(range("send", t.fx.send, `${t.name} reverb send`), text);
+  const text = el("span", "strip-small", sendLabel(action, t.fx[action]));
+  text.dataset.show = action;
+  box.append(range(action, t.fx[action], `${t.name} ${action === "send" ? "reverb" : "delay"} send`), text);
   return box;
+}
+
+/** The slots of a chain of inserts, in the order they play. */
+export function insertSlots(fx: Inserts, owner: string): HTMLElement {
+  const slots = el("div", "fx-slots");
+  slots.append(slot("eq", fx.eq.on, owner), slot("drive", fx.drive.on, owner), slot("comp", fx.comp.on, owner));
+  return slots;
 }
 
 export function trackStrip(t: Track): HTMLElement {
   const s = strip(t.id, t.name, t.volumeDb);
-  const slots = el("div", "fx-slots");
-  slots.append(slot("eq", t.fx.eq.on, t.name), slot("comp", t.fx.comp.on, t.name));
-  s.children[0].after(slots, send(t));
+  s.children[0].after(insertSlots(t.fx, t.name), send(t, "send"), send(t, "echo"));
   const pan = el("div", "strip-pan");
   const text = el("span", "strip-small", panText(t.pan));
   text.dataset.show = "pan";
   pan.append(range("pan", t.pan, `${t.name} pan`), text);
-  s.children[2].after(pan);
+  s.children[3].after(pan);
   const ms = el("div", "strip-ms");
   ms.append(toggle("mute", t.mute, t.name), toggle("solo", t.solo, t.name));
   s.append(ms);
   return s;
 }
 
-export function masterStrip(volumeDb: number): HTMLElement {
+export function masterStrip(volumeDb: number, fx: Inserts): HTMLElement {
   const s = strip("master", "Master", volumeDb);
   s.classList.add("strip-master");
-  s.children[0].after(el("div", "strip-pan strip-small", "Stereo out"));
+  s.children[0].after(insertSlots(fx, "the master"), el("div", "strip-pan strip-small", "Stereo out"));
   return s;
 }
 
-/** The shared reverb's return: its settings and its fader. */
-export function reverbStrip(r: Reverb): HTMLElement {
-  const s = strip("reverb", "Reverb", r.returnDb);
+/** A shared effect's return, the reverb or the delay: its settings and its fader. */
+export function returnStrip(kind: "reverb" | "delay", returnDb: number): HTMLElement {
+  const s = strip(kind, TITLES[kind], returnDb);
   s.classList.add("strip-return");
   const slots = el("div", "fx-slots");
-  slots.append(slot("reverb", true, "the reverb return"));
+  slots.append(slot(kind, true, `the ${kind} return`));
   s.children[0].after(slots, el("div", "strip-pan strip-small", "Return"));
   return s;
 }

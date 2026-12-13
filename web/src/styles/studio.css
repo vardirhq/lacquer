@@ -143,7 +143,7 @@ select.lcd-input { width: 48px; cursor: pointer; }
 .kb-black.on { background: var(--master); box-shadow: none; }
 
 /* Mixer and channel strips (the inspector shows one too) */
-.mixer { flex: none; height: 360px; overflow: auto hidden; background: var(--deep); border-top: 1px solid var(--line-strong); }
+.mixer { flex: none; height: 410px; overflow: auto; background: var(--deep); border-top: 1px solid var(--line-strong); }
 .mixer[hidden] { display: none; }
 
 /* Piano roll: in place of the mixer; the grid is backgrounds drawn by piano-roll.ts, the notes are elements */
@@ -201,7 +201,7 @@ select.lcd-input { width: 48px; cursor: pointer; }
 .fx-slot.on::before { background: var(--original); }
 .fx-slot:hover { border-color: var(--muted); }
 .strip-return { background: var(--panel); border-left: 1px solid var(--line-strong); margin-left: auto; }
-.strip-return + .strip-master { margin-left: 0; }
+.strip-return + .strip-master, .strip-return + .strip-return { margin-left: 0; }
 
 /* Effect window: floats above the tracks; drag it by the title */
 .fx-window { position: fixed; right: 24px; top: 150px; z-index: 20; width: 340px; max-width: calc(100vw - 24px); box-sizing: border-box; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--raised); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); }

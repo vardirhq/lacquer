@@ -5,7 +5,18 @@
  * Times are in seconds.
  */
 
-import { newFx, newReverb, upgradeFx, type Reverb, type TrackFx } from "./fx-model";
+import {
+  newDelay,
+  newFx,
+  newInserts,
+  newReverb,
+  upgradeFx,
+  upgradeInserts,
+  type Delay,
+  type Inserts,
+  type Reverb,
+  type TrackFx,
+} from "./fx-model";
 
 /** An audio file added to the project. Its bytes are stored separately (see store.ts). */
 export interface Source {
@@ -73,7 +84,7 @@ export interface Track {
   pan: number;
   mute: boolean;
   solo: boolean;
-  /** EQ, compressor and reverb send. */
+  /** EQ, saturation, compressor, and the reverb and delay sends. */
   fx: TrackFx;
   /** Automation lines, each sorted by time. A lane with no points leaves its control as set. */
   automation?: Partial<Record<AutoParam, AutoPoint[]>>;
@@ -100,8 +111,11 @@ export interface Project {
   cycle: Cycle;
   /** Whether moving, trimming and the cycle snap to the beat grid. */
   snap: boolean;
-  /** The shared reverb every track can send to. */
+  /** The shared reverb and delay every track can send to. */
   reverb: Reverb;
+  delay: Delay;
+  /** The master's EQ, saturation and compressor, before its fader. */
+  master: Inserts;
   sources: Source[];
   tracks: Track[];
   savedAt: number;
@@ -120,6 +134,8 @@ export function newProject(): Project {
     cycle,
     snap: true,
     reverb: newReverb(),
+    delay: newDelay(),
+    master: newInserts(),
     sources: [],
     tracks: [],
     savedAt: 0,
@@ -133,7 +149,8 @@ export function upgrade(p: Project): Project {
     fx: upgradeFx(t.fx),
     clips: t.clips.map((c) => ({ ...c, fadeIn: c.fadeIn ?? 0, fadeOut: c.fadeOut ?? 0 })),
   }));
-  return { ...newProject(), ...p, tracks };
+  const delay = { ...newDelay(), ...p.delay };
+  return { ...newProject(), ...p, delay, master: upgradeInserts(p.master), tracks };
 }
 
 export const secondsPerBeat = (p: Project) => 60 / p.tempo;

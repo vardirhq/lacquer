@@ -1,8 +1,8 @@
-/** The mixer: a channel strip per track, the reverb return and the master, below the tracks, and the level meters. */
+/** The mixer: a channel strip per track, the reverb and delay returns and the master, below the tracks, and the level meters. */
 
 import { $ } from "../../lib/dom";
 import { studio } from "../../studio/state";
-import { masterStrip, reverbStrip, trackStrip } from "./strip";
+import { masterStrip, returnStrip, trackStrip } from "./strip";
 
 /** Meter scale: the bottom of the meter, and how far it falls per frame once the level drops, in dB. */
 const FLOOR_DB = -60;
@@ -24,8 +24,9 @@ export function showMixer(): void {
   for (const s of strips) s.classList.toggle("selected", s.dataset.track === studio.selected);
   $("mixer-strips").replaceChildren(
     ...strips,
-    reverbStrip(studio.project.reverb),
-    masterStrip(studio.project.masterDb),
+    returnStrip("reverb", studio.project.reverb.returnDb),
+    returnStrip("delay", studio.project.delay.returnDb),
+    masterStrip(studio.project.masterDb, studio.project.master),
   );
 }
 

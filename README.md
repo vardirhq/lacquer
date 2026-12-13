@@ -98,7 +98,8 @@ sample rate and bit depth; and **Match loudness**, for a batch of tracks.
 
 **[Studio](https://vardirhq.github.io/lacquer/studio.html)** is in preview: a multitrack editor that masters in one
 click. It's laid out like a DAW: a control bar with the position in bars and beats, a ruler with a cycle range, an
-inspector, and a mixer with faders, pan, level meters, an EQ and a compressor on every track, and a shared reverb.
+inspector, and a mixer with faders, pan, level meters, an EQ, saturation and a compressor on every track and on the master, and a shared reverb and a shared tempo-synced delay
+(ping-pong or each side) fed by each track's sends.
 Import audio files as tracks, or add an empty track and record onto it from a microphone, with a metronome and count-in.
 Open MIDI files too, or add an instrument track and draw notes in the piano roll, or play them in from a MIDI
 keyboard, the computer keyboard or the on-screen keys and record them: they're played by a sampled grand

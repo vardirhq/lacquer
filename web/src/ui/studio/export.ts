@@ -23,7 +23,8 @@ function range(): RenderRange {
 
 function showNote(): void {
   const r = range();
-  const tail = r.to > projectEnd(studio.project) + 0.01 ? ", with the reverb's tail" : "";
+  const extra = r.to - projectEnd(studio.project);
+  const tail = extra > 0.01 ? `, with ${extra.toFixed(1)} s more for the reverb, echoes and notes to fade out` : "";
   $("export-note").textContent = `${clock(r.to - r.from)} of audio, from ${clock(r.from)}${tail}.`;
 }
 

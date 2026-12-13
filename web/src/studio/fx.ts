@@ -1,12 +1,14 @@
 /**
- * Effects as Web Audio nodes. A track's chain is input → low cut → low shelf
- * → mid bell → high shelf → compressor → makeup gain, before its fader. An
+ * Effects as Web Audio nodes. A track's chain (and the master's) is input →
+ * low cut → low shelf → mid bell → high shelf → saturation (drive.ts) →
+ * compressor → makeup gain, before its fader. An
  * effect that is off is set flat rather than unplugged, so switching it never
  * clicks. The shared reverb is a convolver fed by every track's send, with an
  * impulse response made here from decaying noise.
  */
 
-import { HIGH_SHELF_HZ, LOW_SHELF_HZ, MID_Q, MIN_LOW_CUT, type Eq, type Reverb, type TrackFx } from "./fx-model";
+import { DriveStage } from "./drive";
+import { HIGH_SHELF_HZ, LOW_SHELF_HZ, MID_Q, MIN_LOW_CUT, type Eq, type Inserts, type Reverb } from "./fx-model";
 
 /** Smoothing for parameter changes, in seconds. */
 const SMOOTHING = 0.02;
@@ -42,21 +44,26 @@ export class TrackChain {
   readonly input: GainNode;
   readonly output: GainNode;
   private eq: BiquadFilterNode[];
+  private drive: DriveStage;
   readonly comp: DynamicsCompressorNode;
 
   constructor(ctx: BaseAudioContext) {
     this.input = ctx.createGain();
     this.eq = filters(ctx);
+    this.drive = new DriveStage(ctx);
     this.comp = ctx.createDynamicsCompressor();
     this.comp.knee.value = 6;
     this.output = ctx.createGain();
     let node: AudioNode = this.input;
-    for (const n of [...this.eq, this.comp, this.output]) node = node.connect(n);
+    for (const n of this.eq) node = node.connect(n);
+    node.connect(this.drive.input);
+    this.drive.output.connect(this.comp).connect(this.output);
   }
 
   /** Sets the effects: smoothly from context time `now`, or at once when rendering (no `now`). */
-  apply(fx: TrackFx, now?: number): void {
+  apply(fx: Inserts, now?: number): void {
     setEq(this.eq, fx.eq, now);
+    this.drive.apply(fx.drive, now);
     const c = fx.comp;
     const smooth = (p: AudioParam, v: number) =>
       now === undefined ? (p.value = v) : p.setTargetAtTime(v, now, SMOOTHING);
