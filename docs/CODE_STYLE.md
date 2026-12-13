@@ -63,4 +63,4 @@ cd engine && cargo fmt --check && cargo clippy --all-targets -- -D warnings && c
 cd ../web && npm run build && npm run lint
 ```
 
-Update `README.md`, `docs/ARCHITECTURE.md` and `docs/ROADMAP.md` when a feature changes what they say.
+Update `README.md`, `docs/GUIDE.md`, `docs/ARCHITECTURE.md` and `docs/ROADMAP.md` when a feature changes what they say. The README sells: a line or two per tool, for the listener. How a tool works, with its numbers, goes in `docs/GUIDE.md`.
