@@ -28,9 +28,9 @@ function stored(): StemMode {
 
 /**
  * Best's time on a processor, against the song's length, with the 8-bit vocals model it uses there: measured on 4
- * threads of a desktop CPU. Automatic takes about 2×.
+ * threads of a desktop CPU, on a 41 s song. Automatic takes about 2×.
  */
-const BEST_CPU_RATIO = 8;
+const BEST_CPU_RATIO = 6;
 /** The song length the note works the time out for, in minutes. */
 const EXAMPLE_MINUTES = 3;
 

@@ -9,9 +9,9 @@ only the network between the spectrogram and the inverse spectrogram is exported
 each mask row belongs to go into model.json.
 
 It also writes an 8-bit copy for browsers without a graphics card: its matrix weights are stored as 8-bit integers
-(ONNX Runtime's dynamic quantization, one scale per output channel), so it is half the download and runs about 2.5
-times faster on a processor. It is run with less overlap between segments (CPU_OVERLAP). On six MUSDB18 clips the
-two changes together cost 0.07 dB of vocals SDR (12.94 to 12.87 dB), well within what nobody can hear.
+(ONNX Runtime's dynamic quantization, one scale per output channel), so it is half the download and runs about
+twice as fast in a browser on a processor. It is run with less overlap between segments (CPU_OVERLAP). On six
+MUSDB18 clips the two changes together cost 0.06 dB of vocals SDR (12.94 to 12.88 dB), far too little to hear.
 """
 
 import hashlib

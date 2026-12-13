@@ -67,6 +67,8 @@ The same engine, the same privacy: everything runs in the browser and nothing is
   - [x] Six stems (guitar and piano), and instrumental and a cappella mixes to download
   - [x] Best: a vocals-only model (Mel-Band RoFormer) first, then six stems from the rest: vocals 3.0 dB cleaner on
     MUSDB18 test clips, replacing the four fine-tuned Demucs models
+  - [x] Best without a graphics card: an 8-bit vocals model with less overlap, about twice as fast on phones and
+    processors and half the download, 0.06 dB less clean
   - [ ] Next, for splitting: finer parts within a stem (kick, snare and cymbals; lead and backing vocals), and Best's
     speed on graphics cards (not measured yet)
   - [x] Automatic: the six-stem model by default, keeping a guitar or piano stem only when it holds the instrument for
