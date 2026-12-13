@@ -7,6 +7,11 @@ only the network between the spectrogram and the inverse spectrogram is exported
 1025 bins, frames], and returns a complex mask for each frequency of each of its 60 overlapping mel bands,
 [1, len(FREQ_INDICES), frames, 2]; the engine averages the masks per frequency and applies them. The frequencies
 each mask row belongs to go into model.json.
+
+It also writes an 8-bit copy for browsers without a graphics card: its matrix weights are stored as 8-bit integers
+(ONNX Runtime's dynamic quantization, one scale per output channel), so it is half the download and runs about
+twice as fast in a browser on a processor. It is run with less overlap between segments (CPU_OVERLAP). On six
+MUSDB18 clips the two changes together cost 0.06 dB of vocals SDR (12.94 to 12.88 dB), far too little to hear.
 """
 
 import hashlib
@@ -18,6 +23,7 @@ import onnxruntime as ort
 import torch
 from bs_roformer.mel_band_roformer import MelBandRoformer
 from einops import pack, rearrange, unpack
+from onnxruntime.quantization import QuantType, quantize_dynamic
 
 # The checkpoint at a fixed revision of its repository, and its SHA-256.
 URL = "https://huggingface.co/KimberleyJSN/melbandroformer/resolve/ac9b0614ab3cd7f77219e18ba494dfd93956c348/MelBandRoformer.ckpt"
@@ -37,6 +43,11 @@ OVERLAP = 2
 # six layers of attention land near 56 dB, a difference far below the vocals it shapes and nothing anyone can hear,
 # and 32-bit weights would double the download, to about 920 MB.
 MIN_SNR_DB = 50.0
+# The 8-bit copy's segments overlap only by the fade (a tenth of a segment), so there are about 45% fewer of them.
+CPU_OVERLAP = 10 / 9
+# The 8-bit copy's mask must match PyTorch's to within this, in dB. Rounding every weight to 8 bits lands near 20 dB
+# on the mask; through the band averaging and the mixture it changed the vocals by under 0.1 dB of SDR on real songs.
+MIN_SNR_DB_8BIT = 14.0
 # Frames in the export's test input: short, to keep the export's memory down. The frame count stays free.
 TEST_FRAMES = 101
 
@@ -80,7 +91,7 @@ def snr_db(expected, got):
 
 
 def export_vocals(out, cache, opset, store_half):
-    """Exports the vocals model to out/<NAME>-<hash>.onnx, checked against PyTorch, and describes it."""
+    """Exports the vocals model to out/<NAME>-<hash>.onnx and its 8-bit copy, both checked against PyTorch."""
     model = MelBandRoformer(**CONFIG)
     model.load_state_dict(torch.load(fetch(cache), map_location="cpu", weights_only=True))
     core = Core(model.eval()).eval()
@@ -90,16 +101,13 @@ def export_vocals(out, cache, opset, store_half):
     torch.onnx.export(core, (spec,), str(full), input_names=["spec"], output_names=["mask"], opset_version=opset,
                       dynamo=False, dynamic_axes=dynamic)
     store_half(full, half)
-    session = ort.InferenceSession(str(half), providers=["CPUExecutionProvider"])
+    eight = cache / f"{NAME}-8bit.onnx"
+    quantize_dynamic(str(full), str(eight), weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul"],
+                     per_channel=True)
     with torch.no_grad():
-        snr = snr_db(core(spec).numpy(), session.run(None, {"spec": spec.numpy()})[0])
-    print(f"{NAME} against PyTorch: mask {snr:.1f} dB")
-    if snr < MIN_SNR_DB:
-        sys.exit(f"The exported vocals model differs from PyTorch by more than {MIN_SNR_DB} dB allows.")
-    data = half.read_bytes()
-    name = f"{NAME}-{hashlib.sha256(data).hexdigest()[:8]}.onnx"
-    (out / name).write_bytes(data)
-    print(f"Wrote {out / name} ({len(data) / 1e6:.1f} MB)")
+        expected = core(spec).numpy()
+    half_entry, half_snr = write(out, half, expected, spec, MIN_SNR_DB, "")
+    cpu_entry, cpu_snr = write(out, eight, expected, spec, MIN_SNR_DB_8BIT, "-8bit")
     shape = {
         "segment": SEGMENT,
         "overlap": OVERLAP,
@@ -107,4 +115,19 @@ def export_vocals(out, cache, opset, store_half):
         "hop": CONFIG["stft_hop_length"],
         "freqIndices": model.freq_indices.tolist(),
     }
-    return {"file": name, "bytes": len(data), "sources": ["vocals"], "snrDb": {"vocals": snr}}, shape
+    entry = half_entry | {"sources": ["vocals"], "snrDb": {"vocals": half_snr, "vocals 8-bit": cpu_snr}}
+    return entry | {"cpu": cpu_entry | {"overlap": CPU_OVERLAP}}, shape
+
+
+def write(out, path, expected, spec, min_snr, suffix):
+    """Checks one exported copy's mask against PyTorch's and writes it to out/<NAME><suffix>-<hash>.onnx."""
+    session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+    snr = snr_db(expected, session.run(None, {"spec": spec.numpy()})[0])
+    print(f"{NAME}{suffix} against PyTorch: mask {snr:.1f} dB")
+    if snr < min_snr:
+        sys.exit(f"The exported vocals model{suffix} differs from PyTorch by more than {min_snr} dB allows.")
+    data = path.read_bytes()
+    name = f"{NAME}{suffix}-{hashlib.sha256(data).hexdigest()[:8]}.onnx"
+    (out / name).write_bytes(data)
+    print(f"Wrote {out / name} ({len(data) / 1e6:.1f} MB)")
+    return {"file": name, "bytes": len(data)}, snr

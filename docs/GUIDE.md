@@ -84,8 +84,11 @@ Or choose four stems (88 MB), or Best (518 MB): first a model made only for voca
 [Mel-Band RoFormer](https://huggingface.co/KimberleyJSN/melbandroformer) (by Kimberley Jensen, MIT licence), takes the
 vocals out, then the six-stem model splits what's left. On six clips of the MUSDB18 test set with clear singing, Best's
 vocals came out 3.0 dB cleaner than Automatic's (median signal-to-distortion ratio 12.9 dB against 10.0 dB, better on
-every clip), the instrumental 2.6 dB cleaner, and the drums 0.5 dB. It is much slower without a graphics card: on 4
-processor cores, about 12 to 20 times the song's length. The models are downloaded the first time and kept by the
+every clip), the instrumental 2.6 dB cleaner, and the drums 0.5 dB. Without a graphics card, on phones and most
+computers, Best uses an 8-bit copy of the vocals model, half the download (295 MB in all), run with less overlap between
+its segments: on 4 processor cores, 6-second clips took 9 to 12 times their length instead of 18 to 21, and a 41-second
+song took about 6 times its length. Its vocals came out
+0.06 dB less clean on the same clips (12.88 against 12.94 dB), far too little to hear. The models are downloaded the first time and kept by the
 browser. It needs about 4 GB of memory, so it
 suits a computer better than a phone. The stems come back at the song's own sample rate, and by default they add up
 to the song exactly: "other" holds everything the rest don't, so nothing is lost (or choose the model's own "other").

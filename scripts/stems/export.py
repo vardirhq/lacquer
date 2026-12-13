@@ -15,7 +15,8 @@ checkpoint, this script:
   model loads, so the download is halved and all the maths stays 32-bit,
 - checks that the exported model gives the same stems as PyTorch on a
   synthetic mix, and fails if any stem differs by more than MIN_SNR_DB (the
-  vocals model: its own MIN_SNR_DB, in roformer.py).
+  vocals model: its own MIN_SNR_DB, in roformer.py, which also writes an
+  8-bit copy of it for browsers without a graphics card).
 
 Usage, with the packages in requirements.txt installed:
 
@@ -198,7 +199,7 @@ def main(out, cache):
         sources = [s for name, keep in parts for s in (keep or exported[name]["sources"])]
         models = [
             {"file": exported[n]["file"], "bytes": exported[n]["bytes"], "sources": exported[n]["sources"], "keep": k}
-            | ({"kind": "vocals"} if n == roformer.NAME else {})
+            | ({"kind": "vocals", "cpu": exported[n]["cpu"]} if n == roformer.NAME else {})
             for n, k in parts
         ]
         modes[mode] = {"sources": sources, "models": models}

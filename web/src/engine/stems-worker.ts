@@ -15,6 +15,7 @@ import init, {
   vocals_audio,
   vocals_spectrogram,
 } from "../wasm/engine.js";
+import { hasGpu } from "../lib/gpu";
 import { loadManifest, loadStemModel, loadVocalsModel, type Backend, type ModelFile, prefetch } from "../stems/model";
 import { foldAbsent } from "../stems/presence";
 import { separate, type SegmentProgress, type Spectral } from "../stems/separate";
@@ -131,7 +132,9 @@ async function runPart(p: Part, input: Float32Array[]): Promise<Separated> {
  */
 async function separateAll(request: StemsRequest, song: Float32Array[], prefer?: Backend): Promise<Separated> {
   const manifest = await loadManifest(request.base);
-  const files = manifest.modes[request.mode].models;
+  // On the processor, files with a lighter copy for it use that copy.
+  const onGpu = prefer ? prefer === "gpu" : await hasGpu();
+  const files = manifest.modes[request.mode].models.map((f) => (!onGpu && f.cpu ? { ...f, ...f.cpu } : f));
   await prefetch(request.base, files, (loaded, total, part, count) =>
     reply({ kind: "download", loaded, total, part, parts: count }),
   );

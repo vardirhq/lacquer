@@ -82,7 +82,8 @@ function progress(started: { at?: number; memory?: string }): (p: StemsProgress)
     setBar(p.done / p.total);
     const per = (performance.now() - (started.at ?? performance.now())) / p.done / 1000;
     const left = p.done < p.total ? `, about ${time(Math.ceil(per * (p.total - p.done)))} left` : "";
-    $("work-status").textContent = `Separating ${where}: ${p.done} of ${p.total} parts done${left}.`;
+    const pct = Math.floor((100 * p.done) / p.total);
+    $("work-status").textContent = `Separating ${where}: ${pct}% done${left}.`;
   };
 }
 
