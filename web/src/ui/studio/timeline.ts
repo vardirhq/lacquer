@@ -3,6 +3,7 @@
 import { $ } from "../../lib/dom";
 import { instrumentName } from "../../studio/instruments";
 import { crossfadedClip } from "../../studio/crossfade";
+import { autoRow } from "./auto-lane";
 import { findClip } from "../../studio/edit";
 import { audible, clipGainAt, clipSpeed, projectEnd, type Clip, type Faded, type Track } from "../../studio/model";
 import { PEAKS_PER_SECOND, sourceAudio } from "../../studio/sources";
@@ -120,14 +121,15 @@ function lane(track: Track, seconds: number): HTMLElement {
 export function showTimeline(): void {
   const seconds = timelineSeconds();
   drawRuler(seconds);
-  const rows = studio.project.tracks.map((t, i) => {
+  const rows = studio.project.tracks.flatMap((t, i) => {
     const row = document.createElement("div");
     row.className = "track-row";
     row.classList.toggle("selected", t.id === selectedTrack()?.id);
     row.classList.toggle("silent", !audible(studio.project, t));
     row.dataset.track = t.id;
     row.append(trackHeader(t, i), lane(t, seconds));
-    return row;
+    const auto = autoRow(t, seconds);
+    return auto ? [row, auto] : [row];
   });
   $("lanes").replaceChildren(...rows);
   showPlayhead();

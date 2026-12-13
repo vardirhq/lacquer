@@ -96,6 +96,13 @@
   .ruler-corner, .track-head { width: 112px; }
   .track-head { grid-template-columns: 1fr; padding: 6px 6px 6px 4px; }
   .track-num, .track-head input[type="range"] { display: none; }
+  .track-head { grid-template-columns: 1fr auto; }
+  .track-head .track-ms { grid-column: 1 / 3; }
+  .track-auto { grid-column: 2; grid-row: 1; width: 28px; }
+  .auto-head { width: 112px; padding: 0 4px; gap: 4px; }
+  .auto-param { flex: 1; height: 32px; font-size: 13px; }
+  .auto-clear { width: 26px; }
+  .auto-value { display: none; }
 
   /* The piano roll covers the view, between the app bar and the transport (and the edit bar in the Timeline) */
   .roll { position: fixed; left: 0; right: 0; top: 52px; bottom: calc(var(--transport-h) + var(--tabs-h) + var(--kb-h) + env(safe-area-inset-bottom)); z-index: 9; height: auto; border-top: 0; }

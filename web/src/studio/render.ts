@@ -1,6 +1,6 @@
 /**
  * Renders the mix offline, faster than real time: the same graph as live
- * playback (each track's effects, fader, pan and reverb send, the shared
+ * playback (each track's effects, automation, fader, pan and reverb send, the shared
  * reverb and the master fader), with every clip (stretched where it is) and its fades and every
  * instrument track's notes, into one stereo buffer.
  */
@@ -9,7 +9,9 @@ import { playClip } from "./clip-play";
 import { crossfaded } from "./crossfade";
 import { MAX_TAIL, ReverbBus, TrackChain } from "./fx";
 import { loadInstruments } from "./instruments";
-import { audible, dbToGain, isStretched, projectEnd, type Project } from "./model";
+import { scheduleLine } from "./automation";
+import type { Segment } from "./metronome";
+import { audible, dbToGain, isStretched, projectEnd, type Project, type Track } from "./model";
 import { EVERYTHING, scheduleNotes } from "./note-play";
 import { sourceAudio } from "./sources";
 import { allStretched, stretchedAudio } from "./stretched";
@@ -30,6 +32,30 @@ export function songRange(p: Project): RenderRange {
   return { from: 0, to: projectEnd(p) + tail };
 }
 
+/** Builds one track's effects, automation, fader, pan and send into `to`, and schedules its clips and notes. */
+function renderTrack(t: Track, to: { master: AudioNode; reverb: AudioNode }, seg: Segment): void {
+  const ctx = to.master.context;
+  const chain = new TrackChain(ctx);
+  chain.apply(t.fx);
+  const auto = ctx.createGain();
+  const fader = ctx.createGain();
+  fader.gain.value = dbToGain(t.volumeDb);
+  const pan = ctx.createStereoPanner();
+  pan.pan.value = t.pan;
+  chain.output.connect(auto).connect(fader).connect(pan).connect(to.master);
+  scheduleLine(auto.gain, t, "volume", seg);
+  scheduleLine(pan.pan, t, "pan", seg);
+  const send = ctx.createGain();
+  send.gain.value = dbToGain(t.fx.send);
+  pan.connect(send).connect(to.reverb);
+  for (const c of crossfaded(t)) {
+    const audio = sourceAudio(c.sourceId);
+    const copy = isStretched(c) ? stretchedAudio(c) : undefined;
+    if (audio) playClip(c, copy ?? audio.buffer, chain.input, seg, copy !== undefined);
+  }
+  scheduleNotes([t], [seg], EVERYTHING, () => chain.input);
+}
+
 export async function renderMix(p: Project, range: RenderRange, sampleRate: number): Promise<AudioBuffer> {
   await Promise.all([loadInstruments(p), allStretched(p)]);
   const length = Math.max(1, Math.ceil((range.to - range.from) * sampleRate));
@@ -43,25 +69,7 @@ export async function renderMix(p: Project, range: RenderRange, sampleRate: numb
   reverbReturn.gain.value = dbToGain(p.reverb.returnDb);
   reverb.output.connect(reverbReturn).connect(master);
   const seg = { at: 0, from: range.from, to: range.to };
-  for (const t of p.tracks) {
-    if (!audible(p, t)) continue;
-    const chain = new TrackChain(ctx);
-    chain.apply(t.fx);
-    const fader = ctx.createGain();
-    fader.gain.value = dbToGain(t.volumeDb);
-    const pan = ctx.createStereoPanner();
-    pan.pan.value = t.pan;
-    chain.output.connect(fader).connect(pan).connect(master);
-    const send = ctx.createGain();
-    send.gain.value = dbToGain(t.fx.send);
-    pan.connect(send).connect(reverb.input);
-    for (const c of crossfaded(t)) {
-      const audio = sourceAudio(c.sourceId);
-      const copy = isStretched(c) ? stretchedAudio(c) : undefined;
-      if (audio) playClip(c, copy ?? audio.buffer, chain.input, seg, copy !== undefined);
-    }
-    scheduleNotes([t], [seg], EVERYTHING, () => chain.input);
-  }
+  for (const t of p.tracks) if (audible(p, t)) renderTrack(t, { master, reverb: reverb.input }, seg);
   return ctx.startRendering();
 }
 

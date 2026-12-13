@@ -104,7 +104,8 @@ Open MIDI files too, or add an instrument track and draw notes in the piano roll
 keyboard, the computer keyboard or the on-screen keys and record them: they're played by a sampled grand
 piano, strings, brass (trumpet, trombone, French horn, tuba), woodwinds (flute, oboe, clarinet, bassoon), a drum kit
 (drum parts in MIDI files play on it) or a built-in synth. Then
-move, trim, split and fade clips (overlap two and they crossfade), with undo for every edit, and play and mix them. Change a clip's speed or its pitch
+move, trim, split and fade clips (overlap two and they crossfade), with undo for every edit, and play and mix them,
+drawing each track's volume and pan over time in its automation lane. Change a clip's speed or its pitch
 (in semitones) on its own, or let it follow the tempo: stems opened from Split do, so a new tempo plays the whole song
 faster or slower in time, and Same pitch for all changes its key. It works with touch on a tablet, and phones get their own
 views (tracks as cards, the timeline and the mixer, with the transport at the bottom) to play, edit, mix, record and

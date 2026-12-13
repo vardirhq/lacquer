@@ -9,6 +9,7 @@ import { loadInstrument, missingInstruments } from "../../studio/instruments";
 import { loadSource } from "../../studio/sources";
 import { changed, onChange, onSaveFailed, studio } from "../../studio/state";
 import { putSourceFile } from "../../studio/store";
+import { initAutoEdit } from "./auto-edit";
 import { initClips } from "./clips";
 import { initCommands, showCommands } from "./commands";
 import { initControls } from "./controls";
@@ -117,6 +118,7 @@ export function initStudio(): void {
   initTransport();
   initCycle();
   initClips();
+  initAutoEdit();
   initPinch();
   initCommands();
   initInspector();

@@ -51,6 +51,15 @@ export interface Clip {
   tempo?: number;
 }
 
+/** One point of an automation line: a value at a time on the timeline, in seconds. */
+export interface AutoPoint {
+  time: number;
+  value: number;
+}
+
+/** What an automation lane changes: the track's level (in dB, on top of its fader) or its pan (−1 to 1). */
+export type AutoParam = "volume" | "pan";
+
 export interface Track {
   id: string;
   name: string;
@@ -66,6 +75,10 @@ export interface Track {
   solo: boolean;
   /** EQ, compressor and reverb send. */
   fx: TrackFx;
+  /** Automation lines, each sorted by time. A lane with no points leaves its control as set. */
+  automation?: Partial<Record<AutoParam, AutoPoint[]>>;
+  /** The automation lane shown under the track, if any. */
+  showAuto?: AutoParam;
   clips: Clip[];
 }
 

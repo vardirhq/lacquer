@@ -267,3 +267,21 @@ select.lcd-input { width: 48px; cursor: pointer; }
 .insp-check { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--body); }
 .insp-check input { margin: 0; accent-color: var(--original); }
 .insp-note { margin: 0; }
+
+/* Automation lanes, under a track whose A button is on */
+.track-head input[type="range"] { grid-column: 2; }
+.track-auto { grid-column: 3; justify-self: end; }
+.track-auto.has-auto { color: var(--original); }
+.track-auto[aria-pressed="true"] { background: rgba(242, 181, 68, 0.12); border-color: var(--original); color: var(--original); }
+.auto-row { display: flex; height: 56px; border-bottom: 1px solid var(--line); background: var(--deep); }
+.auto-head { position: sticky; left: 0; z-index: 2; flex: none; width: 220px; box-sizing: border-box; padding: 0 10px 0 34px; display: flex; align-items: center; gap: 6px; background: var(--panel); border-right: 1px solid var(--line); }
+.auto-param { height: 26px; min-width: 0; padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--well); color: var(--fg); font: 12px var(--sans); }
+.auto-value { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.auto-lane { position: relative; flex: none; cursor: crosshair; touch-action: pan-x pan-y; }
+.auto-lane svg { display: block; overflow: visible; }
+.auto-guide { stroke: var(--line-strong); stroke-dasharray: 2 4; }
+.auto-line { fill: none; stroke: var(--original); stroke-width: 1.5; }
+.auto-line.unset { stroke: var(--muted); stroke-dasharray: 4 4; }
+.auto-point { fill: var(--deep); stroke: var(--original); stroke-width: 2; cursor: grab; touch-action: none; }
+.auto-point:hover { fill: var(--original); }
+.auto-label { fill: var(--muted); font: 9px var(--mono); pointer-events: none; user-select: none; }

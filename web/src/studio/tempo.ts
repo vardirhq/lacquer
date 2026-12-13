@@ -2,9 +2,11 @@
  * Changing the tempo. Clips of notes, and audio clips that follow the tempo,
  * keep their place in the bars: they move and change length with the grid,
  * and the audio is played faster or slower to fit (see stretched.ts). Other
- * audio clips stay where they are in seconds, as recorded.
+ * audio clips stay where they are in seconds, as recorded. Automation keeps
+ * its place in the bars too.
  */
 
+import { rescaleAutomation } from "./automation";
 import { clipSpeed, type Clip, type Project } from "./model";
 
 /** Fits a clip that keeps its place in the bars to a tempo `scale` times as slow. */
@@ -32,6 +34,7 @@ export function setTempo(p: Project, bpm: number): void {
       if (c.tempo !== undefined) c.speed = bpm / c.tempo;
     }
   }
+  for (const t of p.tracks) rescaleAutomation(t, scale);
   p.cycle.start *= scale;
   p.cycle.end *= scale;
   p.tempo = bpm;
