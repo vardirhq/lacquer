@@ -20,6 +20,7 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
   - [x] Survey tool and a first run on 7,962 Creative Commons clips (FMA small): loudness, dynamics, width and the 1/3-octave curve per genre, in [docs/survey](survey/README.md)
   - [x] Aim the automatic EQ at the genre curve: 40% of the way, broad shapes only, at most ±3 dB, moving less where releases disagree
   - [x] Loudness from the survey: acoustic at −14 LUFS (releases: −14.3), and auto mode never turns a mix down
+- [x] Named local mastering versions, reusable presets, undo and loudness-matched A/B playback between revisions
 - [x] Reference-track mode (match a track you upload), with an EQ chart in the results
 - [x] Glue compression: stereo-linked, soft knee, bass-filtered detector, threshold set from the track's own levels (off / gentle 2:1 / firm 3:1)
 - [x] Multiband compression: three bands (150 Hz and 4 kHz crossovers that sum back exactly), each with its own threshold from the track's levels, catching brief outliers such as a boomy note or a harsh hit; on for every style but acoustic

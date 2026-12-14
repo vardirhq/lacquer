@@ -8,6 +8,8 @@ export interface AppState {
   original?: Decoded;
   reference?: Decoded & { name: string };
   mastered?: Stereo;
+  /** The prior master pinned to the left playback button during revision comparisons. */
+  comparison?: { audio: Stereo; levels: Report["output"] };
   /** The file played by Original. The engine's input changes when Balance moves a part. */
   originalLevels?: Report["input"];
   report?: Report;

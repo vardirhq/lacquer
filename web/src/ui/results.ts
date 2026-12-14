@@ -1,6 +1,6 @@
 /** The results screen: file details, meters and the written report. */
 
-import type { FromWorker, Report, Settings } from "../engine/protocol";
+import type { FromWorker } from "../engine/protocol";
 import { saveBlob } from "../lib/save";
 import { encodeWav, type BitDepth } from "../lib/audio";
 import { $, bind, countTo } from "../lib/dom";
@@ -58,14 +58,23 @@ function resetMeters(): void {
   for (const [id, v] of Object.entries(floors)) $(id).dataset.value = String(v);
 }
 
-function showMeters(r: Report, s: Settings): void {
-  leds($("loud-original"), r.input.integratedLufs, LOUDNESS_SCALE);
+/** The two level rows describe the actual audio on the playback buttons. */
+export function showMeters(): void {
+  if (!app.report || !app.masteredWith) return;
+  const r = app.report;
+  const s = app.masteredWith;
+  const input = app.comparison?.levels ?? app.originalLevels ?? r.input;
+  for (const name of ["loud", "peak"]) {
+    $(name + "-original").previousElementSibling!.textContent = app.comparison ? "A" : "Original";
+    $(name + "-master").previousElementSibling!.textContent = app.comparison ? "B" : "Master";
+  }
+  leds($("loud-original"), input.integratedLufs, LOUDNESS_SCALE);
   leds($("loud-master"), r.output.integratedLufs, LOUDNESS_SCALE);
-  leds($("peak-original"), r.input.truePeakDbtp, PEAK_SCALE);
+  leds($("peak-original"), input.truePeakDbtp, PEAK_SCALE);
   leds($("peak-master"), r.output.truePeakDbtp, PEAK_SCALE);
-  countTo($("loud-original-value"), r.input.integratedLufs, (v) => num(v));
+  countTo($("loud-original-value"), input.integratedLufs, (v) => num(v));
   countTo($("loud-master-value"), r.output.integratedLufs, (v) => num(v));
-  countTo($("peak-original-value"), r.input.truePeakDbtp, (v) => num(v, 1, true));
+  countTo($("peak-original-value"), input.truePeakDbtp, (v) => num(v, 1, true));
   countTo($("peak-master-value"), r.output.truePeakDbtp, (v) => num(v, 1, true));
   countTo($("gain-value"), r.gainDb, (v) => `${num(v, 1, true)} dB`);
   total("glue-value", s.glue ? r.glueAverageDb : undefined, (v) => `${num(v)} dB`, "Off");
@@ -100,7 +109,7 @@ export function showResults(msg: Done, inline: boolean): void {
 
   if (!inline) show("results");
   remember(app.fileName, `Mastered · ${num(msg.report.output.integratedLufs)} LUFS`, "master.html");
-  showMeters({ ...msg.report, input: app.originalLevels ?? msg.report.input }, msg.settings);
+  showMeters();
   showHeard(listening, msg.settings);
   showSummary(msg.report, msg.settings, app.balanceUsed);
   showTone(msg.report, msg.settings);

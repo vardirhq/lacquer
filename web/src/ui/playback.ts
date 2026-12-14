@@ -14,8 +14,8 @@ export function select(version: Version): void {
   $("ab-master").setAttribute("aria-pressed", String(version === "master"));
   $("wave").classList.toggle("is-original", version === "original");
   document.querySelector(".segmented")!.classList.toggle("is-original", version === "original");
-  $("wave-label").textContent = version === "master" ? "Master" : "Original";
-  const data = version === "master" ? app.mastered : app.original;
+  $("wave-label").textContent = $("ab-" + version).textContent;
+  const data = version === "master" ? app.mastered : (app.comparison?.audio ?? app.original);
   if (data) drawWave($("wave"), data);
   applyMatch();
 }
@@ -27,6 +27,15 @@ export function applyMatch(): void {
   const original = app.originalLevels ?? app.report.input;
   const diff = app.report.output.integratedLufs - original.integratedLufs;
   player.setGainDb("master", match ? -diff : 0);
+  if (app.comparison) {
+    const gain = original.integratedLufs - app.comparison.levels.integratedLufs;
+    player.setGainDb("original", match ? gain : 0);
+    $("match-note").textContent = match
+      ? "Both masters play at the original loudness. Downloads use B at full level."
+      : "Playing each master at its own loudness. Downloads use B.";
+    return;
+  }
+  player.setGainDb("original", 0);
   const amount = `${num(Math.abs(diff))} dB`;
   let note = "Levels are not matched, so the louder version will tend to sound better.";
   if (match) {

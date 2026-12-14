@@ -182,6 +182,36 @@
               <button type="button" class="switch" id="match" aria-pressed="true"><span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>Match loudness</button>
             </div>
             <p class="muted small match-note" id="match-note"></p>
+            <div id="comparison" hidden>
+              <span id="comparison-name"></span>
+              <button type="button" class="btn btn-ghost btn-sm" id="comparison-end">End comparison</button>
+            </div>
+            <details id="versions">
+              <summary>Versions &amp; presets</summary>
+              <fieldset id="version-tools" aria-label="Saved mastering settings">
+                <div class="version-row">
+                  <select id="version-kind" aria-label="Save settings for">
+                    <option value="version">This song</option>
+                    <option value="preset">All songs · Presets</option>
+                  </select>
+                  <button type="button" class="btn btn-ghost btn-sm" id="version-undo" disabled>Undo</button>
+                </div>
+                <p class="muted small" id="version-help"></p>
+                <div class="version-row">
+                  <input id="version-name" aria-label="Name for these settings" placeholder="Name this version" maxlength="64" autocomplete="off" />
+                  <button type="button" class="btn btn-primary btn-sm" id="version-save">Save</button>
+                </div>
+                <div id="version-actions" hidden>
+                  <select id="version-list" aria-label="Saved settings"></select>
+                  <div class="version-row">
+                    <button type="button" class="btn btn-ghost btn-sm" id="version-apply">Apply</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="version-compare">Compare</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="version-delete">Delete</button>
+                  </div>
+                </div>
+              </fieldset>
+              <p class="small" role="status" id="version-note"></p>
+            </details>
           </section>
 
           <section class="panel meters">

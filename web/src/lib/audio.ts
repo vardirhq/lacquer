@@ -10,18 +10,39 @@ export interface Stereo {
 
 export interface Decoded extends Stereo {
   channels: number;
+  /** SHA-256 of the source file, when requested for Master. */
+  sourceId?: string;
   /** False when the browser resampled the file to another rate. */
   nativeRate: boolean;
 }
 
-export async function decode(file: File): Promise<Decoded> {
+/** Read before decodeAudioData takes ownership of the bytes. */
+async function fingerprint(bytes: ArrayBuffer): Promise<string | undefined> {
+  try {
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), (x) => x.toString(16).padStart(2, "0")).join("");
+  } catch {
+    // A missing digest only disables song-specific versions.
+    return undefined;
+  }
+}
+
+export async function decode(file: File, identify = false): Promise<Decoded> {
   const bytes = await file.arrayBuffer();
+  const sourceId = identify && crypto.subtle ? await fingerprint(bytes) : undefined;
   const rate = fileSampleRate(bytes);
   const ctx = new OfflineAudioContext(2, 1, rate ?? 48_000);
   const buf = await ctx.decodeAudioData(bytes);
   const left = buf.getChannelData(0).slice();
   const right = buf.numberOfChannels > 1 ? buf.getChannelData(1).slice() : left.slice();
-  return { left, right, sampleRate: buf.sampleRate, channels: buf.numberOfChannels, nativeRate: rate !== undefined };
+  return {
+    left,
+    right,
+    sourceId,
+    sampleRate: buf.sampleRate,
+    channels: buf.numberOfChannels,
+    nativeRate: rate !== undefined,
+  };
 }
 
 /**
@@ -198,6 +219,7 @@ export class Player {
 
   reset(): void {
     this.pause();
+    this.buffers.clear();
     this.offset = 0;
   }
 }
