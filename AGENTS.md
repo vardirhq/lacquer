@@ -83,3 +83,9 @@ A user-facing setting passes through every layer. The multiband commit (`git log
 - In commit messages and the pull request, say what changed for the listener and why. List the checks you ran, and for UI
   changes, what you looked at in the browser.
 - Leave merging to a maintainer. Fix any CI failure on the branch before asking for review.
+
+After building, run `npx playwright install chromium` once in `web/` and
+`npm run test:browser` to exercise Master, Analyzer and Studio at desktop
+and phone widths. CI attaches the resulting PNGs as `screenshots`.
+The checks use synthetic audio and block service workers, so check offline
+behavior and threaded separation separately when changing those paths.

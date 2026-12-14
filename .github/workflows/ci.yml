@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Supported by the pinned Playwright Chromium build.
     steps:
       - uses: actions/checkout@v6
       - name: Install the pinned Rust toolchain (engine/rust-toolchain.toml)
@@ -44,3 +44,13 @@ jobs:
       - name: Build and lint web app
         working-directory: web
         run: npm ci && npm run build && npm run lint
+      - name: Check Master, Analyzer and Studio on desktop and phone
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: web/screenshots/*.png
