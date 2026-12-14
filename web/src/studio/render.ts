@@ -35,6 +35,20 @@ export function songRange(p: Project): RenderRange {
   return { from: 0, to: projectEnd(p) + Math.max(reverb, delay, notes) };
 }
 
+/** Name unavailable sources once, only for audio clips actually scheduled in this range. */
+export function missingAudio(p: Project, range: RenderRange): string[] {
+  const missing = new Set<string>();
+  const names = new Map(p.sources.map((s) => [s.id, s.name]));
+  for (const track of p.tracks) {
+    if (track.kind !== "audio" || !audible(p, track)) continue;
+    for (const clip of track.clips) {
+      if (clip.start >= range.to || clip.start + clip.duration <= range.from) continue;
+      if (!sourceAudio(clip.sourceId)) missing.add(names.get(clip.sourceId) ?? track.name);
+    }
+  }
+  return [...missing];
+}
+
 /** Builds one track's strip into the buses, and schedules its automation, clips and notes. */
 function renderTrack(p: Project, t: Track, buses: Buses, seg: Segment): void {
   const s = makeStrip(buses.master.input.context, buses.master.input, true, buses);
