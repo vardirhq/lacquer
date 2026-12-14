@@ -2,17 +2,11 @@
 
 import { $ } from "../../lib/dom";
 import { clearHistory } from "../../studio/history";
-import { upgrade, type Project } from "../../studio/model";
+import type { StudioHandoff } from "../../lib/handoff";
+import { trackFor, upgrade, type Project } from "../../studio/model";
 import { forgetSource, loadSource, memoryMb } from "../../studio/sources";
 import { changed, saveNow, studio } from "../../studio/state";
-import {
-  deleteProject,
-  deleteSourceFile,
-  getSourceFile,
-  loadLastProject,
-  putSourceFile,
-  sourceFileIds,
-} from "../../studio/store";
+import { saveProject, deleteSourceFile, getSourceFile, loadLastProject, sourceFileIds } from "../../studio/store";
 import { showCommands } from "./commands";
 import { status } from "./status";
 import { setPlayingUi, showTime } from "./transport";
@@ -34,14 +28,14 @@ async function pruneFiles(): Promise<void> {
 }
 
 /** Makes `p` the open project, decoding its audio one file at a time. */
-async function openProject(p: Project): Promise<void> {
+async function openProject(p: Project, prepared = false): Promise<void> {
   studio.project = upgrade(p);
   studio.selected = studio.selectedClip = studio.armed = "";
   clearHistory();
-  void pruneFiles().catch(() => undefined);
+  await pruneFiles().catch(() => undefined);
   $<HTMLInputElement>("project-name").value = p.name;
   const missing: string[] = [];
-  for (const [i, s] of p.sources.entries()) {
+  for (const [i, s] of (prepared ? [] : p.sources).entries()) {
     status(`Opening “${p.name}”: ${i + 1} of ${p.sources.length} files…`);
     const file = await getSourceFile(s.id).catch(() => undefined);
     if (file) await loadSource(file, s.name, s.id).catch(() => missing.push(s.name));
@@ -61,20 +55,68 @@ export async function openLast(): Promise<void> {
   if (p) await openProject(p);
 }
 
-/**
- * Replaces the open project with `next`, whose audio files are `files`. The
- * old project is removed from this browser: the page asks before calling this.
- */
-export async function replaceProject(next: Project, files = new Map<string, Blob>()): Promise<void> {
+/** Decode under fresh ids so opening an earlier copy cannot overwrite audio still in use. */
+async function prepare(next: Project, files: Map<string, Blob>, staged: Map<string, Blob>): Promise<void> {
+  const ids = new Map<string, string>();
+  for (const [i, source] of next.sources.entries()) {
+    status(`Checking audio ${i + 1} of ${next.sources.length}…`);
+    const file = files.get(source.id);
+    if (!file || ids.has(source.id)) throw new Error(`Missing or duplicate audio: ${source.name}.`);
+    const decoded = await loadSource(file, source.name);
+    staged.set(decoded.id, file);
+    ids.set(source.id, decoded.id);
+    next.sources[i] = decoded;
+  }
+  for (const track of next.tracks) {
+    if (track.kind !== "audio") continue;
+    for (const clip of track.clips) {
+      const id = ids.get(clip.sourceId);
+      if (!id) throw new Error(`Missing audio for ${track.name}.`);
+      clip.sourceId = id;
+    }
+  }
+}
+
+/** Build the entire new arrangement before retiring the previous one. */
+async function prepareStems(next: Project, handoff: StudioHandoff, staged: Map<string, Blob>): Promise<void> {
+  if (!handoff.tracks.length) throw new Error("No stems to open.");
+  for (const t of handoff.tracks) {
+    status(`Opening ${t.name}…`);
+    const source = await loadSource(t.file, t.file.name);
+    staged.set(source.id, t.file);
+    next.sources.push(source);
+    const track = trackFor(source, handoff.start);
+    track.name = t.name;
+    track.mute = t.muted ?? false;
+    if (handoff.tempo) track.clips[0].tempo = next.tempo;
+    next.tracks.push(track);
+  }
+}
+
+/** Only switch playback and undo history after the new project and all its audio have committed. */
+export async function replaceProject(
+  next: Project,
+  files = new Map<string, Blob>(),
+  handoff?: StudioHandoff,
+): Promise<void> {
   if (studio.stopRecording) await studio.stopRecording();
   studio.player.pause();
   setPlayingUi(false);
   const old = studio.project;
-  await saveNow().catch(() => undefined);
-  await deleteProject(old).catch(() => undefined);
+  const staged = new Map<string, Blob>();
+  const root = $("studio-app");
+  root.inert = true;
+  try {
+    await saveNow();
+    if (handoff) await prepareStems(next, handoff, staged);
+    else await prepare(next, files, staged);
+    await saveProject(next, { old, files: staged });
+  } catch (err) {
+    for (const id of staged.keys()) forgetSource(id);
+    throw err;
+  } finally {
+    root.inert = false;
+  }
   for (const s of old.sources) forgetSource(s.id);
-  for (const [id, blob] of files) await putSourceFile(id, blob);
-  studio.project = next;
-  await saveNow();
-  await openProject(next);
+  await openProject(next, true);
 }

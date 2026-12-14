@@ -43,8 +43,12 @@ function mayReplace(): boolean {
 async function startNew(): Promise<void> {
   dialog().close();
   if (!mayReplace()) return;
-  await replaceProject(newProject());
-  status("Started a new project.");
+  try {
+    await replaceProject(newProject());
+    status("Started a new project.");
+  } catch (err) {
+    status(message(err, "Couldn't start a new project."));
+  }
 }
 
 async function openFile(file: File): Promise<void> {
