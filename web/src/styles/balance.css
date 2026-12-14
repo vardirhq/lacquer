@@ -7,3 +7,5 @@
 .balance-bar span { display: block; height: 100%; width: 0; background: var(--master); transition: width 0.3s; }
 .slider-bipolar input::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--line-strong) var(--lo, 50%), var(--master) var(--lo, 50%), var(--master) var(--hi, 50%), var(--line-strong) var(--hi, 50%)); }
 .slider-bipolar input::-moz-range-track { background: linear-gradient(to right, var(--line-strong) var(--lo, 50%), var(--master) var(--lo, 50%), var(--master) var(--hi, 50%), var(--line-strong) var(--hi, 50%)); }
+.balance-after { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.balance-after p { margin: 0; }

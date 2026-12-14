@@ -208,10 +208,10 @@
             <section class="panel balance" id="balance" aria-labelledby="balance-label">
               <div class="adjust-head">
                 <h2 class="h-panel" id="balance-label">Balance</h2>
-                <button type="button" class="linkish" id="balance-reset" disabled hidden>Reset</button>
+                <button type="button" class="linkish" id="balance-reset" disabled hidden>Back to auto</button>
               </div>
               <div class="balance-start" id="balance-start">
-                <p class="muted small">Turn the vocals, drums, bass and the rest up or down by up to 4 dB before mastering. Lacquer splits the song into its parts first: a 58 MB model the first time, then about 2× the song's length on a computer without a graphics card, longer on a phone. Nothing is uploaded.</p>
+                <p class="muted small">Turn the vocals, drums, bass and the rest up or down by up to 4 dB before mastering. Lacquer suggests a balance when a part sits well outside the usual range for released music. It splits the song into its parts first: a 58 MB model the first time, then about 2× the song's length on a computer without a graphics card, longer on a phone. Nothing is uploaded.</p>
                 <button type="button" class="btn btn-ghost" id="balance-split">Split into parts</button>
                 <p class="error" id="balance-error" role="alert" hidden></p>
               </div>
@@ -221,6 +221,10 @@
                 <button type="button" class="linkish" id="balance-cancel">Cancel</button>
               </div>
               <div class="balance-rows" id="balance-rows" hidden></div>
+              <div class="balance-after" id="balance-after" hidden>
+                <p class="muted small" id="balance-note"></p>
+                <button type="button" class="linkish" id="balance-zero">Set all to 0 dB</button>
+              </div>
             </section>
             <section class="panel summary">
               <h2 class="h-panel">What Lacquer heard</h2>

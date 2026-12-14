@@ -5,6 +5,7 @@
  * wrong stem only gets that stem's (small) change.
  */
 
+import { measure } from "../engine/measure";
 import { splitStems, stopStems, type StemsProgress } from "../engine/stems";
 import type { Decoded, Stereo } from "../lib/audio";
 import { $ } from "../lib/dom";
@@ -12,6 +13,7 @@ import { num } from "../lib/format";
 import { app } from "../state";
 import { rest } from "../stems/sum";
 import { refresh } from "./adjust";
+import { pickFor, type Pick } from "./balance-auto";
 
 /** How far each part can move, in dB: enough to fix a balance, little enough that separation errors stay hidden. */
 const RANGE_DB = 4;
@@ -33,6 +35,8 @@ interface Parts {
   names: string[];
   stems: Stereo[];
   gains: number[];
+  /** Lacquer's pick for each part, in dB. */
+  picks: number[];
 }
 
 let parts: Parts | undefined;
@@ -43,6 +47,7 @@ function view(which: "start" | "work" | "rows"): void {
   $("balance-work").hidden = which !== "work";
   $("balance-rows").hidden = which !== "rows";
   $("balance-reset").hidden = which !== "rows";
+  $("balance-after").hidden = which !== "rows";
 }
 
 function progress(p: StemsProgress): void {
@@ -85,7 +90,9 @@ function apply(p: Parts): void {
     });
     app.balanced = { of: p.of, audio: { left, right, sampleRate: p.of.sampleRate }, text };
   }
-  $<HTMLButtonElement>("balance-reset").disabled = !text;
+  const atPicks = p.gains.every((g, s) => g === p.picks[s]);
+  $<HTMLButtonElement>("balance-reset").disabled = atPicks;
+  $<HTMLButtonElement>("balance-zero").disabled = !text;
   refresh();
 }
 
@@ -109,6 +116,8 @@ function row(p: Parts, s: number): HTMLElement {
     input.style.setProperty("--lo", `${Math.min(at, 0.5) * 100}%`);
     input.style.setProperty("--hi", `${Math.max(at, 0.5) * 100}%`);
   };
+  const dot = Object.assign(document.createElement("span"), { className: "auto-dot slider-auto", ariaHidden: "true" });
+  dot.style.setProperty("--at", String((p.picks[s] + RANGE_DB) / (2 * RANGE_DB)));
   input.addEventListener("input", show);
   input.addEventListener("change", () => {
     p.gains[s] = Number(input.value);
@@ -116,7 +125,7 @@ function row(p: Parts, s: number): HTMLElement {
   });
   show();
   head.append(label, out);
-  slider.append(input);
+  slider.append(input, dot);
   wrap.append(head, slider);
   return wrap;
 }
@@ -135,7 +144,41 @@ function toParts(song: Decoded, sources: string[], stems: Float32Array[][]): Par
     return { left, right, sampleRate: song.sampleRate };
   });
   const names = [...named, "other"];
-  return { of: song, names, stems: [...stereo, rest(song, stereo)], gains: names.map(() => 0) };
+  const zeros = names.map(() => 0);
+  return { of: song, names, stems: [...stereo, rest(song, stereo)], gains: zeros, picks: zeros.slice() };
+}
+
+const db1 = (x: number) => `${x < 0 ? "−" : ""}${num(Math.abs(x))}`;
+
+/** Why Lacquer picked what it did, in a sentence or two. */
+function reasons(picks: Pick[]): string {
+  const moved = picks.filter((p) => p.db);
+  if (!moved.length) return "Every part sits within the usual range for released music, so Lacquer left them at 0 dB.";
+  return moved
+    .map((p) => {
+      const name = NAMES[p.part];
+      const side = p.db > 0 ? "below" : "above";
+      const verb = p.db > 0 ? "raised" : "lowered";
+      return (
+        `${name} sit at ${db1(p.level)} LU against the song, ${side} the usual ${db1(p.range[0])} to ` +
+        `${db1(p.range[1])} LU for released music, so Lacquer ${verb} them ${num(Math.abs(p.db))} dB.`
+      );
+    })
+    .join(" ");
+}
+
+/** Measures the parts against the song and sets Lacquer's picks as their levels. */
+async function autoPick(p: Parts): Promise<string> {
+  const song = (await measure(p.of)).integratedLufs;
+  const picks: Pick[] = [];
+  for (const [s, name] of p.names.entries()) {
+    if (name === "other" || name === "guitar" || name === "piano") continue;
+    const pick = pickFor(name, (await measure(p.stems[s])).integratedLufs - song);
+    picks.push(pick);
+    p.picks[s] = pick.db;
+  }
+  p.gains = p.picks.slice();
+  return reasons(picks);
 }
 
 async function split(): Promise<void> {
@@ -147,8 +190,14 @@ async function split(): Promise<void> {
   try {
     const result = await splitStems(song, "six", progress);
     if (app.original !== song) return;
-    parts = toParts(song, result.sources, result.stems);
+    $("balance-status").textContent = "Measuring the parts…";
+    const found = toParts(song, result.sources, result.stems);
+    const why = await autoPick(found);
+    if (app.original !== song) return;
+    parts = found;
+    $("balance-note").textContent = why;
     showRows(parts);
+    apply(parts);
   } catch (err) {
     if (app.original !== song) return;
     view("start");
@@ -157,6 +206,14 @@ async function split(): Promise<void> {
   } finally {
     busy = false;
   }
+}
+
+/** Sets every part's level from `gains` (of the current parts), and redoes the master. */
+function setAll(gains: (p: Parts) => number[]): void {
+  if (!parts) return;
+  parts.gains = gains(parts).slice();
+  showRows(parts);
+  apply(parts);
 }
 
 /** Forgets the parts, for a new song. */
@@ -175,11 +232,7 @@ export function initBalance(): void {
     void split();
   });
   $("balance-cancel").addEventListener("click", resetBalance);
-  $("balance-reset").addEventListener("click", () => {
-    if (!parts) return;
-    parts.gains.fill(0);
-    showRows(parts);
-    apply(parts);
-  });
+  $("balance-reset").addEventListener("click", () => setAll((p) => p.picks));
+  $("balance-zero").addEventListener("click", () => setAll((p) => p.picks.map(() => 0)));
   view("start");
 }
