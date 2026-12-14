@@ -13,6 +13,10 @@ const DEBOUNCE_MS = 260;
 const MAX_INTENSITY = 1.5;
 
 let timer = 0;
+let rendered = (_inline: boolean) => {};
+export function onMasterRendered(listener: (inline: boolean) => void): void {
+  rendered = listener;
+}
 
 /** Shows a status line, optionally led by the dot that marks Lacquer's picks. */
 function setStatus(text: string, dot = false): void {
@@ -23,6 +27,7 @@ function setStatus(text: string, dot = false): void {
 }
 
 function setUpdating(on: boolean, fraction = 0): void {
+  $<HTMLFieldSetElement>("version-tools").disabled = on;
   $("adjust").classList.toggle("updating", on);
   $("wave").classList.toggle("updating", on);
   $("mini-progress").querySelector("span")!.style.width = `${(fraction * 100).toFixed(1)}%`;
@@ -67,7 +72,7 @@ function syncChips(): void {
   $<HTMLButtonElement>("reset-auto").disabled = JSON.stringify(settings) === JSON.stringify(autoFor(listening.style));
 }
 
-function remaster(): void {
+function remaster(done?: () => void): void {
   if (!app.original || !app.settings) return;
   runWorker(
     false,
@@ -78,21 +83,24 @@ function remaster(): void {
       else if (msg.type === "done") {
         showResults(msg, true);
         afterMaster(true, msg.seconds);
+        done?.();
       }
     },
     (message) => {
       setUpdating(false);
+      $("version-note").textContent = "Couldn't render these settings. The previous master is still playing.";
       setStatus(`Couldn't update the master: ${message}`);
     },
   );
 }
 
-function change(next: Settings): void {
+export function change(next: Settings, done?: () => void): void {
+  stopWorker();
   app.settings = next;
   syncChips();
   clearTimeout(timer);
   setUpdating(true, 0.04);
-  timer = window.setTimeout(remaster, DEBOUNCE_MS);
+  timer = window.setTimeout(() => remaster(done), DEBOUNCE_MS);
 }
 
 function onChip(key: keyof Settings, value: number): void {
@@ -120,6 +128,7 @@ export function refresh(): void {
 export function afterMaster(inline: boolean, seconds: number): void {
   syncChips();
   setUpdating(false);
+  rendered(inline);
   if (inline) setStatus(`Updated in ${seconds.toFixed(1)} s. The dot marks Lacquer's pick.`, true);
   else setStatus("Marks Lacquer's pick. Changes update the master.", true);
 }

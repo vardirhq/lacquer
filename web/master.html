@@ -182,19 +182,36 @@
               <button type="button" class="switch" id="match" aria-pressed="true"><span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>Match loudness</button>
             </div>
             <p class="muted small match-note" id="match-note"></p>
+            <div id="comparison" hidden>
+              <span id="comparison-name"></span>
+              <button type="button" class="btn btn-ghost btn-sm" id="comparison-end">End comparison</button>
+            </div>
+            <details id="versions">
+              <summary>Versions</summary>
+              <fieldset id="version-tools" aria-label="Saved mastering settings">
+                <div class="version-row">
+                  <input id="version-name" aria-label="Name for these settings" placeholder="Name these settings" maxlength="64" autocomplete="off" />
+                  <button type="button" class="btn btn-primary btn-sm" id="version-save">Save version</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="version-preset">Save as preset</button>
+                </div>
+                <ul class="version-list" id="version-list" aria-label="Saved versions and presets"></ul>
+                <button type="button" class="btn btn-ghost btn-sm" id="version-undo" disabled>Undo last change</button>
+              </fieldset>
+              <p class="small" role="status" id="version-note"></p>
+            </details>
           </section>
 
           <section class="panel meters">
             <h2 class="h-panel">Meters</h2>
             <div class="meter">
               <div class="meter-head"><span class="label">Integrated loudness</span><span class="mono small muted">LUFS</span></div>
-              <div class="meter-row"><span class="meter-name">Original</span><div class="leds leds-original" id="loud-original"></div><span class="meter-value original" id="loud-original-value"></span></div>
-              <div class="meter-row"><span class="meter-name">Master</span><div class="leds leds-master" id="loud-master"></div><span class="meter-value master" id="loud-master-value"></span></div>
+              <div class="meter-row"><span class="meter-name" data-meter="original">Original</span><div class="leds leds-original" id="loud-original"></div><span class="meter-value original" id="loud-original-value"></span></div>
+              <div class="meter-row"><span class="meter-name" data-meter="master">Master</span><div class="leds leds-master" id="loud-master"></div><span class="meter-value master" id="loud-master-value"></span></div>
             </div>
             <div class="meter">
               <div class="meter-head"><span class="label">True peak</span><span class="mono small muted">dBTP</span></div>
-              <div class="meter-row"><span class="meter-name">Original</span><div class="leds leds-original" id="peak-original"></div><span class="meter-value original" id="peak-original-value"></span></div>
-              <div class="meter-row"><span class="meter-name">Master</span><div class="leds leds-master" id="peak-master"></div><span class="meter-value master" id="peak-master-value"></span></div>
+              <div class="meter-row"><span class="meter-name" data-meter="original">Original</span><div class="leds leds-original" id="peak-original"></div><span class="meter-value original" id="peak-original-value"></span></div>
+              <div class="meter-row"><span class="meter-name" data-meter="master">Master</span><div class="leds leds-master" id="peak-master"></div><span class="meter-value master" id="peak-master-value"></span></div>
             </div>
             <div class="totals">
               <div><span class="label">Gain</span><span class="mono total" id="gain-value"></span></div>

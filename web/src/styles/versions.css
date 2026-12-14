@@ -1,0 +1,17 @@
+/* Versions of a master, and presets (ui/versions.ts) */
+#versions { border-top: 1px solid var(--line-strong); padding-top: 12px; }
+#versions summary { cursor: pointer; color: var(--fg); font-weight: 500; padding: 10px 0; }
+#version-tools { border: none; padding: 0; margin: 0; min-width: 0; }
+.version-row, #comparison { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#version-name { flex: 1 1 160px; min-width: 0; font: inherit; font-size: 16px; padding: 10px; background: var(--well); color: var(--fg); border-radius: 8px; border: 1px solid var(--line-strong); }
+#versions .btn, #comparison .btn { min-height: 44px; height: auto; padding-inline: 14px; }
+.version-list { list-style: none; margin: 12px 0; padding: 0; }
+.version-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line-strong); }
+.version-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.version-name { color: var(--fg); font-weight: 500; }
+.version-detail { color: var(--body); font-size: 13px; }
+.version-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+#version-note { color: var(--body); margin: 10px 0; overflow-wrap: anywhere; }
+#comparison { justify-content: space-between; margin-top: 8px; }
+#comparison-name { overflow-wrap: anywhere; font-weight: 500; color: var(--master); }
+.player .segmented button { white-space: nowrap; padding-inline: 11px; }

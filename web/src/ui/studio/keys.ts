@@ -97,6 +97,7 @@ export function initKeys(onRemove: (t: Track) => void): void {
   ACTIONS.Delete = remove;
   ACTIONS.Backspace = remove;
   document.addEventListener("keydown", (e) => {
+    if (document.querySelector("dialog[open]") || document.getElementById("studio-app")?.inert) return;
     if (!ownsKey(e.target, e.key) && typingKey(e)) return e.preventDefault();
     if (!e.altKey && !ownsKey(e.target, e.key) && rollKey(e)) return e.preventDefault();
     if (modKey(e)) return;

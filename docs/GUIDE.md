@@ -33,9 +33,6 @@ A closer look at each tool: what it does, step by step, and the numbers behind i
    only gets that part's small change. That is also why it stops at ±4 dB: further, a stem's leftovers from the others
    start to show.
 
-   The Original meters and loudness-matched playback always use the untouched recording. Balance changes
-   the input to the mastering chain. Its intermediate loudness does not change the comparison level.
-
    After the split, Lacquer measures how loud the vocals, drums and bass sit against the whole song and compares that
    with 144 professionally mixed songs (MUSDB18). A part outside the usual range (the middle 70% of those songs) is
    moved back to its edge, by at most 2 dB, and Lacquer says why: "Vocals sit at −12.0 LU against the song, below the
@@ -43,6 +40,26 @@ A closer look at each tool: what it does, step by step, and the numbers behind i
    Back to auto and Set all to 0 dB put them back. Professional mixes vary a lot (the middle 80% of vocals spans about
    4 dB), so this only catches clear outliers: on songs with one part moved 4 dB, it moved the right way about half
    the time and the wrong way 2% of the time. The details are in `scripts/balance/README.md`.
+
+   Original always plays your song as you gave it, and its meters measure it, so after Balance you still compare the
+   master with your own mix, at the same loudness.
+
+### Versions and presets
+
+Open **Versions** under the waveform. Name the current settings, then **Save version** to keep them for this song,
+or **Save as preset** to use them on any song. Versions come back when you open the same file again in this
+browser, even renamed; an edited or re-encoded file counts as a different song. A version keeps Balance's levels
+too (split the song again before applying it) and, with reference tone, which reference you used. A preset keeps
+only the Adjust settings, and leaves the song's Balance as it is.
+
+Each saved item has **Compare**, **Apply** and **Delete**. **Apply** renders it. **Compare** keeps the current
+master as A and renders the saved settings as B: switch between them at the same spot, at the original song's
+loudness with Match loudness on. Further changes and the download are always B; **End comparison** goes back to
+Original and Master. **Undo last change** goes back to the settings before the last render. An item saved with an
+earlier engine says so, since it may sound slightly different now.
+
+Saved settings live in this browser. Clearing site data erases them. Keep the source and reference files, and
+download a WAV to preserve an exact render across engine updates.
 
 ### The report
 
@@ -73,10 +90,6 @@ For example:
 
 ## Studio
 
-Before rendering a WAV or mastering the mix, Studio warns if any audio files in the selected range
-could not be loaded. Cancel to fix the project, or continue with those clips silent. Muted tracks,
-tracks excluded by Solo and clips outside the range do not trigger the warning.
-
 [Studio](https://vardirhq.github.io/lacquer/studio.html) is in preview: a multitrack editor that masters in one
 click. It's laid out like a DAW: a control bar with the position in bars and beats, a ruler with a cycle range, an
 inspector, and a mixer with faders, pan, level meters, an EQ, saturation and a compressor on every track and on the master, and a shared reverb and a shared tempo-synced delay
@@ -97,6 +110,23 @@ export. The project is saved in your browser, with its files, and
 reopens where you left it. Export the mix as a WAV file, or press Master it to master it in one click without leaving Studio, and compare
 it with the mix at the same loudness. Save a project
 as one file, with its audio, to keep a copy or carry on on another computer. See the [roadmap](ROADMAP.md#studio).
+
+If some of a project's audio couldn't be loaded, Studio names the files before it exports or masters the mix, so
+you can stop and fix it, or carry on with those clips silent. Only clips you'd hear count: not muted tracks, tracks
+silenced by Solo, or clips outside the range.
+
+### Keep several Studio projects
+
+Open **Projects** from the menu beside the project name, or tap the name on a phone. Edit the name,
+star a favorite, or choose **Duplicate** to try a different mix. The copy opens immediately. Its edits
+are independent and it shares the original audio without storing another copy. **New project** starts
+an empty arrangement and keeps the previous one. Search by name and select a project to reopen it.
+Favorites appear first. To delete a project, open another one first, then choose **Delete** and confirm. An empty
+project isn't kept once you open another.
+
+Projects live in this browser on this device. Clearing site data can erase them. Choose **Save project file**
+to download a backup with the audio. **Open project file** imports it as a separate project, even if you
+already have a project with that name. Avoid editing the same project in multiple tabs.
 
 ## Stems
 

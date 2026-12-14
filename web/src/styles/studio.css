@@ -234,7 +234,6 @@ select.lcd-input { width: 48px; cursor: pointer; }
 .rec-check { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; accent-color: var(--original); }
 .studio-dialog p { margin: 0 0 10px; }
 .rec-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
-.project-actions { display: grid; gap: 8px; margin: 16px 0; }
 .master-dialog { width: min(560px, calc(100vw - 32px)); }
 .master-result.busy { opacity: 0.45; pointer-events: none; }
 .master-heard { color: var(--fg); font-size: 15px; }

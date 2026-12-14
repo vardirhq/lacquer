@@ -44,10 +44,16 @@ jobs:
       - name: Build and lint web app
         working-directory: web
         run: npm ci && npm run build && npm run lint
-      - name: Check Master, Analyzer and Studio on desktop and phone
+      - name: Restore Playwright's Chromium
+        id: chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('web/package-lock.json') }}
+      - name: Check every page on desktop and phone, offline use and a resumed split
         working-directory: web
         run: |
-          npx playwright install --with-deps chromium
+          if [ "${{ steps.chromium.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
           npm run test:browser
       - uses: actions/upload-artifact@v4
         if: always()

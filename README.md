@@ -14,13 +14,14 @@ studio, and bring a whole album to one loudness. No upload, no account, no subsc
 **🎚️ [Master](https://vardirhq.github.io/lacquer/master.html).** Lacquer listens to your mix, works out whether it's
 acoustic, pop, rock or beat-driven, and masters it to suit: tone, compression, loudness and true-peak limiting. Switch
 between the original and the master at the same loudness, so louder can't fool you. Turn it up, down, or change any
-setting, and hear the change in seconds. Vocals buried, or the drums too loud? Balance splits the song into its parts
+setting, and hear the change in seconds. Save named versions, compare two masters at the same loudness,
+or reuse your settings as a preset on another song. Vocals buried, or the drums too loud? Balance splits the song into its parts
 so you can turn each up or down before it's mastered, and suggests a fix when one is clearly off.
 
 **🎛️ [Studio](https://vardirhq.github.io/lacquer/studio.html).** A multitrack editor that masters in one click. Arrange
 and edit audio, record from a microphone, play a grand piano, strings, brass, drums or a synth, change a clip's speed
 and key on their own, and mix with EQ, drive, compression, reverb and a tempo-synced delay. It works on a tablet, and
-phones get their own views.
+phones get their own views. Keep several projects in your browser, star favorites and duplicate a mix to try a new direction.
 
 ![Studio: drums, bass, keys and vocals on four tracks, with the inspector open beside them](docs/images/studio.png)
 

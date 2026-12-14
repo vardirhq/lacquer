@@ -30,7 +30,7 @@
     <main class="studio-main" id="studio-app" data-mview="tracks">
       <header class="m-appbar">
         <a class="m-home" href="./" aria-label="All tools"><img src="./favicon.svg" alt="" width="26" height="26" /></a>
-        <button type="button" class="m-project" id="m-project" aria-label="Project: save, open or new">
+        <button type="button" class="m-project" id="m-project" aria-label="Projects: open, save or manage">
           <span id="m-project-name">Untitled project</span>
           <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 8 5 5 5-5" /></svg>
         </button>
@@ -66,7 +66,7 @@
             <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11" /><path d="M16 7.5H8a4.5 4.5 0 0 0 0 9h3" /></svg>
           </button>
           <input class="project-name" id="project-name" value="Untitled project" aria-label="Project name" />
-          <button type="button" class="t-btn" id="project-menu" aria-label="Project: save, open or new" title="Project: save as a file, open one, or start a new one">
+          <button type="button" class="t-btn" id="project-menu" aria-label="Projects: open, save or manage" title="Projects: open, save or manage">
             <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.5l2 2H16a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5z" /></svg>
           </button>
         </div>
@@ -262,15 +262,30 @@
       </dialog>
 
       <dialog class="studio-dialog" id="project-dialog" aria-labelledby="project-title">
-        <h2 id="project-title">Project</h2>
-        <p class="muted small">This project is saved in this browser as you work. Save it as a file, with its audio, to keep a copy or carry on on another computer.</p>
-        <div class="project-actions">
-          <button type="button" class="btn btn-ghost btn-sm" id="project-save">Save project file</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="project-open">Open project file…</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="project-new">New project</button>
+        <div class="library-head">
+          <h2 id="project-title">Projects</h2>
+          <button type="button" class="btn btn-primary btn-sm" id="project-new">New project</button>
         </div>
+        <p class="muted small">Saved in this browser. Download a project file to keep a backup with its audio.</p>
+        <section class="library-current" aria-label="Current project">
+          <label for="library-name" class="small">Current project</label>
+          <div class="library-head">
+            <input id="library-name" autocomplete="off" />
+            <button type="button" id="library-star" aria-label="Favorite current project" aria-pressed="false">☆</button>
+          </div>
+          <div class="library-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="project-copy">Duplicate</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="project-save">Save project file</button>
+          </div>
+        </section>
+        <input type="search" id="project-search" aria-label="Search other projects" placeholder="Search other projects" />
+        <p role="status" id="library-status" class="muted small"></p>
+        <ul id="project-list" aria-label="Other saved projects"></ul>
         <input type="file" id="project-file" accept=".lacquer" hidden />
-        <div class="rec-actions"><button type="button" class="btn btn-primary btn-sm" id="project-close">Done</button></div>
+        <div class="library-head">
+          <button type="button" class="btn btn-ghost btn-sm" id="project-open">Open project file…</button>
+          <button type="button" class="btn btn-primary btn-sm" id="project-close">Done</button>
+        </div>
       </dialog>
 
       <dialog class="studio-dialog" id="new-track-dialog" aria-labelledby="new-track-title">

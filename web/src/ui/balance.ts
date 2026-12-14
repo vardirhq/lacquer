@@ -75,7 +75,7 @@ function describe(p: Parts): string | undefined {
 }
 
 /** Mixes the parts at their gains into the audio mastering starts from, then redoes the master. */
-function apply(p: Parts): void {
+function apply(p: Parts, render = true): void {
   const text = describe(p);
   if (!text) {
     app.balanced = undefined;
@@ -94,7 +94,7 @@ function apply(p: Parts): void {
   const atPicks = p.gains.every((g, s) => g === p.picks[s]);
   $<HTMLButtonElement>("balance-reset").disabled = atPicks;
   $<HTMLButtonElement>("balance-zero").disabled = !text;
-  refresh();
+  if (render) refresh();
 }
 
 function row(p: Parts, s: number): HTMLElement {
@@ -240,4 +240,26 @@ export function initBalance(): void {
   $("balance-reset").addEventListener("click", () => setAll((p) => p.picks));
   $("balance-zero").addEventListener("click", () => setAll((p) => p.picks.map(() => 0)));
   view("start");
+}
+
+/** Store part names alongside gains so a different split cannot silently move the wrong part. */
+export function balanceSnapshot(): Record<string, number> {
+  if (!parts || !app.balanced) return {};
+  return Object.fromEntries(parts.names.map((name, i) => [name, parts!.gains[i]]));
+}
+
+/** Whether a split is running now. */
+export const balanceBusy = () => busy;
+
+/** Restore the mix before the caller renders the saved mastering settings. False if the parts don't match. */
+export function restoreBalance(gains: Record<string, number>): boolean {
+  if (busy) return false;
+  const names = Object.keys(gains);
+  if (!parts) return !names.length;
+  if (names.length && (names.length !== parts.names.length || !parts.names.every((name) => Object.hasOwn(gains, name))))
+    return false;
+  parts.gains = parts.names.map((name) => gains[name] ?? 0);
+  showRows(parts);
+  apply(parts, false);
+  return true;
 }
