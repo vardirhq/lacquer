@@ -16,6 +16,7 @@ import { initProcessing } from "./ui/processing";
 import { initReference } from "./ui/reference";
 import { initResults } from "./ui/results";
 import { clearEmptyError, show, showEmptyError } from "./ui/views";
+import { registerOffline } from "./lib/offline";
 
 initLoad();
 initReference((message) => showEmptyError(message));
@@ -45,3 +46,4 @@ $("another").addEventListener("click", () => {
   show("empty");
   $("choose").focus();
 });
+registerOffline();
