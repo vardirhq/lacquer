@@ -70,6 +70,10 @@ For example:
 
 ## Studio
 
+Before rendering a WAV or mastering the mix, Studio warns if any audio files in the selected range
+could not be loaded. Cancel to fix the project, or continue with those clips silent. Muted tracks,
+tracks excluded by Solo and clips outside the range do not trigger the warning.
+
 [Studio](https://vardirhq.github.io/lacquer/studio.html) is in preview: a multitrack editor that masters in one
 click. It's laid out like a DAW: a control bar with the position in bars and beats, a ruler with a cycle range, an
 inspector, and a mixer with faders, pan, level meters, an EQ, saturation and a compressor on every track and on the master, and a shared reverb and a shared tempo-synced delay

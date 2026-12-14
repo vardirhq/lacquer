@@ -7,7 +7,7 @@ import { $ } from "../../lib/dom";
 import { encodeWav, type BitDepth, type Stereo } from "../../lib/audio";
 import { saveBlob } from "../../lib/save";
 import { projectEnd } from "../../studio/model";
-import { peakDb, renderMix, songRange, type RenderRange } from "../../studio/render";
+import { missingAudio, peakDb, renderMix, songRange, type RenderRange } from "../../studio/render";
 import { studio } from "../../studio/state";
 import { openMastering } from "./master-panel";
 import { status } from "./status";
@@ -35,11 +35,17 @@ function setBusy(on: boolean): void {
 
 /** Renders the chosen range at the chosen rate. */
 async function render(): Promise<{ mix: Stereo; peak: number } | undefined> {
+  const selected = range();
+  const missing = missingAudio(studio.project, selected);
+  if (missing.length) {
+    const names = missing.map((name) => `“${name}”`).join(", ");
+    if (!confirm(`Missing audio: ${names}. These clips will be silent. Continue without them?`)) return;
+  }
   const rate = Number($<HTMLSelectElement>("export-rate").value);
   setBusy(true);
   status("Rendering the mix…");
   try {
-    const buffer = await renderMix(studio.project, range(), rate);
+    const buffer = await renderMix(studio.project, selected, rate);
     const mix = { left: buffer.getChannelData(0), right: buffer.getChannelData(1), sampleRate: rate };
     return { mix, peak: peakDb(buffer) };
   } catch {
