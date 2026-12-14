@@ -12,6 +12,7 @@
   </head>
   <body class="studio-page">
     <header class="topbar">
+      <button class="tool-toggle" type="button" popovertarget="tool-menu" aria-label="All tools"></button>
       <a class="brand" href="./">
         <img class="logo" src="./logo.svg" alt="Lacquer" width="120" height="28" />
         <span class="badge">Studio · Preview</span>
@@ -23,13 +24,12 @@
           </svg>
           <span class="wide-only">Saved on this device.</span> Nothing is uploaded.
         </span>
-        <a href="./"><span class="wide-only">All tools</span><span class="narrow-only">Tools</span></a>
       </div>
     </header>
 
     <main class="studio-main" id="studio-app" data-mview="tracks">
       <header class="m-appbar">
-        <a class="m-home" href="./" aria-label="All tools"><img src="./favicon.svg" alt="" width="26" height="26" /></a>
+        <button class="tool-toggle" type="button" popovertarget="tool-menu" aria-label="All tools"></button>
         <button type="button" class="m-project" id="m-project" aria-label="Projects: open, save or manage">
           <span id="m-project-name">Untitled project</span>
           <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 8 5 5 5-5" /></svg>

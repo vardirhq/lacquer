@@ -52,7 +52,9 @@ export default async function resume(page, { baseURL }) {
     const p = await context.newPage();
     const errors = [];
     p.on("pageerror", (err) => errors.push(err.message));
-    if (!(await p.request.get("/stems/model.json")).ok()) {
+    const model = await p.request.get("/stems/model.json");
+    // Vite can serve index.html for missing assets during local previews.
+    if (!model.ok() || model.headers()["content-type"]?.includes("text/html")) {
       console.log("  skipped: no stems model in this build");
       return;
     }
