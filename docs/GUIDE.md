@@ -79,14 +79,30 @@ For example:
 
 | Stage | What it does for your track |
 | --- | --- |
+| **Character** | Start with Balanced. Natural applies less EQ and compression. Punchy lets more of the initial attack through. Loud uses firmer processing and allows more limiting. You can change character independently of style in both Master and Studio. |
 | **Tone** | A gentle linear-phase EQ that moves the mix part of the way toward the average tonal balance of released music in its genre (measured on 7,962 releases), or toward your reference track. Broad strokes only, never more than ±3 dB in auto mode or ±6 dB toward a reference. |
 | **Mono low end** | Keeps the bass below 80 or 120 Hz centred, so it stays solid on club systems and when played in mono. The mono sum is untouched. |
 | **Stereo width** | Optional: Wider or Widest raises the sides above 300 Hz by 2 or 4 dB, and never so far that they come within 3 dB of the centre. The mono sum is untouched, so it can't hurt mono playback. |
+| **Dynamic EQ** | Mid / Side checks the center and sides independently. It eases temporary buildup around 150–420 Hz and harshness around 2.4–5.6 kHz by up to 2.5 dB per band. Turn it off separately from the static Tone control. |
+| **Saturation** | Off by default. Warm adds subtle harmonics before limiting. Compare at matched loudness to decide if it suits your mix. |
 | **Multiband compression** | Three bands that catch a boomy note or a harsh cymbal without squashing the rest. |
-| **Glue compression** | Gentle 2:1 or firm 3:1, stereo-linked, with a detector that ignores the bass so the mix doesn't pump. |
-| **Loudness** | Gain to the target you choose (−16 to −9 LUFS), measured with the same standard streaming services use (EBU R128 / BS.1770). Auto mode never turns a mix down: one already louder than its style's level goes to the next step up. |
-| **Intensity** | One slider, 0–150%, for how hard the tone and compression work. 100% is Lacquer's pick. At 0% only the mono bass, level and peaks are set. Loudness doesn't change with it. |
+| **Glue compression** | Gentle and Firm start at 2:1 and 3:1 in Balanced. Attack and release adapt to the peaks in each second of the mix. |
+| **Loudness** | Gain to the target you choose (−16 to −9 LUFS), measured with the same standard streaming services use (EBU R128 / BS.1770). Auto may lower the level to preserve attacks. Check the measured output in Meters. A numeric target overrides automatic peak reduction limits. The true-peak ceiling always applies. |
+| **Intensity** | Scale EQ, compression and saturation together from 0 to 150%. At zero these stages are bypassed. Bass, width and delivery controls remain active. Auto loudness can change as the peaks change. |
 | **True-peak limiting** | A look-ahead limiter that catches peaks *between* samples too, checked after rendering, which leaves headroom for conversion to MP3 or AAC. |
+
+### How quiet can Auto go?
+
+Auto starts from the levels below, then reduces gain if the limiter would have to work harder than the last column allows. A sparse percussion track may finish several LU below its starting target. The loudest single peak can determine the level for the whole track.
+
+| Character | Acoustic / Pop | Rock / Beat | Maximum peak reduction |
+| --- | ---: | ---: | ---: |
+| Natural | −16 LUFS | −13 LUFS | 1.5 dB |
+| Balanced | −14 LUFS | −11 LUFS | 3 dB |
+| Punchy | −14 LUFS | −11 LUFS | 2 dB |
+| Loud | −11 LUFS | −9 LUFS | 6 dB |
+
+Save a version, try a second character, then compare both with Match loudness enabled. Listen for the first hit of the kick, the ends of piano notes and whether cymbals mask the vocal. For a blind test, export both versions and open them in Listening test.
 
 ## Studio
 

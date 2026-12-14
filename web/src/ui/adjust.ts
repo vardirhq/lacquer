@@ -68,6 +68,12 @@ function syncChips(): void {
       chip.toggleAttribute("data-auto", v === pick);
     }
   }
+  $("character-hint").textContent = [
+    "Gentler EQ and compression for more open dynamics.",
+    "Even tone and controlled peaks for everyday mixes.",
+    "Slower compression lets drum attacks through.",
+    "Firmer compression and more limiting for density.",
+  ][settings.character];
   syncSlider(settings.intensity, auto.intensity);
   $<HTMLButtonElement>("reset-auto").disabled = JSON.stringify(settings) === JSON.stringify(autoFor(listening.style));
 }
@@ -107,8 +113,15 @@ function onChip(key: keyof Settings, value: number): void {
   const s = app.settings;
   if (!s || !app.listening) return;
   if (key === "style") {
-    // A style brings its own picks; the ceiling is a delivery choice and stays.
-    change({ ...autoFor(value as StyleIndex), ceiling: s.ceiling });
+    // Keep character, optional processing and delivery choices independent of style.
+    change({
+      ...autoFor(value as StyleIndex),
+      character: s.character,
+      saturation: s.saturation,
+      dynamicEq: s.dynamicEq,
+      target: s.target,
+      ceiling: s.ceiling,
+    });
   } else if (key === "tone" && value === 2 && !app.reference) {
     pickReference(
       () => app.settings && change({ ...app.settings, tone: 2 }),

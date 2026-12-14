@@ -4,6 +4,7 @@
 
 use crate::analysis::{from_db, measure, to_db, Measurement};
 use crate::auto_tone;
+use crate::character::Character;
 use crate::compressor::{self, compress, Glue, GlueReport};
 use crate::eq::{self, Curve};
 use crate::limiter::{limit, LimiterSettings};
@@ -17,6 +18,10 @@ use crate::width::{widen, Width, WidthReport};
 pub struct MasterSettings {
     /// Integrated loudness target in LUFS (-14 suits most streaming services).
     pub target_lufs: f64,
+    pub character: Character,
+    pub adaptive: bool,
+    pub dynamic_eq: bool,
+    pub saturation: bool,
     pub limiter: LimiterSettings,
     /// How strongly to match a reference's tonal balance (0–1).
     pub tone_strength: f64,
@@ -51,6 +56,10 @@ impl Default for MasterSettings {
     fn default() -> Self {
         Self {
             target_lufs: -14.0,
+            character: Character::Balanced,
+            adaptive: false,
+            dynamic_eq: false,
+            saturation: false,
             limiter: LimiterSettings::default(),
             tone_strength: 1.0,
             glue: Glue::Gentle,
@@ -67,6 +76,7 @@ impl Default for MasterSettings {
 #[derive(Debug, Clone, Copy)]
 pub struct Report {
     pub input: Measurement,
+    pub dynamic_db: [f32; 2],
     pub output: Measurement,
     pub gain_db: f64,
     pub max_gain_reduction_db: f64,
@@ -114,14 +124,20 @@ pub fn master_with_progress(
     if !input.integrated_lufs.is_finite() {
         return Err("the file is silent or too short to measure".into());
     }
-    let s = MasterSettings { intensity: s.intensity.clamp(0.0, MAX_INTENSITY), ..s };
+    let depth = (s.intensity * s.character.depth()).clamp(0.0, MAX_INTENSITY);
+    let s = MasterSettings { intensity: depth, ..s };
     let (mut left, mut right, eq) = tone(left, right, sample_rate, &s, reference)?;
     let bass = s.mono_bass_hz.map(|hz| mono_low_end(&mut left, &mut right, sample_rate, hz));
     let width = widen(&mut left, &mut right, sample_rate, s.width);
+    let dynamic_db =
+        if s.dynamic_eq { crate::dynamic_eq::process(&mut left, &mut right, sample_rate, depth) } else { [0.0; 2] };
     let multiband = s.multiband.then(|| multiband::compress(&mut left, &mut right, sample_rate, s.intensity));
     // Glue's threshold follows the track's own levels, so it runs once,
     // before the gain and limiting passes.
-    let glue = compress(&mut left, &mut right, sample_rate, s.glue, s.intensity);
+    let glue = compress(&mut left, &mut right, sample_rate, s.glue, s.intensity, s.character.attack_scale());
+    if s.saturation {
+        crate::character::saturate(&mut left, &mut right, sample_rate, depth);
+    }
     let r = match loudness_passes(&left, &right, sample_rate, &s, on_pass)? {
         Some(r) => r,
         None => gain_cut(&left, &right, sample_rate, s.limiter.ceiling_db)?,
@@ -129,6 +145,7 @@ pub fn master_with_progress(
     Ok(Mastered {
         report: Report {
             input,
+            dynamic_db,
             output: r.output,
             gain_db: r.gain_db,
             max_gain_reduction_db: r.gain_reduction_db,
@@ -198,7 +215,11 @@ pub(crate) fn loudness_passes(
     on_pass: &mut dyn FnMut(usize),
 ) -> Result<Option<Rendered>, String> {
     let ceiling = s.limiter.ceiling_db;
-    let mut gain_db = s.target_lufs - measure(left, right, sample_rate)?.integrated_lufs;
+    let input = measure(left, right, sample_rate)?;
+    let (target, budget) =
+        if s.adaptive { s.character.delivery(s.target_lufs) } else { (s.target_lufs, f64::INFINITY) };
+    let mut max_gain = ceiling + budget - input.true_peak_dbtp;
+    let mut gain_db = (target - input.integrated_lufs).min(max_gain);
     let mut limiter_ceiling = ceiling;
     let mut best = None;
     for pass in 1..=MAX_PASSES {
@@ -209,19 +230,22 @@ pub(crate) fn loudness_passes(
         let gain_reduction_db =
             limit(&mut l, &mut r, sample_rate, LimiterSettings { ceiling_db: limiter_ceiling, ..s.limiter });
         let output = measure(&l, &r, sample_rate)?;
-        let loudness_error = s.target_lufs - output.integrated_lufs;
+        let loudness_error = target - output.integrated_lufs;
         let peak_excess = output.true_peak_dbtp - ceiling;
-        if peak_excess <= 0.0 {
+        if gain_reduction_db > budget {
+            // The oversampled limiter and the verification meter can disagree slightly.
+            max_gain = gain_db - (gain_reduction_db - budget) - 0.01;
+        } else if peak_excess <= 0.0 {
             // Keep it, in case the loudness target can't be reached exactly.
             best = Some(Rendered { left: l, right: r, output, gain_db, gain_reduction_db });
-            if loudness_error.abs() < LOUDNESS_TOLERANCE {
+            if loudness_error.abs() < LOUDNESS_TOLERANCE || (gain_db >= max_gain && loudness_error > 0.0) {
                 break;
             }
         } else {
             // Overshoot by a little more than measured, to converge quickly.
             limiter_ceiling -= peak_excess + 0.02;
         }
-        gain_db += loudness_error;
+        gain_db = (gain_db + loudness_error).min(max_gain);
     }
     Ok(best)
 }

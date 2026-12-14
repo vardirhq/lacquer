@@ -18,7 +18,10 @@ const FINISH_PAUSE_MS = 450;
 /** Sent with an auto job; the worker replaces it with its own picks. */
 const PLACEHOLDER: Settings = {
   style: 1,
-  target: -14,
+  target: 0,
+  character: 1,
+  dynamicEq: 1,
+  saturation: 0,
   ceiling: -1,
   tone: 1,
   glue: 1,
@@ -57,7 +60,7 @@ function resetStages(): void {
   );
   stage("measure", "active", "Loudness and true peak");
   stage("listen", "waiting", "Genre, tone, beat, low end");
-  for (const name of ["tone", "bass", "width", "multiband", "glue"]) {
+  for (const name of ["tone", "bass", "width", "dynamic", "multiband", "glue"]) {
     showStage(name, true);
     stage(name, "waiting", "Waiting");
   }
@@ -77,12 +80,13 @@ function activateFirstStep(s: Settings): void {
 function onListened(l: Listening, s: Settings): void {
   const style = l.genre ? `like ${l.genre}` : lower(STYLE_NAMES[l.style]);
   stage("listen", "done", `Sounds ${style}`);
-  $("proc-settings").textContent = `${STYLE_NAMES[s.style]} · ${num(s.target, 0)} LUFS · ${num(s.ceiling)} dBTP`;
+  $("proc-settings").textContent = `${STYLE_NAMES[s.style]} · Adaptive loudness · ${num(s.ceiling)} dBTP`;
   $("proc-status").textContent = `Sounds ${style}. Mastering to suit…`;
   showTraits($("proc-traits"), l);
   showStage("tone", s.tone !== 0);
   showStage("bass", s.bass !== 0);
   showStage("width", s.width !== 0);
+  showStage("dynamic", s.dynamicEq === 1);
   showStage("multiband", s.multiband !== 0);
   showStage("glue", s.glue !== 0);
   activateFirstStep(s);
@@ -94,6 +98,7 @@ function onPass(pass: number, maxPasses: number, s: Settings): void {
     stage("tone", "done", s.tone === 2 ? "Matched to the reference" : "Auto EQ");
     stage("bass", "done", `Mono below ${s.bass} Hz`);
     stage("width", "done", WIDTH[s.width]);
+    stage("dynamic", "done", "Checked center and sides");
     stage("multiband", "done", "Three bands");
     stage("glue", "done", `${capital(GLUE[s.glue].name)}, ${GLUE[s.glue].ratio}`);
   }

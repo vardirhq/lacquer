@@ -19,7 +19,8 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [ ] Genre target curves built from statistics of commercial masters (statistics only, no audio stored)
   - [x] Survey tool and a first run on 7,962 Creative Commons clips (FMA small): loudness, dynamics, width and the 1/3-octave curve per genre, in [docs/survey](survey/README.md)
   - [x] Aim the automatic EQ at the genre curve: 40% of the way, broad shapes only, at most ±3 dB, moving less where releases disagree
-  - [x] Loudness from the survey: acoustic at −14 LUFS (releases: −14.3), and auto mode never turns a mix down
+  - [x] Loudness from the survey: acoustic at −14 LUFS (releases: −14.3), with adaptive peak protection replacing upward loudness steps
+- [x] Natural, Balanced, Punchy and Loud characters, adaptive compressor timing and limiter release, passage-aware mid/side dynamic EQ and optional saturation
 - [x] Named local mastering versions, reusable presets, undo and loudness-matched A/B playback between revisions
 - [x] Reference-track mode (match a track you upload), with an EQ chart in the results
 - [x] Glue compression: stereo-linked, soft knee, bass-filtered detector, threshold set from the track's own levels (off / gentle 2:1 / firm 3:1)
@@ -31,7 +32,7 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [x] Studio-hardware design: empty, mastering and results screens, waveform with seeking, level meters, plain-language summary
 - [x] Plain-language report of what Lacquer heard and every change it made
 - [x] Motion: staged reveals, spinning record, meters that count up, waveform that morphs on re-master, EQ curve that draws in (all off with reduced motion)
-- [x] Intensity slider: 0–150%, scaling the EQ and both compressors (ratios up to 5:1) while loudness, ceiling and mono bass stay as set
+- [x] Intensity slider: 0–150%, scaling the EQ and both compressors (ratios up to 5:1) while manual loudness targets, ceiling and mono bass stay as set
 - [x] Decode WAV, FLAC and MP3 at their own sample rate, read from the file header (other formats fall back to the browser's rate)
 - [x] Balance: split the song into its parts (the six-stem model) and turn each up or down by up to 4 dB before
   mastering; the parts add up to the song exactly, so at 0 dB nothing changes
