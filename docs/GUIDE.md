@@ -32,6 +32,14 @@ A closer look at each tool: what it does, step by step, and the numbers behind i
    only gets that part's small change. That is also why it stops at ±4 dB: further, a stem's leftovers from the others
    start to show.
 
+   After the split, Lacquer measures how loud the vocals, drums and bass sit against the whole song and compares that
+   with 144 professionally mixed songs (MUSDB18). A part outside the usual range (the middle 70% of those songs) is
+   moved back to its edge, by at most 2 dB, and Lacquer says why: "Vocals sit at −12.0 LU against the song, below the
+   usual −7.4 to −3.3 LU for released music, so Lacquer raised them 2.0 dB." A dot on each slider marks the pick;
+   Back to auto and Set all to 0 dB put them back. Professional mixes vary a lot (the middle 80% of vocals spans about
+   4 dB), so this only catches clear outliers: on songs with one part moved 4 dB, it moved the right way about half
+   the time and the wrong way 2% of the time. The details are in `scripts/balance/README.md`.
+
 ### The report
 
 Lacquer doesn't hide behind a single "magic" button. Every master comes with a plain-language report, in numbers.
