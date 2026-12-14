@@ -8,6 +8,8 @@ export interface AppState {
   original?: Decoded;
   reference?: Decoded & { name: string };
   mastered?: Stereo;
+  /** The file played by Original. The engine's input changes when Balance moves a part. */
+  originalLevels?: Report["input"];
   report?: Report;
   /** What auto mode heard in the current file. */
   listening?: Listening;

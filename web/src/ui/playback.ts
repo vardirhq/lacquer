@@ -24,7 +24,8 @@ export function select(version: Version): void {
 export function applyMatch(): void {
   if (!app.report) return;
   const match = $("match").getAttribute("aria-pressed") === "true";
-  const diff = app.report.output.integratedLufs - app.report.input.integratedLufs;
+  const original = app.originalLevels ?? app.report.input;
+  const diff = app.report.output.integratedLufs - original.integratedLufs;
   player.setGainDb("master", match ? -diff : 0);
   const amount = `${num(Math.abs(diff))} dB`;
   let note = "Levels are not matched, so the louder version will tend to sound better.";

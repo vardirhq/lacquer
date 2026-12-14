@@ -80,6 +80,7 @@ export function showResults(msg: Done, inline: boolean): void {
   const { original, listening } = app;
   if (!original || !listening) return;
   app.mastered = { left: msg.left, right: msg.right, sampleRate: original.sampleRate };
+  if (!inline) app.originalLevels = msg.report.input;
   app.report = msg.report;
   app.masteredWith = msg.settings;
   if (inline) player.replace("master", app.mastered);
@@ -99,7 +100,7 @@ export function showResults(msg: Done, inline: boolean): void {
 
   if (!inline) show("results");
   remember(app.fileName, `Mastered · ${num(msg.report.output.integratedLufs)} LUFS`, "master.html");
-  showMeters(msg.report, msg.settings);
+  showMeters({ ...msg.report, input: app.originalLevels ?? msg.report.input }, msg.settings);
   showHeard(listening, msg.settings);
   showSummary(msg.report, msg.settings, app.balanceUsed);
   showTone(msg.report, msg.settings);
