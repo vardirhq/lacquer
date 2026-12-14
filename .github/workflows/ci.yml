@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Supported by the pinned Playwright Chromium build.
     steps:
       - uses: actions/checkout@v6
       - name: Install the pinned Rust toolchain (engine/rust-toolchain.toml)

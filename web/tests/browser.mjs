@@ -1,6 +1,6 @@
 /** Smoke test the production build with local, faded stereo audio. */
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { preview } from "vite";
 
@@ -91,11 +91,35 @@ async function check(browser, baseURL, phone) {
   await page.close();
 }
 
+// Each regression gets its own storage and can use the same synthetic fixtures.
+async function regressions(browser, baseURL) {
+  for (const file of (await readdir(new URL(".", import.meta.url))).toSorted()) {
+    if (!file.endsWith(".test.mjs")) continue;
+    console.log(file);
+    const page = await browser.newPage({
+      baseURL,
+      serviceWorkers: "block",
+      reducedMotion: "reduce",
+      viewport: { width: 1440, height: 900 },
+    });
+    const errors = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    try {
+      const test = await import("./" + file);
+      await test.default(page, { master, studio, tone });
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 const server = await preview({ preview: { host: "127.0.0.1", port: 4173, strictPort: true } });
 try {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
     for (const phone of [false, true]) await check(browser, server.resolvedUrls.local[0], phone);
+    await regressions(browser, server.resolvedUrls.local[0]);
   } finally {
     await browser.close();
   }
