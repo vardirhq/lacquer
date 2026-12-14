@@ -62,17 +62,21 @@ function showMode(): void {
     "Automatic takes about 2×.";
 }
 
+/** Chooses how to split, and remembers it. */
+export function setStemMode(value: StemMode): void {
+  mode = value;
+  try {
+    localStorage.setItem(KEY, mode);
+  } catch {
+    // Not kept for next time; this visit still uses it.
+  }
+  showMode();
+}
+
 export function initMode(): void {
   $("stem-mode").addEventListener("click", (e) => {
     const value = (e.target as HTMLElement).closest<HTMLElement>(".chip")?.dataset.value as StemMode | undefined;
-    if (!value || !MODES.includes(value)) return;
-    mode = value;
-    try {
-      localStorage.setItem(KEY, mode);
-    } catch {
-      // Not kept for next time; this visit still uses it.
-    }
-    showMode();
+    if (value && MODES.includes(value)) setStemMode(value);
   });
   showMode();
   void hasGpu().then((found) => {

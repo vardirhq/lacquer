@@ -59,7 +59,8 @@ function progress(p: StemsProgress): void {
   } else if (p.kind === "separating") {
     fraction = p.total ? p.done / p.total : 0;
     const where = p.backend === "gpu" ? "on the graphics card" : `on the processor (${p.threads} threads)`;
-    text = `Splitting ${where}: ${Math.floor(fraction * 100)}% done.`;
+    const before = p.resumed ? ` (${Math.floor((p.resumed / p.total) * 100)}% from last time)` : "";
+    text = `Splitting ${where}: ${Math.floor(fraction * 100)}% done${before}.`;
   }
   $("balance-status").textContent = text;
   $("balance-fill").style.width = `${(fraction * 100).toFixed(1)}%`;

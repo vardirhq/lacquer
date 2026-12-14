@@ -76,6 +76,8 @@ The same engine, the same privacy: everything runs in the browser and nothing is
     MUSDB18 test clips, replacing the four fine-tuned Demucs models
   - [x] Best without a graphics card: an 8-bit vocals model with less overlap, about twice as fast on phones and
     processors and half the download, 0.06 dB less clean
+  - [x] Long splits on phones: the screen kept on while splitting, and every finished segment kept, so a split that
+    stops (the page paused or closed) carries on from there with the same result
   - [ ] Next, for splitting: finer parts within a stem (kick, snare and cymbals; lead and backing vocals), and Best's
     speed on graphics cards (not measured yet)
   - [x] Automatic: the six-stem model by default, keeping a guitar or piano stem only when it holds the instrument for

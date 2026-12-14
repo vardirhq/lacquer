@@ -8,9 +8,10 @@ import { time } from "../../lib/format";
 import { HANDOFF_PARAM, handOffToStudio, takeHandedOff, type StudioHandoff } from "../../lib/handoff";
 import { isolate } from "../../lib/isolate";
 import { remember } from "../../lib/recent";
+import { loadUnfinished } from "../../stems/resume";
 import { keepSplit, loadSplit, splitId, stemsOf } from "../../stems/store";
 import { initResults, showStems, stemTracks, stopStemsPlayback, type Separated } from "./results";
-import { foundText, initMode, MODE_STEMS, stemMode } from "./mode";
+import { foundText, initMode, MODE_STEMS, setStemMode, stemMode } from "./mode";
 import { initSaved, showSaved } from "./saved";
 import { memoryNote, speedText, whereText } from "./texts";
 
@@ -80,10 +81,13 @@ function progress(started: { at?: number; memory?: string }): (p: StemsProgress)
       return;
     }
     setBar(p.done / p.total);
-    const per = (performance.now() - (started.at ?? performance.now())) / p.done / 1000;
-    const left = p.done < p.total ? `, about ${time(Math.ceil(per * (p.total - p.done)))} left` : "";
+    // Kept segments come back at once, so the time left is timed on the segments run now.
+    const now = p.done - p.resumed;
+    const per = now > 0 ? (performance.now() - (started.at ?? performance.now())) / now / 1000 : 0;
+    const left = per && p.done < p.total ? `, about ${time(Math.ceil(per * (p.total - p.done)))} left` : "";
     const pct = Math.floor((100 * p.done) / p.total);
-    $("work-status").textContent = `Separating ${where}: ${pct}% done${left}.`;
+    const before = p.resumed ? ` (${Math.floor((100 * p.resumed) / p.total)}% from last time)` : "";
+    $("work-status").textContent = `Separating ${where}: ${pct}% done${before}${left}.`;
   };
 }
 
@@ -110,9 +114,10 @@ async function splitFile(file: File): Promise<void> {
   let stems;
   try {
     const memory = memoryNote(duration, audio.sampleRate, MODE_STEMS[mode]);
-    stems = await splitStems(audio, mode, progress({ memory }));
+    stems = await splitStems(audio, mode, progress({ memory }), { name: file.name, file });
   } catch (err) {
     if (run !== state.run) return;
+    void showSaved();
     return fail(`Couldn't split “${file.name}”: ${err instanceof Error ? err.message : String(err)}`);
   }
   if (run !== state.run) return;
@@ -179,6 +184,15 @@ function cancel(): void {
   state.run++;
   state.busy = false;
   show("empty");
+  void showSaved();
+}
+
+/** Splits an unfinished song again, the same way, which carries on from its kept segments. */
+async function carryOn(id: string): Promise<void> {
+  const job = await loadUnfinished(id).catch(() => undefined);
+  if (!job?.file) return fail("Couldn't find that song in this browser any more. Choose it again to split it.");
+  setStemMode(job.mode);
+  await splitFile(job.file);
 }
 
 /** What Studio needs to open the stems as a project: named tracks, the original muted, and the beat grid. */
@@ -208,7 +222,10 @@ async function toStudio(): Promise<void> {
 export function initStemsPage(): void {
   initFileInput({ choose: "choose", input: "file", overlay: "drag-overlay" }, (file) => void splitFile(file));
   initResults();
-  initSaved((id) => void openSaved(id));
+  initSaved(
+    (id) => void openSaved(id),
+    (id) => void carryOn(id),
+  );
   initMode();
   $("cancel").addEventListener("click", cancel);
   $("another").addEventListener("click", () => (stopStemsPlayback(), show("empty"), void showSaved()));

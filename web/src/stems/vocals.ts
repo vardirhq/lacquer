@@ -6,6 +6,7 @@
  */
 
 import type { VocalsModel } from "./model";
+import type { Checkpoint } from "./resume";
 import type { SegmentProgress } from "./separate";
 
 /** The engine's two ends of the vocals model (wasm_stems.rs). */
@@ -43,6 +44,7 @@ export async function separateVocals(
   spectral: VocalsSpectral,
   song: Float32Array[],
   onProgress?: SegmentProgress,
+  saved?: Checkpoint,
 ): Promise<Float32Array[]> {
   const { segment, overlap, hop, freqIndices } = model.shape;
   const total = song[0].length;
@@ -55,10 +57,14 @@ export async function separateVocals(
   const offsets: number[] = [];
   for (let offset = 0; offset === 0 || offset + segment - step < total; offset += step) offsets.push(offset);
   for (const [n, offset] of offsets.entries()) {
-    const [left, right] = slice(song, offset, segment);
-    const spec = spectral.spectrogram(left, right);
-    const mask = await model.run(spec, frames);
-    const audio = spectral.audio(spec, mask, indices, segment);
+    let audio = await saved?.load(n, 2 * segment);
+    const kept = audio !== undefined;
+    if (!audio) {
+      const [left, right] = slice(song, offset, segment);
+      const spec = spectral.spectrogram(left, right);
+      audio = spectral.audio(spec, await model.run(spec, frames), indices, segment);
+      await saved?.save(n, audio);
+    }
     const valid = Math.min(segment, total - offset);
     const w = window(segment, fade, offset === 0, offset + segment >= total);
     for (let i = 0; i < valid; i++) {
@@ -66,7 +72,7 @@ export async function separateVocals(
       out[0][offset + i] += w[i] * audio[i];
       out[1][offset + i] += w[i] * audio[segment + i];
     }
-    onProgress?.(n + 1, offsets.length);
+    onProgress?.(n + 1, offsets.length, kept);
   }
   for (const ch of out) for (let i = 0; i < total; i++) ch[i] /= sumWeight[i] || 1;
   return out;
