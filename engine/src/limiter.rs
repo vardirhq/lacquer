@@ -26,7 +26,7 @@ pub struct LimiterSettings {
     pub ceiling_db: f64,
     /// Look-ahead (and attack) time in milliseconds.
     pub lookahead_ms: f64,
-    /// Release time constant in milliseconds.
+    /// Sustained release time constant in milliseconds.
     pub release_ms: f64,
 }
 
@@ -99,10 +99,17 @@ pub fn limit(left: &mut [f32], right: &mut [f32], sample_rate: u32, s: LimiterSe
 
     // 3. Release.
     let release_coef = (-1.0 / (s.release_ms / 1000.0 * sample_rate as f64)).exp() as f32;
+    // Recover faster after an isolated hit. A leaky count of time spent
+    // over the ceiling restores the full release on sustained peaks.
+    let fast = release_coef.powi(2);
+    let memory = (-1.0 / (0.05 * sample_rate as f32)).exp();
+    let mut activity = 0.0f32;
     let mut g = 1.0f32;
     let mut min_gain = 1.0f32;
     for i in 0..n {
         let target = smoothed[i];
+        activity += (1.0 - memory) * (f32::from(target < 0.999) - activity);
+        let release_coef = fast + (release_coef - fast) * (activity * 3.0).min(1.0);
         g = if target < g { target } else { target + (g - target) * release_coef };
         // Never exceed what this sample needs (float safety).
         let gi = g.min(required[i]);
@@ -118,6 +125,22 @@ pub fn limit(left: &mut [f32], right: &mut [f32], sample_rate: u32, s: LimiterSe
 mod tests {
     use super::*;
     use crate::test_signals::sine;
+
+    #[test]
+    fn isolated_hits_release_faster_than_sustained_overload() {
+        let recovery = |start: usize| {
+            let mut l = vec![0.1; 16000];
+            for (i, x) in l.iter_mut().enumerate() {
+                let fade = (i.min(15999 - i) as f32 / 400.0).min(1.0);
+                let hit = ((i as f32 - start as f32).min(8000.0 - i as f32) / 32.0).clamp(0.0, 1.0);
+                *x = fade * (0.1 + hit * 1.6);
+            }
+            let mut r = l.clone();
+            limit(&mut l, &mut r, 16000, LimiterSettings::default());
+            l[8640]
+        };
+        assert!(recovery(7900) > recovery(2000) + 0.003);
+    }
 
     #[test]
     fn never_exceeds_ceiling() {

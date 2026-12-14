@@ -1,6 +1,6 @@
 /** "What it did": one plain-language line per step, in chain order. */
 
-import type { Report, Settings } from "../engine/protocol";
+import { AUTO_TARGET, CHARACTERS, type Report, type Settings } from "../engine/protocol";
 import { $ } from "../lib/dom";
 import { lower, num } from "../lib/format";
 import { app, GLUE, STYLE_NAMES } from "../state";
@@ -53,7 +53,7 @@ function autoToneLine(r: Report, s: Settings): string {
   const style = lower(STYLE_NAMES[s.style]);
   const parts = eqExtremes(r);
   if (eqIsFlat(r) || !parts.length)
-    return `Tone left as mixed: its balance already sits close to released ${style} music.`;
+    return `Static EQ stayed flat. The mix already sits close to released ${style} music.`;
   return `Moved the tonal balance part of the way toward released ${style} music: ${parts.join(", and ")}.`;
 }
 
@@ -66,7 +66,7 @@ function referenceLine(r: Report): string {
 }
 
 function toneLine(r: Report, s: Settings): string {
-  if (s.tone === 0) return "Tone left as mixed.";
+  if (s.tone === 0) return "Static EQ off.";
   return s.tone === 1 ? autoToneLine(r, s) : referenceLine(r);
 }
 
@@ -116,12 +116,14 @@ function glueLine(r: Report, s: Settings): string {
 
 function levelLines(r: Report, s: Settings): string[] {
   const lines = [
-    `${r.gainDb >= 0 ? "Raised" : "Lowered"} the level by ${num(Math.abs(r.gainDb))} dB to reach ${num(s.target, 0)} LUFS.`,
+    s.target === AUTO_TARGET
+      ? `Auto loudness settled at ${num(r.output.integratedLufs)} LUFS with peak protection.`
+      : `${r.gainDb >= 0 ? "Raised" : "Lowered"} the level by ${num(Math.abs(r.gainDb))} dB to reach ${num(s.target, 0)} LUFS.`,
     r.maxGainReductionDb > 0.05
       ? `Held every peak, including those between samples, at or under ${num(s.ceiling)} dBTP. The loudest hits were turned down by up to ${num(r.maxGainReductionDb)} dB.`
       : `Peaks stayed under ${num(s.ceiling)} dBTP without any limiting.`,
   ];
-  if (Math.abs(r.output.integratedLufs - s.target) > 0.3) {
+  if (s.target !== AUTO_TARGET && Math.abs(r.output.integratedLufs - s.target) > 0.3) {
     lines.push(
       `Reached ${num(r.output.integratedLufs)} LUFS rather than ${num(s.target, 0)}, to keep peaks under the ceiling.`,
     );
@@ -133,8 +135,7 @@ function levelLines(r: Report, s: Settings): string[] {
 function intensityLine(s: Settings): string[] {
   const pct = `${Math.round(s.intensity * 100)}%`;
   if (s.intensity === 1) return [];
-  if (s.intensity === 0)
-    return ["Intensity at 0%: no EQ and no compression, so only the bass, level and peaks were set."];
+  if (s.intensity === 0) return ["At 0% intensity, EQ, saturation and compression stayed off."];
   const harder = s.intensity > 1 ? "harder than usual, " : "";
   return [`Intensity at ${pct}: the EQ and compression worked ${harder}at ${pct} of their usual strength.`];
 }
@@ -142,8 +143,18 @@ function intensityLine(s: Settings): string[] {
 /** What the master did, one line per step in chain order. Studio shows these too. */
 export function summaryLines(r: Report, s: Settings): string[] {
   const stereo = [bassLine(r), widthLine(r)].filter((t) => t !== undefined);
-  const shaping = s.intensity === 0 ? stereo : [toneLine(r, s), ...stereo, multibandLine(r, s), glueLine(r, s)];
-  return [...intensityLine(s), ...shaping, ...levelLines(r, s)];
+  const shaping = s.intensity === 0 ? stereo : [toneLine(r, s), ...stereo];
+  if (s.intensity > 0) {
+    if (s.dynamicEq)
+      shaping.push(
+        Math.max(r.dynamicMidDb, r.dynamicSideDb) < 0.05
+          ? "Dynamic EQ found no significant buildup."
+          : `Dynamic EQ eased low-mid or upper-mid peaks by up to ${num(r.dynamicMidDb)} dB in the center and ${num(r.dynamicSideDb)} dB on the sides.`,
+      );
+    shaping.push(multibandLine(r, s), glueLine(r, s));
+    if (s.saturation) shaping.push("Added subtle harmonic saturation before limiting.");
+  }
+  return [`${CHARACTERS[s.character]} character.`, ...intensityLine(s), ...shaping, ...levelLines(r, s)];
 }
 
 /** Shows what the master did, led by `lead` (what Balance changed first), if any. */

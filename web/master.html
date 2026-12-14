@@ -28,7 +28,6 @@
     </header>
 
     <main>
-      <!-- 1 · Empty -->
       <div id="view-empty" class="view enter">
         <section class="dropzone" id="drop">
           <svg class="record" width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
@@ -90,7 +89,6 @@
         </section>
       </div>
 
-      <!-- 2 · Mastering -->
       <div id="view-processing" class="view" hidden>
         <section class="panel filestrip">
           <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" class="file-icon file-icon-original">
@@ -125,6 +123,7 @@
             <li data-stage="tone" hidden><span class="stage-name"><span class="stage-icon"></span>Tone</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="bass"><span class="stage-name"><span class="stage-icon"></span>Mono low end</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="width" hidden><span class="stage-name"><span class="stage-icon"></span>Stereo width</span><span class="mono small muted" data-detail></span></li>
+            <li data-stage="dynamic"><span class="stage-name"><span class="stage-icon"></span>Dynamic EQ</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="multiband"><span class="stage-name"><span class="stage-icon"></span>Multiband compression</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="glue"><span class="stage-name"><span class="stage-icon"></span>Glue compression</span><span class="mono small muted" data-detail></span></li>
             <li data-stage="limit"><span class="stage-name"><span class="stage-icon"></span>Gain and limiting</span><span class="mono small muted" data-detail></span></li>
@@ -135,7 +134,6 @@
         <p class="muted small">A four-minute song takes about 8 seconds. Your file stays on this device the whole time.</p>
       </div>
 
-      <!-- 3 · Results -->
       <div id="view-results" class="view" hidden>
         <section class="panel filestrip">
           <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" class="file-icon file-icon-master">
@@ -280,6 +278,15 @@
               <button type="button" class="linkish" id="reset-auto" disabled>Back to auto</button>
             </div>
             <div class="adjust-row">
+              <span class="label" id="character-label">Character</span>
+              <div class="chips" role="group" aria-labelledby="character-label" data-setting="character">
+                <button type="button" class="chip chip-sm" data-value="0"><span class="chip-value">Natural</span></button>
+                <button type="button" class="chip chip-sm" data-value="1"><span class="chip-value">Balanced</span></button>
+                <button type="button" class="chip chip-sm" data-value="2"><span class="chip-value">Punchy</span></button>
+                <button type="button" class="chip chip-sm" data-value="3"><span class="chip-value">Loud</span></button>
+              </div><p class="small muted" id="character-hint" aria-live="polite"></p>
+            </div>
+            <div class="adjust-row">
               <span class="label" id="style-label">Style</span>
               <div class="chips" role="group" aria-labelledby="style-label" data-setting="style">
                 <button type="button" class="chip chip-sm" data-value="0"><span class="chip-value">Acoustic</span></button>
@@ -297,11 +304,12 @@
                 <input type="range" id="intensity" min="0" max="150" step="25" value="100" aria-describedby="intensity-hint" />
                 <span class="auto-dot slider-auto" aria-hidden="true"></span>
               </div>
-              <p class="muted small slider-hint" id="intensity-hint">How hard the tone and compression work. Loudness stays as set.</p>
+              <p class="muted small slider-hint" id="intensity-hint">Controls EQ, compression and saturation. Auto loudness protects peaks.</p>
             </div>
             <div class="adjust-row">
               <span class="label" id="target-label">Loudness · LUFS</span>
               <div class="chips" role="group" aria-labelledby="target-label" data-setting="target">
+                <button type="button" class="chip chip-sm" data-value="0"><span class="chip-value">Auto</span></button>
                 <button type="button" class="chip chip-sm" data-value="-16"><span class="chip-value">−16</span></button>
                 <button type="button" class="chip chip-sm" data-value="-14"><span class="chip-value">−14</span></button>
                 <button type="button" class="chip chip-sm" data-value="-11"><span class="chip-value">−11</span></button>
@@ -314,6 +322,20 @@
                 <button type="button" class="chip chip-sm" data-value="0"><span class="chip-value">As mixed</span></button>
                 <button type="button" class="chip chip-sm" data-value="1"><span class="chip-value">Auto</span></button>
                 <button type="button" class="chip chip-sm" data-value="2"><span class="chip-value" id="tone-ref-chip">Reference…</span></button>
+              </div>
+            </div>
+            <div class="adjust-row">
+              <span class="label" id="dynamicEq-label">Dynamic EQ</span>
+              <div class="chips" role="group" aria-labelledby="dynamicEq-label" data-setting="dynamicEq">
+                <button type="button" class="chip chip-sm" data-value="0"><span class="chip-value">Off</span></button>
+                <button type="button" class="chip chip-sm" data-value="1"><span class="chip-value">Mid / Side</span></button>
+              </div>
+            </div>
+            <div class="adjust-row">
+              <span class="label" id="saturation-label">Saturation</span>
+              <div class="chips" role="group" aria-labelledby="saturation-label" data-setting="saturation">
+                <button type="button" class="chip chip-sm" data-value="0"><span class="chip-value">Off</span></button>
+                <button type="button" class="chip chip-sm" data-value="1"><span class="chip-value">Warm</span></button>
               </div>
             </div>
             <div class="adjust-row">

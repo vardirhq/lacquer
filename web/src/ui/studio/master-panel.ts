@@ -64,6 +64,8 @@ function showResult(): void {
     `${num(r.input.integratedLufs)} → ${num(r.output.integratedLufs)} LUFS · true peak ${num(r.output.truePeakDbtp)} dBTP`;
   for (const chip of document.querySelectorAll<HTMLElement>("#master-styles [data-style]"))
     chip.setAttribute("aria-pressed", String(Number(chip.dataset.style) === s.style));
+  for (const chip of document.querySelectorAll<HTMLElement>("#master-character [data-character]"))
+    chip.setAttribute("aria-pressed", String(Number(chip.dataset.character) === s.character));
   $("master-summary").replaceChildren(
     ...summaryLines(r, s).map((t) => Object.assign(document.createElement("li"), { textContent: t })),
   );
@@ -137,7 +139,15 @@ export function initMasterPanel(): void {
   $("master-match").addEventListener("change", applyMatch);
   $("master-styles").addEventListener("click", (e) => {
     const style = (e.target as HTMLElement).closest<HTMLElement>("[data-style]")?.dataset.style;
-    if (style !== undefined && now.listening) void run(autoSettings(now.listening, Number(style) as StyleIndex, false));
+    if (style !== undefined && now.listening)
+      void run({
+        ...autoSettings(now.listening, Number(style) as StyleIndex, false),
+        character: now.mastered?.settings.character ?? 1,
+      });
+  });
+  $("master-character").addEventListener("click", (e) => {
+    const value = (e.target as HTMLElement).closest<HTMLElement>("[data-character]")?.dataset.character;
+    if (value !== undefined && now.mastered) void run({ ...now.mastered.settings, character: Number(value) });
   });
   $("master-download").addEventListener("click", download);
   $("master-more").addEventListener("click", () => void openInMaster());

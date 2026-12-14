@@ -4,6 +4,7 @@
  * master as A and B at matched loudness. Undo goes back one render.
  */
 
+import { CHARACTERS, AUTO_TARGET } from "../engine/protocol";
 import { ask } from "../lib/ask";
 import { $ } from "../lib/dom";
 import { num } from "../lib/format";
@@ -64,7 +65,9 @@ function describe(item: Saved, kind: Kind): string {
   const s = item.settings;
   const parts = [kind === "preset" ? "Preset" : "This song"];
   if (s.style !== undefined) parts.push(STYLE_NAMES[s.style]);
-  if (s.target !== undefined) parts.push(`${num(s.target, 0)} LUFS`);
+  if (s.character !== undefined) parts.push(CHARACTERS[s.character]);
+  if (s.saturation) parts.push("Warm");
+  if (s.target !== undefined) parts.push(s.target === AUTO_TARGET ? "Auto loudness" : `${num(s.target, 0)} LUFS`);
   if (s.intensity !== undefined) parts.push(`${Math.round(s.intensity * 100)}% intensity`);
   if (s.tone === 2) parts.push(kind === "preset" ? "uses your reference" : "needs its reference");
   if (Object.keys(item.gains).length) parts.push("with Balance");
@@ -175,7 +178,8 @@ function recall(item: Recipe, how: { name: string; preset: boolean; compare?: bo
   if (!app.mastered || !app.report || !app.settings || !ready(item, how.preset)) return;
   const before = { audio: app.mastered, levels: app.report.output };
   note("Rendering…");
-  change({ ...app.settings, ...item.settings }, () => {
+  // Recipes predating character controls should never inherit optional coloration.
+  change({ ...app.settings, character: 1, saturation: 0, dynamicEq: 0, ...item.settings }, () => {
     if (how.compare) {
       app.comparison = before;
       player.replace("original", before.audio);

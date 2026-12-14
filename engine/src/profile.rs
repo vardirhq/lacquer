@@ -83,28 +83,17 @@ pub struct Plan {
     pub width: Width,
 }
 
-/// The loudness choices the page offers (`index.html`), quietest first.
-pub const LOUDNESS_STEPS: [f64; 4] = [-16.0, -14.0, -11.0, -9.0];
-/// A mix within this much of a step counts as already at it.
-const LOUDNESS_SLACK_LU: f64 = 0.5;
-
-/// The style's loudness, or for a mix that is already louder, the next step
-/// up from where it is: auto mode never turns a mix down, except one louder
-/// than the loudest step.
-fn loudness_target(style_lufs: f64, mix_lufs: f64) -> f64 {
-    let floor = style_lufs.max(mix_lufs - LOUDNESS_SLACK_LU);
-    LOUDNESS_STEPS.into_iter().find(|&t| t >= floor).unwrap_or(LOUDNESS_STEPS[LOUDNESS_STEPS.len() - 1])
+/// Starting point only. Auto renders back off based on post-processing peaks.
+pub fn nominal(style: Style) -> f64 {
+    match style {
+        Style::Acoustic | Style::Pop => -14.0,
+        Style::Rock | Style::Beat => -11.0,
+    }
 }
 
 pub fn plan(style: Style, f: &Features) -> Plan {
-    // Acoustic aims for -14 LUFS: released acoustic music in the genre
-    // survey measured -14.3 LUFS (median).
-    let (style_lufs, mono_bass_hz) = match style {
-        Style::Acoustic => (-14.0, 80.0),
-        Style::Pop => (-14.0, 120.0),
-        Style::Rock | Style::Beat => (-11.0, 120.0),
-    };
-    let target_lufs = loudness_target(style_lufs, f.loudness.integrated_lufs);
+    let mono_bass_hz = if style == Style::Acoustic { 80.0 } else { 120.0 };
+    let target_lufs = nominal(style);
     let glue = match style {
         // Very dynamic acoustic recordings keep their swings.
         Style::Acoustic if f.loudness.loudness_range_lu >= 10.0 => Glue::Off,
@@ -190,20 +179,11 @@ mod tests {
     }
 
     #[test]
-    fn never_turns_a_mix_down() {
-        let at = |lufs: f64| {
-            let mut f = with(0.2, -30.0, -30.0, -4.5, 12.0, 6.0);
-            f.loudness.integrated_lufs = lufs;
-            f
-        };
-        // Quieter than the style's level: raised to it.
-        assert_eq!(plan(Style::Acoustic, &at(-20.0)).target_lufs, -14.0);
-        // Within 0.5 LU of it: counts as there.
-        assert_eq!(plan(Style::Acoustic, &at(-13.7)).target_lufs, -14.0);
-        // Louder: the next step up, never down.
-        assert_eq!(plan(Style::Acoustic, &at(-12.4)).target_lufs, -11.0);
-        assert_eq!(plan(Style::Rock, &at(-10.0)).target_lufs, -9.0);
-        // Louder than the loudest step: the loudest step.
-        assert_eq!(plan(Style::Rock, &at(-7.0)).target_lufs, -9.0);
+    fn input_trim_does_not_step_the_target() {
+        let mut f = with(0.2, -30.0, -30.0, -4.5, 12.0, 6.0);
+        for level in [-20.0, -13.55, -13.45, -10.0] {
+            f.loudness.integrated_lufs = level;
+            assert_eq!(plan(Style::Acoustic, &f).target_lufs, -14.0);
+        }
     }
 }

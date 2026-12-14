@@ -53,9 +53,28 @@ const SIDECHAIN_HPF_HZ: f64 = 90.0;
 /// What glue compression did.
 pub type GlueReport = Reduction;
 
-/// Compresses in place, `depth` times as hard as the setting's design
-/// (1 = as designed). Returns what it did.
-pub fn compress(left: &mut [f32], right: &mut [f32], sample_rate: u32, glue: Glue, depth: f64) -> GlueReport {
+/// Higher crest factors call for more time for the initial attack to pass
+/// through, then faster recovery. Keep the detector state across sections.
+fn section_timing(section: &[f32], base: Timing, scale: f64) -> Timing {
+    let peak = section.iter().copied().fold(0.0, f32::max) as f64;
+    let rms = (section.iter().map(|&v| (v as f64).powi(2)).sum::<f64>() / section.len() as f64).sqrt();
+    let crest = crate::analysis::to_db(peak / rms.max(1e-12));
+    let transient = ((crest - 8.0) / 12.0).clamp(0.0, 1.0);
+    Timing {
+        attack_ms: base.attack_ms * scale * (1.0 + 0.6 * transient),
+        release_ms: base.release_ms * (1.0 - 0.45 * transient),
+    }
+}
+
+/// Linked bus compression with character-specific attack scaling.
+pub fn compress(
+    left: &mut [f32],
+    right: &mut [f32],
+    sample_rate: u32,
+    glue: Glue,
+    depth: f64,
+    scale: f64,
+) -> GlueReport {
     let Some((ratio, below_loud_db, timing)) = params(glue) else { return GlueReport::default() };
     let ratio = scaled_ratio(ratio, depth);
     let n = left.len().min(right.len());
@@ -67,6 +86,10 @@ pub fn compress(left: &mut [f32], right: &mut [f32], sample_rate: u32, glue: Glu
     let curve = Curve { threshold_db: loud - below_loud_db, ratio, knee_db: KNEE_DB, max_db: f64::INFINITY };
     let mut detector = Detector::new(curve, timing, sample_rate);
     for (i, &level) in detect.iter().enumerate() {
+        if i % sample_rate as usize == 0 {
+            let section = &detect[i..(i + sample_rate as usize).min(n)];
+            detector.retime(section_timing(section, timing, scale), sample_rate);
+        }
         let g = gain(detector.step(level, windows.audible(i)));
         left[i] *= g;
         right[i] *= g;
@@ -90,10 +113,21 @@ mod tests {
     }
 
     #[test]
+    fn transient_sections_allow_more_attack_and_recover_faster() {
+        let base = params(Glue::Gentle).unwrap().2;
+        let steady = section_timing(&[0.5; 100], base, 1.0);
+        let mut hit = [0.0; 100];
+        hit[42] = 0.5;
+        let peaks = section_timing(&hit, base, 1.0);
+        assert!(peaks.attack_ms > steady.attack_ms && peaks.release_ms < steady.release_ms);
+        assert!(section_timing(&hit, base, 1.6).attack_ms > peaks.attack_ms);
+    }
+
+    #[test]
     fn off_leaves_audio_untouched() {
         let x = dynamic(1000.0, 0.05, 0.5, 4);
         let (mut l, mut r) = (x.clone(), x.clone());
-        let rep = compress(&mut l, &mut r, 48_000, Glue::Off, 1.0);
+        let rep = compress(&mut l, &mut r, 48_000, Glue::Off, 1.0, 1.0);
         assert_eq!(l, x);
         assert_eq!(rep, GlueReport::default());
     }
@@ -102,7 +136,7 @@ mod tests {
     fn evens_out_loud_and_quiet_passages() {
         let x = dynamic(1000.0, 0.05, 0.5, 6); // 20 dB apart
         let (mut l, mut r) = (x.clone(), x.clone());
-        let rep = compress(&mut l, &mut r, 48_000, Glue::Gentle, 1.0);
+        let rep = compress(&mut l, &mut r, 48_000, Glue::Gentle, 1.0, 1.0);
         // Measure a loud section once settled, and a quiet one near its end,
         // after the 300 ms release has let go.
         let quiet = 2 * 48_000 + 41_000..2 * 48_000 + 47_000;
@@ -121,8 +155,8 @@ mod tests {
         let x = dynamic(1000.0, 0.05, 0.5, 6);
         let (mut l1, mut r1) = (x.clone(), x.clone());
         let (mut l2, mut r2) = (x.clone(), x.clone());
-        let gentle = compress(&mut l1, &mut r1, 48_000, Glue::Gentle, 1.0);
-        let firm = compress(&mut l2, &mut r2, 48_000, Glue::Firm, 1.0);
+        let gentle = compress(&mut l1, &mut r1, 48_000, Glue::Gentle, 1.0, 1.0);
+        let firm = compress(&mut l2, &mut r2, 48_000, Glue::Firm, 1.0, 1.0);
         assert!(firm.max_db > gentle.max_db + 1.0, "{gentle:?} {firm:?}");
         assert!(firm.average_db > gentle.average_db);
     }
@@ -133,7 +167,7 @@ mod tests {
         // most of their level, before the compressor catches up.
         let x = dynamic(1000.0, 0.05, 0.5, 4);
         let (mut l, mut r) = (x.clone(), x.clone());
-        compress(&mut l, &mut r, 48_000, Glue::Gentle, 1.0);
+        compress(&mut l, &mut r, 48_000, Glue::Gentle, 1.0, 1.0);
         let start = 48_000; // first loud section
         let early = rms_db(&l[start..start + 96]) - rms_db(&x[start..start + 96]);
         let settled = rms_db(&l[start + 30_000..start + 40_000]) - rms_db(&x[start + 30_000..start + 40_000]);
@@ -153,7 +187,7 @@ mod tests {
         let gr = |f: f32| {
             let x = make(f);
             let (mut l, mut r) = (x.clone(), x.clone());
-            compress(&mut l, &mut r, 48_000, Glue::Gentle, 1.0);
+            compress(&mut l, &mut r, 48_000, Glue::Gentle, 1.0, 1.0);
             let tail = 4 * 48_000 + 30_000..4 * 48_000 + 40_000;
             rms_db(&x[tail.clone()]) - rms_db(&l[tail])
         };
@@ -164,7 +198,7 @@ mod tests {
     fn silence_is_untouched() {
         let mut l = vec![0.0f32; 48_000];
         let mut r = l.clone();
-        assert_eq!(compress(&mut l, &mut r, 48_000, Glue::Firm, 1.0), GlueReport::default());
+        assert_eq!(compress(&mut l, &mut r, 48_000, Glue::Firm, 1.0, 1.0), GlueReport::default());
     }
 
     #[test]
@@ -172,7 +206,7 @@ mod tests {
         let x = dynamic(1000.0, 0.05, 0.5, 6);
         let run = |depth| {
             let (mut l, mut r) = (x.clone(), x.clone());
-            let rep = compress(&mut l, &mut r, 48_000, Glue::Gentle, depth);
+            let rep = compress(&mut l, &mut r, 48_000, Glue::Gentle, depth, 1.0);
             (l, rep)
         };
         let (none, none_rep) = run(0.0);

@@ -119,9 +119,17 @@ pub struct Detector {
 }
 
 impl Detector {
+    fn coefficients(t: Timing, sample_rate: u32) -> (f64, f64) {
+        let coef = |ms: f64| (-1000.0 / (ms * sample_rate as f64)).exp();
+        (coef(t.attack_ms), coef(t.release_ms))
+    }
+
+    pub fn retime(&mut self, t: Timing, sample_rate: u32) {
+        (self.a_att, self.a_rel) = Self::coefficients(t, sample_rate);
+    }
+
     pub fn new(curve: Curve, t: Timing, sample_rate: u32) -> Self {
-        let coef = |ms: f64| (-1.0 / (ms / 1000.0 * sample_rate as f64)).exp();
-        let (a_att, a_rel) = (coef(t.attack_ms), coef(t.release_ms));
+        let (a_att, a_rel) = Self::coefficients(t, sample_rate);
         Self { curve, a_att, a_rel, held: 0.0, smooth: 0.0, sum: 0.0, counted: 0, max: 0.0 }
     }
 

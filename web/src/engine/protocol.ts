@@ -8,9 +8,15 @@ export const STYLE_NAMES = ["Acoustic", "Pop", "Rock", "Beat-driven"];
 /** Tone: 0 leaves it as is, 1 is the automatic EQ, 2 matches the reference. */
 export type ToneMode = 0 | 1 | 2;
 
+export const CHARACTERS = ["Natural", "Balanced", "Punchy", "Loud"];
+export const AUTO_TARGET = 0;
 export interface Settings {
-  style: StyleIndex;
+  character: number;
+  dynamicEq: number;
+  saturation: number;
+  /** Zero requests adaptive delivery. Negative values are explicit LUFS. */
   target: number;
+  style: StyleIndex;
   ceiling: number;
   tone: ToneMode;
   /** Glue compression: 0 off, 1 gentle, 2 firm. */
@@ -60,7 +66,10 @@ export function autoSettings(l: Listening, style: StyleIndex, hasReference: bool
   const p = l.plans[style];
   return {
     style,
-    target: p.target,
+    target: AUTO_TARGET,
+    character: 1,
+    dynamicEq: 1,
+    saturation: 0,
     ceiling: -1,
     tone: hasReference ? 2 : 1,
     glue: p.glue,
@@ -94,6 +103,8 @@ export interface Report {
   input: Measured;
   output: Measured;
   gainDb: number;
+  dynamicMidDb: number;
+  dynamicSideDb: number;
   maxGainReductionDb: number;
   /** Glue compression: average and largest gain reduction, in dB. */
   glueAverageDb: number;
