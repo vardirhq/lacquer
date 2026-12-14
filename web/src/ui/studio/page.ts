@@ -37,7 +37,7 @@ import { initProjectMenu } from "./project-menu";
 import { status } from "./status";
 import { initStretching } from "./stretching";
 import { showTimeline } from "./timeline";
-import { initTransport, onTick, restart, showTime } from "./transport";
+import { initTransport, onTick, restart } from "./transport";
 
 let queue = Promise.resolve();
 
@@ -175,19 +175,20 @@ async function addHandedOff(): Promise<void> {
   if (!h) return;
   const fresh = asNewProject(h.name);
   if (fresh) {
-    if (studio.project.tracks.length) await replaceProject(newProject());
-    const p = studio.project;
+    const p = newProject();
     p.name = h.name;
     p.tempo = h.tempo ? Math.round(h.tempo * 100) / 100 : p.tempo;
     p.beatsPerBar = h.beatsPerBar ?? p.beatsPerBar;
-    $<HTMLInputElement>("project-name").value = p.name;
-    showTime();
+    try {
+      await replaceProject(p, undefined, h);
+    } catch {
+      status("Couldn't open the stems. Check the files and available storage.");
+      return;
+    }
+  } else {
+    for (const t of h.tracks) queue = queue.then(() => addFile(t.file, { name: t.name, muted: t.muted }));
+    await queue;
   }
-  const start = fresh ? (h.start ?? 0) : 0;
-  // On the song's own tempo, the stems follow the project's: a new tempo plays them faster or slower.
-  const tempo = fresh && h.tempo ? studio.project.tempo : undefined;
-  for (const t of h.tracks) queue = queue.then(() => addFile(t.file, { name: t.name, start, muted: t.muted, tempo }));
-  await queue;
   studio.selected = studio.project.tracks.find((t) => !t.mute)?.id ?? studio.selected;
   changed();
   status(handedOffText(h, fresh));

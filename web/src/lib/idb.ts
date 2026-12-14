@@ -38,3 +38,23 @@ export async function request<T>(
     db.close();
   }
 }
+
+/** Commit a Studio project and its audio together, including when quota is exhausted at commit time. */
+export async function writeStudio(write: (projects: IDBObjectStore, sources: IDBObjectStore) => void): Promise<void> {
+  const db = await open();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(["studio-projects", "studio-sources"], "readwrite");
+      tx.addEventListener("complete", () => resolve());
+      tx.addEventListener("abort", () => reject(tx.error ?? new Error("Studio couldn't save the project.")));
+      try {
+        write(tx.objectStore("studio-projects"), tx.objectStore("studio-sources"));
+      } catch (err) {
+        tx.abort();
+        reject(err);
+      }
+    });
+  } finally {
+    db.close();
+  }
+}
