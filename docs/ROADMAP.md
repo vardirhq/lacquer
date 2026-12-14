@@ -1,5 +1,7 @@
 # Roadmap
 
+See the [feature audit and delivery plan](FEATURE_AUDIT.md) for priorities and acceptance criteria across tools.
+
 The goal is to come close to eMastered's quality. Progress is measured with blind, loudness-matched listening tests, not by feature count.
 
 ## Stage 1: rule-based engine
