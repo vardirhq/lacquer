@@ -28,7 +28,7 @@ async function loadReference(file: File): Promise<void> {
   const job = pending;
   pending = undefined;
   try {
-    app.reference = { ...(await decode(file)), name: file.name };
+    app.reference = { ...(await decode(file, true)), name: file.name };
   } catch {
     job?.onError(`Couldn't read the reference “${file.name}”. Try a WAV, FLAC or MP3 file.`);
     return;

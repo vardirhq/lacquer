@@ -40,6 +40,15 @@ file ──► decode (Web Audio) ──► engine.listen() ──► engine.mas
 - Installing and offline use: `public/manifest.webmanifest` makes the site installable (icons in `public/icons`, drawn from the favicon by `scripts/icons/render.mjs`), and every page registers `public/coi-sw.js` (`lib/offline.ts`). After the build, `web/precache.ts` writes into that worker the list of built files and a version made from their contents. On install it keeps the pages, scripts, styles, engine and genre model (about 5 MB) in a Cache Storage cache named after the version; larger files (ONNX Runtime, instrument samples, `stems/model.json`) are kept on first use. Files under `assets/` are named by their hash, so they come from the copy first; everything else comes from the network first and from the copy only when the network fails, so a release shows up at once. A new version is a changed worker, which the browser installs on the next visit; it carries over the files the release still uses and deletes the old cache. The stems models (`stems/*.onnx`) pass through untouched, since `stems/model.ts` keeps them in its own cache. In `npm run dev` the worker only isolates.
 - `styles/` holds the "studio hardware" look, split into base, components, views and motion. Gold always means the original and orange the master. Fonts are bundled (Fontsource), so nothing is fetched from third parties. The logo (`public/logo.svg`) is a disc with its groove being cut, beside the wordmark drawn from Space Grotesk's outlines (SIL Open Font License), with the q's tail cut at the needle's angle; `public/favicon.svg` uses a simpler one-turn groove that stays clear at 16 px.
 
+### Master versions
+
+Master requests a SHA-256 fingerprint before decoding the source or reference. `lib/versions.ts` stores
+validated settings, the engine package version and the save time in local storage. Song versions are keyed
+by file digest and include part gains by name and the reference digest when used. Presets share one key and
+omit those song-specific values. `ui/versions.ts` snapshots completed renders, passes recalls through Adjust,
+and keeps one prior stereo render in memory for comparison. The original playback slot then holds A.
+B remains the normal master and export source. Both playback gains use the untouched song's measured loudness.
+
 ### The home page (`index.html`)
 
 `ui/home.ts` lists the tools and takes a file. `lib/handoff.ts` keeps that file in the browser's IndexedDB until the chosen tool's page takes it (the address carries `?from=`), so nothing is uploaded and the file doesn't have to be chosen again. `lib/recent.ts` keeps the names of recent files and what was done to them in `localStorage`; the mastering page and the Analyzer add to it. `lib/drop.ts` is the file button and whole-page drop that every page shares.

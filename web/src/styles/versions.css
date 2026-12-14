@@ -1,0 +1,16 @@
+/* Mastering versions and reusable settings */
+#versions { border-top: 1px solid var(--line-strong); padding-top: 12px; }
+#versions summary { cursor: pointer; color: var(--fg); font-weight: 500; padding: 10px 0; }
+#version-tools { border: none; padding: 0; margin: 0; min-width: 0; }
+.version-row, #comparison { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#versions input, #versions select { min-width: 0; width: 100%; font: inherit; font-size: 16px; padding: 10px; background: var(--well); color: var(--fg); border-radius: 8px; border: 1px solid var(--line-strong); }
+.version-row input, .version-row select { flex: 1 1 130px; }
+#versions .btn, #comparison .btn { min-height: 44px; }
+#versions p { margin: 10px 0; overflow-wrap: anywhere; }
+#version-actions { margin-top: 16px; }
+#version-actions .version-row { margin-top: 8px; }
+#version-actions .btn { flex: 1; padding-inline: 9px; }
+#version-note { color: var(--body); }
+#comparison { justify-content: space-between; }
+#comparison-name { overflow-wrap: anywhere; font-weight: 500; color: var(--master); }
+.player .segmented button { white-space: nowrap; padding-inline: 11px; }

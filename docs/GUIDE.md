@@ -44,6 +44,26 @@ A closer look at each tool: what it does, step by step, and the numbers behind i
    4 dB), so this only catches clear outliers: on songs with one part moved 4 dB, it moved the right way about half
    the time and the wrong way 2% of the time. The details are in `scripts/balance/README.md`.
 
+### Versions and presets
+
+Open **Versions & presets** under the waveform. Choose **This song**, name the current master and save it.
+Reopening the same file in the same browser brings back your versions, even if you renamed the file.
+Editing or re-encoding the source creates a different file. A version stores settings, including any Balance
+moves. Split the song again before recalling those moves. If you used reference tone, load the same reference
+when opening the song.
+
+Choose **All songs · Presets** to reuse Adjust settings on another song. Presets leave that song's Balance
+alone and use its loaded reference for reference tone. **Apply** renders the selection. **Undo** returns to
+the preceding settings. Saving under an existing name asks before overwriting it.
+
+**Compare** keeps your current master as A and renders the selection as B. Switch at the same playback position.
+Match loudness brings both to the original recording's loudness for listening. The level meters show the actual
+levels of A and B. Further adjustments and WAV downloads use B, even while you listen to A. **End comparison**
+returns to Original and Master with B as the master.
+
+Saved settings live in this browser. Clearing site data erases them. Keep the source and reference files, and
+download a WAV to preserve an exact render across engine updates.
+
 ### The report
 
 Lacquer doesn't hide behind a single "magic" button. Every master comes with a plain-language report, in numbers.

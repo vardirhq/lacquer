@@ -6,6 +6,8 @@ import { initFileInput } from "../lib/drop";
 import { takeHandedOff } from "../lib/handoff";
 import { khz, time } from "../lib/format";
 import { app, player } from "../state";
+import { resetVersions } from "./versions";
+import { cancelAdjust } from "./adjust";
 import { setPlaying } from "./playback";
 import { masterAutomatically } from "./processing";
 import { clearEmptyError, showEmptyError } from "./views";
@@ -27,15 +29,18 @@ function warmGenreModel(): void {
 async function loadFile(file: File): Promise<void> {
   if (!$("view-processing").hidden) return;
   clearEmptyError();
-  player.reset();
-  setPlaying(false);
+
   warmGenreModel();
   try {
-    app.original = await decode(file);
+    app.original = await decode(file, true);
   } catch {
     showEmptyError(`Couldn't read “${file.name}”. Try a WAV, FLAC or MP3 file.`);
     return;
   }
+  player.reset();
+  setPlaying(false);
+  cancelAdjust();
+  resetVersions();
   app.fileName = file.name;
   const { left, sampleRate, channels } = app.original;
   bind("file-name", file.name);
