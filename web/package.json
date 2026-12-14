@@ -10,10 +10,12 @@
     "build": "npm run wasm && tsc --noEmit && vite build",
     "preview": "vite preview",
     "format": "prettier --write \"src/**/*.ts\"",
-    "lint": "tsc --noEmit && oxlint --deny-warnings && prettier --check \"src/**/*.ts\" && node ../scripts/check-size.mjs"
+    "lint": "tsc --noEmit && oxlint --deny-warnings && prettier --check \"src/**/*.ts\" && node ../scripts/check-size.mjs",
+    "test:browser": "node tests/browser.mjs"
   },
   "devDependencies": {
     "oxlint": "^1.97.0",
+    "playwright": "1.57.0",
     "prettier": "^3.10.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
