@@ -2,10 +2,13 @@
  * Splits a song into stems (drums, bass, other, vocals; or six, with guitar
  * and piano) in a Web Worker, with the Demucs models in stems/. The worker brings the song to the model's
  * 44.1 kHz, and the stems back to the song's own rate, and finds the song's
- * beat grid for Studio. One job at a time: a new one stops the last.
+ * beat grid for Studio. One job at a time: a new one stops the last. The
+ * screen is kept on while it runs, and finished segments are kept so a
+ * stopped split can carry on (stems/resume.ts).
  */
 
 import type { Stereo } from "../lib/audio";
+import { keepAwake } from "../lib/awake";
 import type { Backend, StemMode } from "../stems/model";
 
 /** The model's sample rate. */
@@ -18,12 +21,21 @@ export interface StemsRequest {
   mode: StemMode;
   /** Absolute URL of the folder holding the model. */
   base: string;
+  /** The song, to list the split as unfinished if it stops. */
+  song?: SongFile;
+}
+
+/** The song being split: its name, and its file when the page can open it again to carry on. */
+export interface SongFile {
+  name: string;
+  file?: File;
 }
 
 export type StemsProgress =
   /** Downloading model `part` of `parts`. */
   | { kind: "download"; loaded: number; total: number; part: number; parts: number }
-  | { kind: "separating"; done: number; total: number; backend: Backend; threads: number }
+  /** `resumed` of the `done` steps came from segments kept by an earlier, unfinished split. */
+  | { kind: "separating"; done: number; total: number; resumed: number; backend: Backend; threads: number }
   /** Bringing the stems back to the song's rate. */
   | { kind: "finishing" };
 
@@ -53,6 +65,7 @@ export interface Stems {
 export type StemsReply = StemsProgress | ({ kind: "done" } & Stems) | { kind: "error"; message: string };
 
 let worker: Worker | undefined;
+let release: (() => void) | undefined;
 
 /** Said when the browser stops the worker without saying why: nearly always memory. */
 export const STOPPED =
@@ -62,6 +75,8 @@ export const STOPPED =
 export function stopStems(): void {
   worker?.terminate();
   worker = undefined;
+  release?.();
+  release = undefined;
 }
 
 /** Splits `audio` into stems. The audio is copied, not moved. */
@@ -69,22 +84,27 @@ export async function splitStems(
   audio: Stereo,
   mode: StemMode,
   onProgress?: (p: StemsProgress) => void,
+  song?: SongFile,
 ): Promise<Stems> {
   stopStems();
   const w = new Worker(new URL("./stems-worker.ts", import.meta.url), { type: "module" });
   worker = w;
+  const awake = keepAwake();
+  release = awake;
   const request: StemsRequest = {
     left: audio.left.slice(),
     right: audio.right.slice(),
     sampleRate: audio.sampleRate,
     mode,
     base: new URL(`${import.meta.env.BASE_URL}stems/`, location.href).href,
+    song,
   };
   return new Promise((resolve, reject) => {
     w.addEventListener("message", (e: MessageEvent<StemsReply>) => {
       const msg = e.data;
       if (msg.kind === "download" || msg.kind === "separating" || msg.kind === "finishing") return onProgress?.(msg);
       w.terminate();
+      awake();
       if (worker === w) worker = undefined;
       if (msg.kind === "error") reject(new Error(msg.message));
       else
@@ -99,7 +119,7 @@ export async function splitStems(
         });
     });
     // A worker the browser stops for lack of memory ends with an error and no message.
-    w.addEventListener("error", (e) => reject(new Error(e.message || STOPPED)));
+    w.addEventListener("error", (e) => (awake(), reject(new Error(e.message || STOPPED))));
     w.postMessage(request, [request.left.buffer, request.right.buffer]);
   });
 }

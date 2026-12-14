@@ -26,7 +26,8 @@ phones get their own views.
 
 **✂️ [Stems](https://vardirhq.github.io/lacquer/stems.html).** Split any song into vocals, drums, bass and the rest,
 with guitar and piano when the song has them. Best mode adds a dedicated vocals model for the cleanest vocals
-and instrumentals, with a lighter version for phones. The stems add back up to the song exactly. Download them, make an
+and instrumentals, with a lighter version for phones. A long split keeps the screen on, and if it stops part way it
+carries on from where it got to. The stems add back up to the song exactly. Download them, make an
 instrumental or an a cappella, or open them in Studio already lined up to the song's tempo.
 
 **🎹 Turn into notes.** In Studio, turn a bass line or a melody into notes, then play them on another instrument or

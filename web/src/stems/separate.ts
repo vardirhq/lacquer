@@ -7,6 +7,7 @@
  */
 
 import type { StemModel } from "./model";
+import type { Checkpoint } from "./resume";
 
 /** How much consecutive segments overlap. Demucs's default. */
 const OVERLAP = 0.25;
@@ -23,8 +24,8 @@ export interface Separation {
   stems: Float32Array[][];
 }
 
-/** Segments done and the total. */
-export type SegmentProgress = (done: number, total: number) => void;
+/** Segments done and the total; `kept` when the last one came from an earlier, unfinished split. */
+export type SegmentProgress = (done: number, total: number, kept: boolean) => void;
 
 function meanAndStd(left: Float32Array, right: Float32Array): { mean: number; std: number } {
   let sum = 0;
@@ -63,6 +64,7 @@ export async function separate(
   spectral: Spectral,
   audio: { left: Float32Array; right: Float32Array },
   onProgress?: SegmentProgress,
+  saved?: Checkpoint,
 ): Promise<Separation> {
   const total = audio.left.length;
   const { mean, std } = meanAndStd(audio.left, audio.right);
@@ -71,7 +73,7 @@ export async function separate(
   const mix = [audio.left, audio.right];
   for (const ch of mix) for (let i = 0; i < total; i++) ch[i] = (ch[i] - mean) / scale;
   try {
-    return await separateLevelled({ model, spectral, mix, onProgress }, { mean, scale });
+    return await separateLevelled({ model, spectral, mix, onProgress, saved }, { mean, scale });
   } finally {
     for (const ch of mix) for (let i = 0; i < total; i++) ch[i] = ch[i] * scale + mean;
   }
@@ -82,10 +84,24 @@ interface Job {
   spectral: Spectral;
   mix: Float32Array[];
   onProgress?: SegmentProgress;
+  saved?: Checkpoint;
+}
+
+/** One segment's output, kept from an earlier split or run now (and kept). */
+async function segmentOut(job: Job, n: number, input: Float32Array): Promise<{ out: Float32Array; kept: boolean }> {
+  const { model, spectral, saved } = job;
+  const { sources, segment } = model.info;
+  const kept = await saved?.load(n, sources.length * 2 * segment);
+  if (kept) return { out: kept, kept: true };
+  const mag = spectral.spectrogram(input.subarray(0, segment), input.subarray(segment));
+  const { spec, wave } = await model.run(input, mag);
+  const out = spectral.inverse(spec, wave, sources.length);
+  await saved?.save(n, out);
+  return { out, kept: false };
 }
 
 async function separateLevelled(job: Job, level: { mean: number; scale: number }): Promise<Separation> {
-  const { model, spectral, mix, onProgress } = job;
+  const { model, mix, onProgress } = job;
   const { sources, segment } = model.info;
   const total = mix[0].length;
   const { mean, scale } = level;
@@ -97,14 +113,11 @@ async function separateLevelled(job: Job, level: { mean: number; scale: number }
   for (let offset = 0; offset < total; offset += stride) offsets.push(offset);
   for (const [n, offset] of offsets.entries()) {
     const valid = Math.min(segment, total - offset);
-    const input = segmentAt(mix, offset, valid, segment);
-    const mag = spectral.spectrogram(input.subarray(0, segment), input.subarray(segment));
-    const { spec, wave } = await model.run(input, mag);
-    const out = spectral.inverse(spec, wave, sources.length);
+    const { out, kept } = await segmentOut(job, n, segmentAt(mix, offset, valid, segment));
     // Keep the middle `valid` samples, as Demucs's center_trim.
     const trim = Math.floor((segment - valid) / 2);
     addWeighted({ stems, sumWeight, out, weight, offset, valid, trim, segment });
-    onProgress?.(n + 1, offsets.length);
+    onProgress?.(n + 1, offsets.length, kept);
   }
   for (const source of stems) {
     for (const ch of source) for (let i = 0; i < total; i++) ch[i] = (ch[i] / sumWeight[i]) * scale + mean;

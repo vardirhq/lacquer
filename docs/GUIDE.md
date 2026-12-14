@@ -116,6 +116,15 @@ bars start, sets Studio's grid to match with the stems following its tempo, and 
 compare against. The last four
 splits are kept in the browser, listed on the page to open again in a moment. Nothing is uploaded.
 
+A long split on a phone can stop part way: phones pause a page soon after the screen goes off or you switch apps, and
+may close it to free memory. So while a split runs, Lacquer asks the device to keep the screen on (where the browser
+allows it: Chrome on Android and computers, Safari from iOS 16.4). Set the phone down with Lacquer on screen and it
+carries on. And every piece of the song the models finish (a few seconds of audio each) is kept in the browser as it
+goes, so a split that stops isn't lost: it's listed on the Stems page as not finished, with how far it got, and
+choosing it carries on from there. Splitting the same song the same way again does the same, as does Balance in
+Master. The result is exactly the same as a split done in one go. The pieces are deleted when the split finishes;
+the last three unfinished splits are kept (a Best split of a 4-minute song keeps up to about 500 MB until then).
+
 ## Analyzer
 
 The [Analyzer](https://vardirhq.github.io/lacquer/analyze.html) answers one question: is this track ready to release?
