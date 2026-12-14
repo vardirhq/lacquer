@@ -1,21 +1,22 @@
 /**
  * Lacquer's pick for Balance: how loud the vocals, drums and bass sit against the whole song (BS.1770 loudness of
- * the part less that of the song, in LU), compared with where they sit in released music. A part well outside the
- * usual range is moved part of the way back, by a little; anything within it is left at 0 dB.
+ * the part less that of the song, in LU), compared with where they sit in released music. A part outside the usual
+ * range is moved back to its edge, by at most 2 dB; anything within it is left at 0 dB.
  *
- * The ranges are the 10th to 90th percentiles of each part's level on 144 professionally mixed songs (MUSDB18, 7 s
+ * The ranges are the 15th to 85th percentiles of each part's level on 144 professionally mixed songs (MUSDB18, 7 s
  * clips), measured on the six-stem model's own parts, as here, so its habit of reading parts a little low is built in.
- * Pro mixes vary by about 4 dB even for vocals, so only clear outliers are moved (scripts/balance/README.md).
+ * Pro mixes vary by about 4 dB even for vocals, so this catches only clear outliers: on 25 songs with one part moved
+ * by 4 dB it moved the right way in about half of them (scripts/balance/README.md).
  */
 
-/** Usual level of each part against the whole song, in LU: [10th, 90th percentile], on the model's parts. */
+/** Usual level of each part against the whole song, in LU: [15th, 85th percentile], on the model's parts. */
 export const RANGES: Record<string, [number, number]> = {
-  vocals: [-8.0, -3.0],
-  drums: [-14.1, -5.2],
-  bass: [-14.3, -4.4],
+  vocals: [-7.4, -3.3],
+  drums: [-12.5, -5.5],
+  bass: [-13.3, -5.0],
 };
-/** Share of the distance outside the range that a pick moves back. */
-const SHARE = 0.5;
+/** Share of the distance outside the range that a pick moves back: all of it, to the range's edge. */
+const SHARE = 1;
 /** The most a pick moves a part, in dB. */
 const MAX_DB = 2;
 /** Picks are rounded to the sliders' step. */

@@ -106,8 +106,10 @@ function row(p: Parts, s: number): HTMLElement {
   const out = Object.assign(document.createElement("output"), { className: "slider-value", htmlFor: id });
   const slider = document.createElement("div");
   slider.className = "slider slider-bipolar";
-  const input = Object.assign(document.createElement("input"), { type: "range", id, value: String(p.gains[s]) });
+  const input = Object.assign(document.createElement("input"), { type: "range", id });
+  // The range first: a value set before it is clamped to the default 0–100.
   Object.assign(input, { min: String(-RANGE_DB), max: String(RANGE_DB), step: String(STEP_DB) });
+  input.value = String(p.gains[s]);
   const show = () => {
     const db = Number(input.value);
     out.textContent = signed(db);
@@ -156,12 +158,14 @@ function reasons(picks: Pick[]): string {
   if (!moved.length) return "Every part sits within the usual range for released music, so Lacquer left them at 0 dB.";
   return moved
     .map((p) => {
-      const name = NAMES[p.part];
+      // "Bass" takes a singular verb and pronoun; "vocals" and "drums" plural.
+      const one = p.part === "bass";
       const side = p.db > 0 ? "below" : "above";
       const verb = p.db > 0 ? "raised" : "lowered";
       return (
-        `${name} sit at ${db1(p.level)} LU against the song, ${side} the usual ${db1(p.range[0])} to ` +
-        `${db1(p.range[1])} LU for released music, so Lacquer ${verb} them ${num(Math.abs(p.db))} dB.`
+        `${NAMES[p.part]} ${one ? "sits" : "sit"} at ${db1(p.level)} LU against the song, ${side} the usual ` +
+        `${db1(p.range[0])} to ${db1(p.range[1])} LU for released music, so Lacquer ${verb} ${one ? "it" : "them"} ` +
+        `${num(Math.abs(p.db))} dB.`
       );
     })
     .join(" ");

@@ -15,7 +15,7 @@ studio, and bring a whole album to one loudness. No upload, no account, no subsc
 acoustic, pop, rock or beat-driven, and masters it to suit: tone, compression, loudness and true-peak limiting. Switch
 between the original and the master at the same loudness, so louder can't fool you. Turn it up, down, or change any
 setting, and hear the change in seconds. Vocals buried, or the drums too loud? Balance splits the song into its parts
-so you can turn each up or down before it's mastered.
+so you can turn each up or down before it's mastered, and suggests a fix when one is clearly off.
 
 **🎛️ [Studio](https://vardirhq.github.io/lacquer/studio.html).** A multitrack editor that masters in one click. Arrange
 and edit audio, record from a microphone, play a grand piano, strings, brass, drums or a synth, change a clip's speed
