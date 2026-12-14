@@ -53,6 +53,8 @@ The same engine, the same privacy: everything runs in the browser and nothing is
 
 - [x] A home page that lists the tools, takes a file and hands it to the tool you pick (kept in the browser's IndexedDB, never uploaded), and remembers recent files on this device
 - [x] Analyzer: is a track ready to release? Loudness, true peak, clipping, dynamics, mono compatibility and tonal balance, each checked against released music in its genre from the survey, with a plain-language verdict
+- [x] Install as an app (Android, iPhone, Chrome and Edge on computers), working offline: the site is kept on the device
+  on the first visit, and the larger files the first time they're used
 - [ ] Studio: a simple multitrack editor (record, arrange, trim, mix), then master in one click. See below.
 - [x] Convert: format, sample rate and bit depth, with dither: WAV and FLAC out (Lacquer's own FLAC encoder), lossless for 16-bit sources
 - [x] Match loudness: bring a batch of tracks to one loudness for an album or a set, by gain, limiting only peaks that would pass −1 dBTP

@@ -5,5 +5,7 @@ import "./styles/components.css";
 import "./styles/views.css";
 import "./styles/home.css";
 import { initHome } from "./ui/home";
+import { registerOffline } from "./lib/offline";
 
 initHome();
+registerOffline();

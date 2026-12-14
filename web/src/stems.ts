@@ -6,5 +6,7 @@ import "./styles/views.css";
 import "./styles/motion.css";
 import "./styles/stems.css";
 import { initStemsPage } from "./ui/stems/page";
+import { registerOffline } from "./lib/offline";
 
 initStemsPage();
+registerOffline();

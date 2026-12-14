@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Lacquer",
+  "short_name": "Lacquer",
+  "description": "Free mastering, stems and a small studio that run on your device. Your music never leaves it.",
+  "start_url": "./master.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101112",
+  "theme_color": "#101112",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Master a song", "short_name": "Master", "url": "./master.html" },
+    { "name": "Split into stems", "short_name": "Stems", "url": "./stems.html" },
+    { "name": "Studio", "url": "./studio.html" },
+    { "name": "Analyzer", "short_name": "Analyzer", "url": "./analyze.html" }
+  ]
+}

@@ -60,6 +60,8 @@ Have a song you never finished, or one that deserved a better mix? Here's one wa
 
 - **Private by design.** Unreleased music stays on your machine. Everything runs in your browser, even the neural
   networks, and nothing is uploaded, not even for analysis.
+- **Install it as an app.** On a phone, add it to your home screen; on a computer, choose Install in Chrome or Edge.
+  It opens in its own window and keeps working with no connection.
 - **Free, and staying free.** GPL-3.0, with no tiers, no watermark and no "export for $9.99".
 - **It tells you what it did.** Every master comes with a plain-language report, in numbers:
 

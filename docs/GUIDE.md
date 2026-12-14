@@ -11,6 +11,7 @@ A closer look at each tool: what it does, step by step, and the numbers behind i
 - [Convert](#convert)
 - [Listening test](#listening-test)
 - [Models and instruments](#models-and-instruments)
+- [Installing it, and using it offline](#installing-it-and-using-it-offline)
 
 ## Mastering
 
@@ -167,3 +168,23 @@ Alexander Holm (CC-BY 3.0); its strings, brass and woodwinds are from
 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and
 its drum kit is [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums), both by Versilian Studios
 (CC0). They're shortened for the web; see [web/public/instruments](../web/public/instruments/README.md).
+
+## Installing it, and using it offline
+
+Lacquer can be installed as an app, which opens in its own window, without the browser's address bar:
+
+- **Android:** in Chrome, open the menu and choose Install app (or Add to home screen).
+- **iPhone and iPad:** in Safari, tap Share, then Add to Home Screen.
+- **Computer:** in Chrome or Edge, click the install icon at the right of the address bar, or choose Install Lacquer in
+  the menu.
+
+It opens on Master. Hold its icon for shortcuts to Master, Stems, Studio and the Analyzer.
+
+The first visit keeps a copy of the site on your device (about 5 MB), so Master, the Analyzer, Studio, Match loudness,
+Convert and the listening test then work with no connection. A few larger files are kept the first time you use them:
+the stems model (58 to 518 MB, by mode) and its runtime (28 MB) on your first split, and each Studio instrument the
+first time you play it. Split a song once while online, and Stems works offline too.
+
+When you're online, each page comes from the site, so a new release shows up the next time you open it. The copy is
+only used when the connection fails. Installing changes nothing about speed: a split takes as long as in the browser.
+
