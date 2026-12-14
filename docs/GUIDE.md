@@ -98,6 +98,18 @@ reopens where you left it. Export the mix as a WAV file, or press Master it to m
 it with the mix at the same loudness. Save a project
 as one file, with its audio, to keep a copy or carry on on another computer. See the [roadmap](ROADMAP.md#studio).
 
+### Keep several Studio projects
+
+Open **Projects** from the menu beside the project name, or tap the name on a phone. Edit the name,
+star a favorite, or choose **Duplicate** to try a different mix. The copy opens immediately. Its edits
+are independent and it shares the original audio without storing another copy. **New project** starts
+an empty arrangement and keeps the previous one. Search by name and select a project to reopen it.
+Favorites appear first. To delete a project, open another one first, then choose **Delete** and confirm.
+
+Projects live in this browser on this device. Clearing site data can erase them. Choose **Save project file**
+to download a backup with the audio. **Open project file** imports it as a separate project, even if you
+already have a project with that name. Avoid editing the same project in multiple tabs.
+
 ## Stems
 
 [Stems](https://vardirhq.github.io/lacquer/stems.html) splits a mixed song into vocals, drums, bass and everything else,

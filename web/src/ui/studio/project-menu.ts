@@ -5,10 +5,11 @@
 
 import { $ } from "../../lib/dom";
 import { saveBlob } from "../../lib/save";
-import { newProject } from "../../studio/model";
+import { newId, newProject } from "../../studio/model";
 import { EXTENSION, projectFromFile, projectToFile } from "../../studio/project-file";
 import { saveNow, studio } from "../../studio/state";
 import { replaceProject } from "./open";
+import { initLibrary } from "./library";
 import { status } from "./status";
 
 const dialog = () => $<HTMLDialogElement>("project-dialog");
@@ -31,18 +32,8 @@ export async function saveProjectFile(): Promise<void> {
   }
 }
 
-/** Asks before the open project is replaced, unless it is empty. */
-function mayReplace(): boolean {
-  const p = studio.project;
-  if (p.tracks.length === 0) return true;
-  return confirm(
-    `Replace “${p.name}”? It will be removed from this browser. To keep it, save it as a project file first.`,
-  );
-}
-
 async function startNew(): Promise<void> {
   dialog().close();
-  if (!mayReplace()) return;
   try {
     await replaceProject(newProject());
     status("Started a new project.");
@@ -55,16 +46,16 @@ async function openFile(file: File): Promise<void> {
   dialog().close();
   try {
     const { project, files } = await projectFromFile(file);
-    if (!mayReplace()) return;
+    project.id = newId();
     await replaceProject(project, files);
   } catch (err) {
     status(message(err, `Couldn't open “${file.name}”.`));
   }
 }
 
-export function initProjectMenu(): void {
+export function initProjectMenu(waitForAudio: () => Promise<void>): void {
   const input = $<HTMLInputElement>("project-file");
-  $("project-menu").addEventListener("click", () => dialog().showModal());
+  initLibrary(waitForAudio);
   $("project-save").addEventListener("click", () => void saveProjectFile());
   $("project-open").addEventListener("click", () => input.click());
   $("open-project-empty").addEventListener("click", () => input.click());

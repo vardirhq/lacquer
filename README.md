@@ -20,7 +20,7 @@ so you can turn each up or down before it's mastered, and suggests a fix when on
 **🎛️ [Studio](https://vardirhq.github.io/lacquer/studio.html).** A multitrack editor that masters in one click. Arrange
 and edit audio, record from a microphone, play a grand piano, strings, brass, drums or a synth, change a clip's speed
 and key on their own, and mix with EQ, drive, compression, reverb and a tempo-synced delay. It works on a tablet, and
-phones get their own views.
+phones get their own views. Keep several projects in your browser, star favorites and duplicate a mix to try a new direction.
 
 ![Studio: drums, bass, keys and vocals on four tracks, with the inspector open beside them](docs/images/studio.png)
 

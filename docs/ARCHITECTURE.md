@@ -62,7 +62,13 @@ A second page, built from the same styles, for blind comparisons of finished mas
 
 ### Studio (`studio.html`, preview)
 
-Studio decodes replacement audio under fresh source IDs before switching projects. One IndexedDB transaction replaces the stored audio, project and active project ID. A failed decode or aborted transaction leaves the previous project available on reload.
+Studio keeps projects under their existing IDs in IndexedDB. The active ID stays at the array key
+`["active"]`, separate from string project keys. Opening a saved project reads the latest record and sets
+this pointer in one transaction. An imported file gets new project and source IDs. Studio decodes the
+audio before committing the arrangement, files and pointer together, so a failed import leaves the old
+project available. A duplicate gets a new project ID and shares immutable source files. Deletion checks
+all other arrangements in the same transaction and preserves decoded audio available to undo.
+After reload, cleanup checks every saved project before reclaiming unused files.
 
 A multitrack editor, built for mixing audio first, with instrument tracks for MIDI. It plays and mixes with Web Audio directly, and runs the engine only to master the finished mix. The layout follows the usual DAW conventions, so it feels familiar: a control bar with the transport and a display (bar and beat, time, tempo, time signature), an inspector for the selected track on the left, tracks in the middle with a ruler in bars and beats and a cycle range above it, and a mixer below. The keys are the common ones (Space, R, K, Return, C, I, X, M, S, and ⌘ or Ctrl with Z, T and D).
 

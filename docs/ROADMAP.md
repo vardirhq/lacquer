@@ -97,6 +97,9 @@ without changing saved projects). Instruments are recorded samples where it matt
 synths otherwise, loaded only when a track uses them. Desktop first; phones can play a project back, and editing on a small screen comes
 last. Projects are saved in the browser's IndexedDB, with the original files, so nothing is uploaded.
 
+- [x] Local project library with search, favorites, rename, duplication, project backups and confirmed deletion.
+  Copies share audio. New projects and imports keep existing arrangements.
+
 - [x] Step 1, preview: import audio files as tracks, see them on a timeline, play, pause and seek, set each track's
   volume, mute and solo, and reopen the project after a reload
 - [x] A DAW-style layout: control bar with a bar/beat display, tempo and time signature; inspector; ruler in bars and

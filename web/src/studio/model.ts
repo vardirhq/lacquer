@@ -119,6 +119,7 @@ export interface Project {
   sources: Source[];
   tracks: Track[];
   savedAt: number;
+  favorite?: boolean;
 }
 
 export const newId = () => crypto.randomUUID();

@@ -27,6 +27,9 @@ export const studio = {
   stopRecording: undefined as (() => Promise<void>) | undefined,
 };
 
+// Opening an existing file from an untouched Studio should not create an empty project.
+const initial = JSON.stringify(studio.project);
+
 type Listener = () => void;
 const listeners: Listener[] = [];
 let saveTimer = 0;
@@ -58,6 +61,7 @@ export function changed(save = true): void {
 /** Saves now, instead of after the usual pause: before leaving the page or replacing the project. */
 export async function saveNow(): Promise<void> {
   clearTimeout(saveTimer);
+  if (!studio.project.savedAt && JSON.stringify(studio.project) === initial) return;
   await saveProject(studio.project);
 }
 

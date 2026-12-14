@@ -22,12 +22,12 @@ export default async function recovery(page, { studio }) {
   await studio(page);
   page.on("dialog", (d) => d.accept());
   const file = await backup(page);
-  // Abort after the deletes have been queued, before the transaction commits.
+  // Abort the new project write before the active pointer commits.
   await page.evaluate(() => {
-    const remove = IDBObjectStore.prototype.delete;
-    IDBObjectStore.prototype.delete = function (key) {
-      const request = remove.call(this, key);
-      if (this.name === "studio-projects") queueMicrotask(() => this.transaction.abort());
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const request = put.call(this, value, key);
+      if (this.name === "studio-projects" && value.tracks?.length === 0) queueMicrotask(() => this.transaction.abort());
       return request;
     };
   });

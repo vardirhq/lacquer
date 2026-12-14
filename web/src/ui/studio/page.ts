@@ -129,7 +129,7 @@ export function initStudio(): void {
   initRecSettings();
   initExport();
   initMasterPanel();
-  initProjectMenu();
+  initProjectMenu(() => queue);
   initKeys(removeTrack);
   initMobile();
   initNewTrack();
@@ -151,7 +151,12 @@ export function initStudio(): void {
   });
   window.addEventListener("resize", () => changed(false));
   showEmpty();
-  void openLast().then(addHandedOff);
+  $("studio-app").inert = true;
+  void openLast()
+    .then(addHandedOff)
+    .finally(() => {
+      $("studio-app").inert = false;
+    });
 }
 
 /** Whether to open handed-over tracks as a new project: yes if the open one is empty, else the user says. */
@@ -159,10 +164,7 @@ function asNewProject(song: string): boolean {
   const p = studio.project;
   return (
     !p.tracks.length ||
-    confirm(
-      `Start a new project for “${song}”? OK replaces “${p.name}”, which is removed from this browser ` +
-        `(save it as a project file first to keep it). Cancel adds the tracks to “${p.name}”.`,
-    )
+    confirm(`Start a new project for “${song}”? “${p.name}” stays in Projects. Cancel adds the tracks to “${p.name}”.`)
   );
 }
 

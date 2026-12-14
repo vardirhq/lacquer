@@ -32,8 +32,8 @@ function swap(from: string[], to: string[]): boolean {
   if (!prev) return false;
   to.push(snapshot());
   // Snap is a setting, not an edit: keep it as it is now.
-  const { snap } = studio.project;
-  studio.project = { ...JSON.parse(prev), snap };
+  const { snap, favorite } = studio.project;
+  studio.project = { ...JSON.parse(prev), snap, favorite };
   return true;
 }
 

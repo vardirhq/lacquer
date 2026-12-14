@@ -53,6 +53,11 @@ export async function loadSource(file: Blob, name: string, id: string = newId())
   return { id, name, duration: buffer.duration, sampleRate: buffer.sampleRate, channels: buffer.numberOfChannels };
 }
 
+/** Release audio held for undo when switching projects, keeping any shared decoded files. */
+export function retainSources(ids: Set<string>): void {
+  for (const id of loaded.keys()) if (!ids.has(id)) forgetSource(id);
+}
+
 /** Megabytes of decoded audio held in memory. */
 export function memoryMb(): number {
   let bytes = 0;
