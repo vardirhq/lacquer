@@ -12,6 +12,7 @@
   </head>
   <body class="home">
     <header class="topbar">
+      <button class="tool-toggle" type="button" popovertarget="tool-menu" aria-label="All tools"></button>
       <a class="brand" href="./">
         <img class="logo" src="./logo.svg" alt="Lacquer" width="120" height="28" />
         <span class="badge">Beta</span>
@@ -27,49 +28,21 @@
       </div>
     </header>
 
-    <div class="home-frame">
-      <aside class="rail">
-          <nav class="rail-nav" aria-label="Tools">
-            <a href="./" aria-current="page"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 9l7-6 7 6v8H3z" /></svg>Home</a>
-            <a href="./master.html"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><circle cx="10" cy="10" r="2" /></svg>Master</a>
-            <a href="./analyze.html"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16V9M8 16V4M12 16v-6M16 16V7" /></svg>Analyze</a>
-            <a href="./listen.html"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 12v-1a7 7 0 0 1 14 0v1" /><rect x="2.5" y="12" width="4" height="5" rx="1.2" /><rect x="13.5" y="12" width="4" height="5" rx="1.2" /></svg>Listening test</a>
-            <a href="./studio.html"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" /></svg>Studio</a>
-            <a href="./stems.html"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4v12M8 7v6M12 3v14M16 6v8" /></svg>Stems</a>
-          </nav>
-        <section class="recent" id="recent" aria-labelledby="recent-label" hidden>
-          <div class="recent-head">
-            <h2 class="label" id="recent-label">Recent on this device</h2>
-            <button type="button" class="linkish small" id="recent-clear">Clear</button>
-          </div>
-          <ul id="recent-list"></ul>
-        </section>
-      </aside>
-
-      <main class="work">
-        <div class="work-head">
-          <h1 class="h-section">What are we working on?</h1>
-          <p class="lede">Free audio tools that run in your browser. Your files stay on this device, even while they are processed.</p>
-        </div>
-
+    <main class="work">
         <section class="well" id="drop">
-          <svg class="well-record" width="64" height="64" viewBox="0 0 132 132" aria-hidden="true">
-            <circle cx="66" cy="66" r="64" fill="#1C1E21" stroke="#2E3135" stroke-width="2" />
-            <circle cx="66" cy="66" r="48" fill="none" stroke="#2A2D30" />
-            <circle cx="66" cy="66" r="34" fill="none" stroke="#2A2D30" />
-            <circle cx="66" cy="66" r="14" fill="#FF6A3D" />
-            <circle cx="66" cy="66" r="3" fill="#101112" />
-          </svg>
-          <div class="well-text" id="well-empty">
-            <span class="well-title">Drop a track to start</span>
-            <span class="muted small">WAV, FLAC or MP3. Then choose what to do with it: master it, check it or split it into stems.</span>
+          <div class="signal" aria-hidden="true"></div>
+          <div id="well-empty">
+            <h1>Finish your sound<span>.</span></h1>
+            <p>Master, mix and analyze your music for free, without uploading a file.</p>
           </div>
           <div class="well-text" id="well-chosen" hidden>
             <span class="well-title" id="chosen-name"></span>
             <span class="muted small">What would you like to do with it?</span>
           </div>
           <div class="well-actions" id="well-actions-empty">
-            <button type="button" class="btn btn-primary" id="choose">Choose a file</button>
+            <button type="button" class="btn btn-primary" id="choose"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 13V2m-5 5 5-5 5 5M3 12v5h14v-5"/></svg>Choose a file</button>
+            <span class="drop-hint">or drop a track here</span>
+            <span class="formats">WAV · FLAC · MP3</span>
           </div>
           <div class="well-actions" id="well-actions-chosen" hidden>
             <button type="button" class="btn btn-primary" data-open="master.html">Master it</button>
@@ -82,54 +55,65 @@
         </section>
 
         <section class="tools" aria-labelledby="tools-label">
-          <h2 class="label" id="tools-label">Tools</h2>
-          <div class="tiles">
-            <a class="tile" href="./master.html">
-              <div class="tile-preview" aria-hidden="true"><span class="preview-bars" id="preview-bars"></span></div>
+          <h2 class="label" id="tools-label">Workspaces</h2>
+          <div class="features">
+            <a class="tile feature" href="./master.html">
+              <div class="instrument vu" aria-hidden="true"></div>
               <span class="tile-name">Master</span>
-              <span class="tile-text">Loudness, tone and dynamics set for your genre. Hear the original and the master side by side, then adjust anything.</span>
-              <span class="tile-open">Open<span aria-hidden="true"> →</span></span>
+              <span class="tile-text">Balance tone, dynamics and loudness for release.</span>
+              <span class="tile-open" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 14 14 4M4 4h10v10"/></svg></span>
             </a>
+            <a class="tile feature" href="./studio.html">
+              <div class="instrument timeline" aria-hidden="true"></div>
+              <span class="tile-name">Studio<span class="badge">Preview</span></span>
+              <span class="tile-text">Arrange tracks, play instruments and mix with effects.</span>
+              <span class="tile-open" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 14 14 4M4 4h10v10"/></svg></span>
+            </a>
+          </div>
+        </section>
+        <section class="tools" aria-labelledby="utilities">
+          <h2 class="label" id="utilities">Audio tools</h2>
+          <div class="tiles">
             <a class="tile" href="./analyze.html">
               <div class="tile-preview" aria-hidden="true"><span class="preview-meters"><span class="meter-row">LUFS<span class="meter"><span style="width: 72%"></span></span>−11.2</span><span class="meter-row">PEAK<span class="meter meter-gold"><span style="width: 88%"></span></span>−1.0</span></span></div>
               <span class="tile-name">Analyze</span>
-              <span class="tile-text">Is it ready to release? Loudness, peaks, mono and tone, compared with 7,962 released tracks in its genre.</span>
-              <span class="tile-open">Open<span aria-hidden="true"> →</span></span>
-            </a>
-            <a class="tile" href="./listen.html">
-              <div class="tile-preview" aria-hidden="true"><span class="preview-abc"><span>A</span><span class="on">B</span><span>C</span></span></div>
-              <span class="tile-name">Listening test</span>
-              <span class="tile-text">Compare masters blind, at matched loudness, and keep a log of which you preferred.</span>
-              <span class="tile-open">Open<span aria-hidden="true"> →</span></span>
-            </a>
-            <a class="tile" href="./studio.html">
-              <div class="tile-preview" aria-hidden="true"><span class="preview-lanes"><span class="lane"><i style="left: 0; width: 30%"></i><i style="left: 34%; width: 38%"></i></span><span class="lane"><i style="left: 14%; width: 52%"></i></span><span class="lane"><i style="left: 6%; width: 40%"></i><i style="left: 50%; width: 46%"></i></span><b class="playhead"></b></span></div>
-              <span class="tile-name">Studio<span class="badge">Preview</span></span>
-              <span class="tile-text">A multitrack editor for reworking songs. Arrange and edit audio, change its speed and key, play instruments, turn a part into notes and mix with effects. Then master it in one click.</span>
-              <span class="tile-open">Open<span aria-hidden="true"> →</span></span>
+              <span class="tile-text">Check peaks, loudness and tonal balance.</span>
+              <span class="tile-open" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 14 14 4M4 4h10v10"/></svg></span>
             </a>
             <a class="tile" href="./stems.html">
               <div class="tile-preview" aria-hidden="true"><span class="preview-stems" id="preview-stems"></span></div>
               <span class="tile-name">Stems</span>
-              <span class="tile-text">Split a mixed track into vocals, drums, bass and the rest, with guitar and piano when it has them, on your own machine. Play them, download them or open them in Studio.</span>
-              <span class="tile-open">Open<span aria-hidden="true"> →</span></span>
+              <span class="tile-text">Isolate vocals, drums, bass and more.</span>
+              <span class="tile-open" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 14 14 4M4 4h10v10"/></svg></span>
+            </a>
+            <a class="tile" href="./listen.html">
+              <div class="tile-preview" aria-hidden="true"><span class="preview-abc"><span>A</span><span class="on">B</span><span>C</span></span></div>
+              <span class="tile-name">Listening test</span>
+              <span class="tile-text">Compare tracks blind at equal loudness.</span>
+              <span class="tile-open" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 14 14 4M4 4h10v10"/></svg></span>
             </a>
             <a class="tile" href="./level.html">
               <div class="tile-preview" aria-hidden="true"><span class="preview-steps"><span style="height: 40%"></span><span style="height: 75%"></span><span style="height: 55%"></span><span class="even"></span><span class="even"></span><span class="even"></span></span></div>
               <span class="tile-name">Match loudness</span>
-              <span class="tile-text">Bring a batch of tracks to the same loudness for an album, a playlist or a set. Tone and dynamics stay as they are.</span>
-              <span class="tile-open">Open<span aria-hidden="true"> →</span></span>
+              <span class="tile-text">Level a playlist or album in one pass.</span>
+              <span class="tile-open" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 14 14 4M4 4h10v10"/></svg></span>
             </a>
             <a class="tile" href="./convert.html">
               <div class="tile-preview" aria-hidden="true"><span class="preview-text">WAV → FLAC</span></div>
               <span class="tile-name">Convert</span>
-              <span class="tile-text">Change format, sample rate or bit depth, with proper dither. WAV, FLAC or MP3 in; WAV or FLAC out.</span>
-              <span class="tile-open">Open<span aria-hidden="true"> →</span></span>
+              <span class="tile-text">Change format, bit depth or sample rate.</span>
+              <span class="tile-open" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 14 14 4M4 4h10v10"/></svg></span>
             </a>
           </div>
         </section>
-      </main>
-    </div>
+        <section class="recent" id="recent" aria-labelledby="recent-label" hidden>
+          <div class="recent-head">
+            <h2 class="label" id="recent-label">Recent on this device</h2>
+            <button type="button" class="linkish small" id="recent-clear">Clear</button>
+          </div>
+          <ul id="recent-list"></ul>
+        </section>
+    </main>
 
     <footer class="statusbar">
       <span><span class="status-dot" aria-hidden="true"></span>Runs in this browser</span>

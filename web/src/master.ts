@@ -1,6 +1,7 @@
 /** Entry point of the mastering page: loads the styles and wires up each part of the page. */
 
 import "./styles/base.css";
+import "./ui/navigation";
 import "./styles/components.css";
 import "./styles/views.css";
 import "./styles/motion.css";

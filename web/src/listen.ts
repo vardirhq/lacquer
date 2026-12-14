@@ -1,6 +1,7 @@
 /** Entry point of the listening test page: loads the styles and wires its screens together. */
 
 import "./styles/base.css";
+import "./ui/navigation";
 import "./styles/components.css";
 import "./styles/views.css";
 import "./styles/motion.css";

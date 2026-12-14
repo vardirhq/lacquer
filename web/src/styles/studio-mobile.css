@@ -12,7 +12,6 @@
 
   /* App bar: home, the project (opens the project menu) and Export */
   .m-appbar { display: flex; align-items: center; gap: 10px; flex: none; height: 52px; padding: 0 12px; background: var(--deep); border-bottom: 1px solid var(--line); }
-  .m-home { flex: none; display: grid; place-items: center; width: 36px; height: 36px; }
   .m-project { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--fg); font: 600 16px var(--display); text-align: left; }
   .m-project span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .m-project svg { flex: none; color: var(--muted); }
