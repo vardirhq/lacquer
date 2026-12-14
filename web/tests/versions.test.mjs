@@ -95,7 +95,7 @@ export default async function versions(page, { tone }) {
   assert.equal(await page.getAttribute('[data-setting="target"] [data-value="-16"]', "aria-pressed"), "true");
   await page.click('#version-list li[data-name="Quiet mix"] [data-act=delete]');
   await page.click(".ask button[value=yes]");
-  assert.equal(await page.locator("#version-list li").count(), 0);
+  await page.waitForFunction(() => !document.querySelector("#version-list li"));
   await unreadable(page, file);
   await reference(page, tone);
 }
