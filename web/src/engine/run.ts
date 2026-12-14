@@ -38,11 +38,14 @@ export function runWorker(auto: boolean, s: Settings, on: (msg: Progress) => voi
 
 /** Copies the audio into a job, so the originals stay available for playback. */
 function makeJob(auto: boolean, s: Settings): { job: ToWorker; transfer: Transferable[] } {
-  const { original, reference } = app;
+  const { original, reference, balanced } = app;
+  // Rebalanced parts of this song, when Balance has moved any.
+  const source = balanced && balanced.of === original ? balanced.audio : original!;
+  app.balanceUsed = source === original ? undefined : balanced!.text;
   const job: ToWorker = {
-    left: original!.left.slice(),
-    right: original!.right.slice(),
-    sampleRate: original!.sampleRate,
+    left: source.left.slice(),
+    right: source.right.slice(),
+    sampleRate: source.sampleRate,
     auto,
     settings: s,
     reference: reference && {

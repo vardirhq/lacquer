@@ -30,6 +30,9 @@ The goal is to come close to eMastered's quality. Progress is measured with blin
 - [x] Motion: staged reveals, spinning record, meters that count up, waveform that morphs on re-master, EQ curve that draws in (all off with reduced motion)
 - [x] Intensity slider: 0–150%, scaling the EQ and both compressors (ratios up to 5:1) while loudness, ceiling and mono bass stay as set
 - [x] Decode WAV, FLAC and MP3 at their own sample rate, read from the file header (other formats fall back to the browser's rate)
+- [x] Balance: split the song into its parts (the six-stem model) and turn each up or down by up to 4 dB before
+  mastering; the parts add up to the song exactly, so at 0 dB nothing changes
+- [ ] Balance suggestions: Auto proposing small moves (a buried vocal up 1.5 dB), calibrated on real songs
 
 ## Stage 2: comparison setup (runs alongside stage 1)
 

@@ -101,7 +101,7 @@ export function showResults(msg: Done, inline: boolean): void {
   remember(app.fileName, `Mastered · ${num(msg.report.output.integratedLufs)} LUFS`, "master.html");
   showMeters(msg.report, msg.settings);
   showHeard(listening, msg.settings);
-  showSummary(msg.report, msg.settings);
+  showSummary(msg.report, msg.settings, app.balanceUsed);
   showTone(msg.report, msg.settings);
   if (!inline) {
     select("master");

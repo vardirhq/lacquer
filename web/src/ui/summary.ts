@@ -146,8 +146,9 @@ export function summaryLines(r: Report, s: Settings): string[] {
   return [...intensityLine(s), ...shaping, ...levelLines(r, s)];
 }
 
-export function showSummary(r: Report, s: Settings): void {
-  const lines = summaryLines(r, s);
+/** Shows what the master did, led by `lead` (what Balance changed first), if any. */
+export function showSummary(r: Report, s: Settings, lead?: string): void {
+  const lines = [...(lead ? [lead] : []), ...summaryLines(r, s)];
   $("summary").replaceChildren(
     ...lines.map((t, i) => {
       const li = document.createElement("li");

@@ -1,0 +1,9 @@
+/* The Balance panel on the Master page: a split's progress, then a level slider per part, centred on 0 dB */
+.balance { display: flex; flex-direction: column; gap: 14px; }
+.balance-start, .balance-work, .balance-rows { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.balance-start p, .balance-work p { margin: 0; }
+.balance-rows { align-items: stretch; gap: 6px; }
+.balance-bar { width: 100%; height: 6px; border-radius: 3px; background: var(--line-strong); overflow: hidden; }
+.balance-bar span { display: block; height: 100%; width: 0; background: var(--master); transition: width 0.3s; }
+.slider-bipolar input::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--line-strong) var(--lo, 50%), var(--master) var(--lo, 50%), var(--master) var(--hi, 50%), var(--line-strong) var(--hi, 50%)); }
+.slider-bipolar input::-moz-range-track { background: linear-gradient(to right, var(--line-strong) var(--lo, 50%), var(--master) var(--lo, 50%), var(--master) var(--hi, 50%), var(--line-strong) var(--hi, 50%)); }

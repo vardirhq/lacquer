@@ -22,6 +22,15 @@ A closer look at each tool: what it does, step by step, and the numbers behind i
 3. **Compare honestly, then make it yours.** Switch between original and master at the same spot, at the same loudness,
    because louder always sounds better and that shouldn't decide for you. Turn the intensity down for a lighter touch
    or up for more, or change any single setting, and the master updates in seconds. Download a 24-bit WAV when you're happy, or a dithered 16-bit one for CD.
+4. **Fix the balance, if it needs it.** A stereo master can't turn up a buried vocal on its own. Balance can: it splits
+   the song into vocals, drums, bass, guitar and piano when the song has them, and everything else, with the same
+   six-stem model as the Stems page's Automatic (58 MB the first time; about 2× the song's length on a computer without
+   a graphics card, longer on a phone), and gives each part a level slider of ±4 dB. The master is redone from the
+   rebalanced song, and the report starts with what changed ("Rebalanced the parts before mastering: vocals +1.5 dB").
+   The parts always add up to the song exactly ("everything else" is the song less the other parts), so with every
+   slider at 0 dB the master is identical to one without Balance, and a bit of sound the model put in the wrong part
+   only gets that part's small change. That is also why it stops at ±4 dB: further, a stem's leftovers from the others
+   start to show.
 
 ### The report
 

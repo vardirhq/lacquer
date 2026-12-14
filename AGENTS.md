@@ -41,7 +41,7 @@ on `main`. After pushing, confirm CI passes on your pull request.
   in step with `wasm.rs`.
 - **New clippy lints arrive with new Rust versions.** The toolchain is pinned so CI and local builds agree. Upgrade it on
   purpose, together with the lint fixes.
-- **`web/public/coi-sw.js` makes `stems.html` cross-origin isolated** (for ONNX Runtime's threads), and the first visit
+- **`web/public/coi-sw.js` makes `stems.html` and `master.html` cross-origin isolated** (for ONNX Runtime's threads), and the first visit
   reloads once. In Playwright, wait for `crossOriginIsolated` before setting a file, or block service workers to test
   the one-thread path.
 - **Test signals need fades.** Signals that start at full level or are hard-gated make filters and compressors ring at the
@@ -68,7 +68,7 @@ A user-facing setting passes through every layer. The multiband commit (`git log
   how a change sounds and to calibrate it.
 - For UI changes, run `npm run build && npx vite preview`. Load a track at desktop and phone (390 px) widths and check the
   console for errors. Playwright works well for this: on `master.html`, set a file on `#file`, wait for `#view-results` to show, then read
-  `#summary`; on `analyze.html`, wait for `#view-report`, then read `#checks`.
+  `#summary` (for Balance, click `#balance-split` and wait for `#balance-rows`); on `analyze.html`, wait for `#view-report`, then read `#checks`.
   On `studio.html`, set several files on `#file` and wait for one `.track-row` per file.
   On `stems.html`, set a file on `#file` and wait for `#view-stems` (a few times the song's length on a CPU; use a
   short synthetic song). For touch, use a context with

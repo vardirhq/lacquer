@@ -6,6 +6,7 @@ import { $, reducedMotion } from "../lib/dom";
 import { capital, khz, lower, num } from "../lib/format";
 import { app, GLUE, STYLE_NAMES, WIDTH } from "../state";
 import { afterMaster } from "./adjust";
+import { resetBalance } from "./balance";
 import { showTraits } from "./heard";
 import { showResults } from "./results";
 import { show, showEmptyError } from "./views";
@@ -144,6 +145,7 @@ export function masterAutomatically(): void {
     } else if (msg.type === "pass") onPass(msg.pass, maxPasses, settings);
     else onDone(msg);
   };
+  resetBalance();
   runWorker(true, PLACEHOLDER, handle, (message) => showEmptyError(`Mastering failed: ${message}`));
 }
 
