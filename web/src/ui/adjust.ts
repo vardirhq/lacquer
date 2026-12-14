@@ -111,6 +111,11 @@ function onChip(key: keyof Settings, value: number): void {
   }
 }
 
+/** Redoes the master with the same settings, after what it starts from changed (Balance). */
+export function refresh(): void {
+  if (app.settings) change(app.settings);
+}
+
 /** Updates the panel after a master is shown. */
 export function afterMaster(inline: boolean, seconds: number): void {
   syncChips();

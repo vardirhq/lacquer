@@ -15,6 +15,10 @@ export interface AppState {
   settings?: Settings;
   /** What the current master was made with. */
   masteredWith?: Settings;
+  /** The song with its parts rebalanced (ui/balance.ts), which mastering starts from instead of the original. */
+  balanced?: { of: Decoded; audio: Stereo; text: string };
+  /** The balance line of the master running or shown. */
+  balanceUsed?: string;
 }
 
 export const app: AppState = { fileName: "" };

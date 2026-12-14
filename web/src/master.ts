@@ -4,9 +4,12 @@ import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/views.css";
 import "./styles/motion.css";
+import "./styles/balance.css";
 import { $ } from "./lib/dom";
 import { app, player } from "./state";
+import { isolate } from "./lib/isolate";
 import { cancelAdjust, initAdjust } from "./ui/adjust";
+import { initBalance, resetBalance } from "./ui/balance";
 import { initLoad } from "./ui/load";
 import { initPlayback, setPlaying } from "./ui/playback";
 import { initProcessing } from "./ui/processing";
@@ -20,9 +23,13 @@ initProcessing();
 initPlayback();
 initAdjust();
 initResults();
+initBalance();
+// Several CPU threads for Balance's split; the reload this may need happens only before a song is loaded.
+void isolate(() => !app.original);
 
 $("another").addEventListener("click", () => {
   cancelAdjust();
+  resetBalance();
   player.reset();
   setPlaying(false);
   Object.assign(app, {
