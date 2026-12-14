@@ -1,4 +1,5 @@
 /** Browse saved arrangements. Only the open project's audio needs to be decoded. */
+import { ask } from "../../lib/ask";
 import { $ } from "../../lib/dom";
 import { newId, type Project } from "../../studio/model";
 import { changed, studio } from "../../studio/state";
@@ -29,12 +30,8 @@ async function open(project: Project | string): Promise<void> {
 }
 
 async function remove(project: Project): Promise<void> {
-  if (
-    !confirm(
-      `Delete “${project.name}” from this browser? This cannot be undone. Audio used by other projects will be kept.`,
-    )
-  )
-    return;
+  const text = `Delete “${project.name}” from this browser? This can't be undone. Audio other projects use is kept.`;
+  if (!(await ask({ text, yes: "Delete", danger: true }))) return;
   try {
     await removeProject(project.id);
     await refresh();

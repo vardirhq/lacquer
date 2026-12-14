@@ -1,23 +1,28 @@
-/** Save settings, recall them through Adjust and pin one rendered master for instant comparisons. */
+/**
+ * Versions of a song's master, and presets for any song: save the settings
+ * (and Balance's levels), apply them again, or compare one with the current
+ * master as A and B at matched loudness. Undo goes back one render.
+ */
+
+import { ask } from "../lib/ask";
 import { $ } from "../lib/dom";
-import { engineVersion, saved, store, type Recipe, type Saved } from "../lib/versions";
+import { num } from "../lib/format";
+import { engineVersion, keyFor, loadSaved, storeSaved, type Kind, type Recipe, type Saved } from "../lib/versions";
 import { app, player, STYLE_NAMES } from "../state";
 import { change, onMasterRendered } from "./adjust";
-import { balanceSnapshot, restoreBalance } from "./balance";
-import { showMeters } from "./results";
+import { balanceBusy, balanceSnapshot, restoreBalance } from "./balance";
 import { select } from "./playback";
+import { showMeters } from "./results";
 
-const menu = () => $<HTMLSelectElement>("version-list");
+const KINDS: Kind[] = ["version", "preset"];
 const nameField = () => $<HTMLInputElement>("version-name");
-const preset = () => $<HTMLSelectElement>("version-kind").value === "preset";
-const source = () => (preset() ? undefined : app.original?.sourceId);
-const note = (message: string) => {
-  $("version-note").textContent = message;
-};
+const note = (text: string) => void ($("version-note").textContent = text);
+const keyOf = (kind: Kind) => keyFor(kind, app.original?.sourceId);
+/** The settings of the master playing now, and of the one before it, for Undo. */
 let current: Recipe | undefined;
 let previous: Recipe | undefined;
 
-function compareLabel(on: boolean): void {
+function compareLabels(on: boolean): void {
   $("ab-original").textContent = on ? "A · Before" : "Original";
   $("ab-master").textContent = on ? "B · Master" : "Master";
   $("comparison").hidden = !on;
@@ -26,11 +31,11 @@ function compareLabel(on: boolean): void {
 export function resetVersions(): void {
   app.comparison = undefined;
   current = previous = undefined;
-  compareLabel(false);
+  compareLabels(false);
   nameField().value = "";
   $<HTMLDetailsElement>("versions").open = false;
-  $<HTMLSelectElement>("version-kind").value = "version";
-  menu().replaceChildren();
+  $<HTMLButtonElement>("version-undo").disabled = true;
+  $("version-list").replaceChildren();
   note("");
 }
 
@@ -38,156 +43,175 @@ function endComparison(): void {
   if (!app.original || !app.comparison) return;
   app.comparison = undefined;
   player.replace("original", app.original);
-  compareLabel(false);
+  compareLabels(false);
   showMeters();
   select("master");
 }
 
-/** Only a completed render can be saved or become the undo target. */
+/** Only a finished render can be saved or become what Undo goes back to. */
 function rendered(inline: boolean): void {
   const settings = app.masteredWith!;
-  const next = {
-    settings: { ...settings },
-    gains: balanceSnapshot(),
-    reference: settings.tone === 2 ? app.reference?.sourceId : undefined,
-  };
+  const reference = settings.tone === 2 ? app.reference?.sourceId : undefined;
+  const next: Recipe = { settings: { ...settings }, gains: balanceSnapshot(), reference };
   if (JSON.stringify(current) !== JSON.stringify(next)) previous = current;
   current = next;
   $<HTMLButtonElement>("version-undo").disabled = !previous;
   if (!inline) refresh();
-  else {
-    if (app.comparison) $("comparison-name").textContent = "B · Updated master";
-    note("Master updated.");
-  }
+  else if (app.comparison) $("comparison-name").textContent = "B · Updated master";
 }
 
-function describe(item: Saved): string {
+function describe(item: Saved, kind: Kind): string {
   const s = item.settings;
-  const details = [STYLE_NAMES[s.style], s.target + " LUFS", Math.round(s.intensity * 100) + "% intensity"];
-  if (s.tone === 2) details.push(preset() ? "uses your loaded reference" : "needs the same reference");
-  if (Object.keys(item.gains).length) details.push("includes Balance");
-  if (item.engine !== engineVersion) details.push("saved with engine " + item.engine);
-  return details.join(" · ");
+  const parts = [kind === "preset" ? "Preset" : "This song"];
+  if (s.style !== undefined) parts.push(STYLE_NAMES[s.style]);
+  if (s.target !== undefined) parts.push(`${num(s.target, 0)} LUFS`);
+  if (s.intensity !== undefined) parts.push(`${Math.round(s.intensity * 100)}% intensity`);
+  if (s.tone === 2) parts.push(kind === "preset" ? "uses your reference" : "needs its reference");
+  if (Object.keys(item.gains).length) parts.push("with Balance");
+  if (item.engine !== engineVersion) parts.push("saved with an earlier engine, so it may sound slightly different");
+  return parts.join(" · ");
 }
 
-function refresh(): void {
-  const list = menu();
-  list.replaceChildren();
-  const available = preset() || !!source();
-  nameField().placeholder = preset() ? "Name this preset" : "Name this version";
-  $<HTMLButtonElement>("version-save").disabled = !available;
-  $("version-help").textContent = preset()
-    ? "Presets apply Adjust settings to any song and keep its Balance."
-    : "Versions include Balance. Reopen this audio file to find them here.";
-  try {
-    const items = available ? saved(source()) : [];
-    for (const item of items) list.add(new Option(item.name, item.name));
-    note(
-      !available
-        ? "This browser cannot identify the song. You can still save presets."
-        : list.length
-          ? describe(items[0])
-          : "Nothing saved here yet.",
-    );
-  } catch {
-    note("Couldn't read saved settings in this browser.");
-  }
-  $("version-actions").hidden = !list.length;
+function button(label: string, act: string, aria?: string): HTMLButtonElement {
+  const b = Object.assign(document.createElement("button"), { type: "button", className: "btn btn-ghost btn-sm" });
+  b.textContent = label;
+  b.dataset.act = act;
+  if (aria) b.setAttribute("aria-label", aria);
+  return b;
 }
 
-function selected(): Saved | undefined {
-  return saved(source()).find((item) => item.name === menu().value);
-}
-
-function save(): void {
-  const name = nameField().value.trim();
-  if (!name || !current) {
-    note("Enter a name first.");
-    nameField().focus();
-    return;
-  }
-  if (!preset() && !source()) return;
-  if (!preset() && current.settings.tone === 2 && !current.reference) {
-    note("Couldn't identify the reference track.");
-    return;
-  }
-  const items = saved(source());
-  if (items.some((item) => item.name === name) && !confirm(`Replace “${name}” with these settings?`)) return;
-  const recipe = preset() ? { settings: current.settings, gains: {} } : current;
-  store(
-    [{ ...recipe, name, engine: engineVersion, savedAt: Date.now() }, ...items.filter((item) => item.name !== name)],
-    source(),
+function row(item: Saved, kind: Kind): HTMLLIElement {
+  const li = document.createElement("li");
+  li.dataset.kind = kind;
+  li.dataset.name = item.name;
+  const text = Object.assign(document.createElement("div"), { className: "version-text" });
+  const name = Object.assign(document.createElement("span"), { className: "version-name", textContent: item.name });
+  const detail = Object.assign(document.createElement("span"), { className: "version-detail" });
+  detail.textContent = describe(item, kind);
+  text.append(name, detail);
+  const buttons = Object.assign(document.createElement("div"), { className: "version-buttons" });
+  buttons.append(
+    button("Compare", "compare", `Compare ${item.name} with the current master`),
+    button("Apply", "apply", `Apply ${item.name}`),
+    button("Delete", "delete", `Delete ${item.name}`),
   );
+  li.append(text, buttons);
+  return li;
+}
+
+/** Lists this song's versions, then the presets. */
+function refresh(): void {
+  const rows: HTMLLIElement[] = [];
+  let skipped = 0;
+  try {
+    for (const kind of KINDS) {
+      const key = keyOf(kind);
+      if (!key) continue;
+      const read = loadSaved(key);
+      skipped += read.skipped;
+      rows.push(...read.items.map((item) => row(item, kind)));
+    }
+  } catch {
+    note("This browser won't let Lacquer keep settings, so versions and presets can't be saved.");
+    return;
+  }
+  $("version-list").replaceChildren(...rows);
+  $<HTMLButtonElement>("version-save").disabled = !app.original?.sourceId;
+  const texts = [
+    app.original?.sourceId ? "" : "This browser can't identify the song, so only presets can be saved.",
+    rows.length ? "" : "Nothing saved yet. A version is kept for this song; a preset works on any song.",
+    skipped
+      ? `${skipped} saved ${skipped === 1 ? "item" : "items"} couldn't be read, so ${skipped === 1 ? "it isn't" : "they aren't"} listed.`
+      : "",
+  ];
+  note(texts.filter(Boolean).join(" "));
+}
+
+async function save(kind: Kind): Promise<void> {
+  const name = nameField().value.trim();
+  const key = keyOf(kind);
+  if (!name) return (note("Name these settings first."), nameField().focus());
+  if (!current || !key) return;
+  if (kind === "version" && current.settings.tone === 2 && !current.reference) {
+    return note("Couldn't identify the reference track, so this can only be saved as a preset.");
+  }
+  const { items } = loadSaved(key);
+  const replace = { text: `Replace “${name}” with these settings?`, yes: "Replace" };
+  if (items.some((item) => item.name === name) && !(await ask(replace))) return;
+  const recipe = kind === "preset" ? { settings: current.settings, gains: {} } : current;
+  const saved = { ...recipe, name, engine: engineVersion, savedAt: Date.now() };
+  storeSaved(key, [saved, ...items.filter((item) => item.name !== name)]);
   nameField().value = "";
   refresh();
-  note(`Saved “${name}” in this browser.`);
+  note(`Saved “${name}” ${kind === "preset" ? "as a preset for any song" : "for this song"}.`);
 }
 
-function remove(): void {
-  const item = selected();
-  if (!item || !confirm(`Delete “${item.name}” from this browser?`)) return;
-  store(
-    saved(source()).filter((x) => x.name !== item.name),
-    source(),
+async function remove(kind: Kind, name: string): Promise<void> {
+  const key = keyOf(kind);
+  if (!key || !(await ask({ text: `Delete “${name}” from this browser?`, yes: "Delete", danger: true }))) return;
+  storeSaved(
+    key,
+    loadSaved(key).items.filter((item) => item.name !== name),
   );
   refresh();
 }
 
-function recall(item: Recipe | undefined, compare = false, undo = false): void {
-  if (!item || !app.mastered || !app.report) return;
-  const usePreset = !undo && preset();
-  if (item.settings.tone === 2 && (!app.reference || (!usePreset && item.reference !== app.reference.sourceId))) {
-    note(
-      usePreset
-        ? "Choose a reference in Adjust first."
-        : "Load the same reference track before restoring this version.",
-    );
-    return;
+/** Checks that a saved recipe can be applied to this song now; says why not if it can't. */
+function ready(item: Recipe, preset: boolean): boolean {
+  if (item.settings.tone === 2 && (!app.reference || (!preset && item.reference !== app.reference.sourceId))) {
+    note(preset ? "Choose a reference in Adjust first." : "Load the same reference track in Adjust first.");
+    return false;
   }
-  if (!usePreset && !restoreBalance(item.gains)) {
-    note("Split this song in Balance first, then try again.");
-    return;
+  if (preset) return true;
+  if (balanceBusy()) return (note("Wait for Balance to finish splitting the song, then try again."), false);
+  if (!restoreBalance(item.gains)) {
+    return (note("This version moved parts in Balance. Split the song in Balance first, then try again."), false);
   }
+  return true;
+}
+
+/** Renders `item`'s settings (missing ones keep their current values); with `compare`, the current master becomes A. */
+function recall(item: Recipe, how: { name: string; preset: boolean; compare?: boolean }): void {
+  if (!app.mastered || !app.report || !app.settings || !ready(item, how.preset)) return;
   const before = { audio: app.mastered, levels: app.report.output };
-  const name = undo ? "Previous settings" : menu().value;
   note("Rendering…");
-  change({ ...item.settings }, () => {
-    if (compare) {
+  change({ ...app.settings, ...item.settings }, () => {
+    if (how.compare) {
       app.comparison = before;
       player.replace("original", before.audio);
-      compareLabel(true);
+      compareLabels(true);
       showMeters();
-      $("comparison-name").textContent = "B · " + name;
+      $("comparison-name").textContent = `B · ${how.name}`;
     }
     select("master");
-    note(`Applied “${name}”.`);
+    note(`Applied “${how.name}”.`);
   });
 }
 
-function safely(action: () => void): void {
-  try {
-    action();
-  } catch {
-    note("Couldn't access saved settings. Check storage in this browser.");
-  }
+function onList(e: Event): void {
+  const act = (e.target as HTMLElement).closest<HTMLElement>("[data-act]")?.dataset.act;
+  const li = (e.target as HTMLElement).closest<HTMLLIElement>("li");
+  if (!act || !li) return;
+  const kind = li.dataset.kind as Kind;
+  const name = li.dataset.name!;
+  if (act === "delete") return void remove(kind, name).catch(() => note("Couldn't delete it in this browser."));
+  const key = keyOf(kind);
+  const item = key ? loadSaved(key).items.find((x) => x.name === name) : undefined;
+  if (item) recall(item, { name, preset: kind === "preset", compare: act === "compare" });
 }
+
+const failed = () => note("Couldn't save in this browser. Check its storage settings.");
 
 export function initVersions(): void {
   onMasterRendered(rendered);
-  nameField().addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.isComposing) safely(save);
+  nameField().addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing) void save("version").catch(failed);
   });
-  $("version-kind").addEventListener("change", refresh);
-  menu().addEventListener("change", () =>
-    safely(() => {
-      const item = selected();
-      if (item) note(describe(item));
-    }),
-  );
-  $("version-save").addEventListener("click", () => safely(save));
-  $("version-delete").addEventListener("click", () => safely(remove));
-  $("version-apply").addEventListener("click", () => safely(() => recall(selected())));
-  $("version-compare").addEventListener("click", () => safely(() => recall(selected(), true)));
-  $("version-undo").addEventListener("click", () => recall(previous, false, true));
+  $("version-save").addEventListener("click", () => void save("version").catch(failed));
+  $("version-preset").addEventListener("click", () => void save("preset").catch(failed));
+  $("version-list").addEventListener("click", onList);
+  $("version-undo").addEventListener("click", () => {
+    if (previous) recall(previous, { name: "Previous settings", preset: false });
+  });
   $("comparison-end").addEventListener("click", endComparison);
 }

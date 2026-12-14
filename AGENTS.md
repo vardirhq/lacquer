@@ -74,6 +74,9 @@ A user-facing setting passes through every layer. The multiband commit (`git log
   On `stems.html`, set a file on `#file` and wait for `#view-stems` (a few times the song's length on a CPU; use a
   short synthetic song). For touch, use a context with
   `hasTouch: true` and send touches through a CDP session (`Input.dispatchTouchEvent`), which also allows a pinch.
+- `npm run test:browser` (after `npm run build`, and `npx playwright install chromium` once) runs the browser checks
+  in `web/tests/`: Master, Analyzer, Studio, Balance, versions, offline use and resumed splits, at desktop and phone
+  widths. CI runs them on every pull request and keeps the screenshots as `screenshots`. They use synthetic audio.
 - Write user-facing text plainly: say what Lacquer did and why, with numbers ("Raised the level by 7.8 dB to reach −11 LUFS").
 
 ## Commits and pull requests
@@ -83,9 +86,3 @@ A user-facing setting passes through every layer. The multiband commit (`git log
 - In commit messages and the pull request, say what changed for the listener and why. List the checks you ran, and for UI
   changes, what you looked at in the browser.
 - Leave merging to a maintainer. Fix any CI failure on the branch before asking for review.
-
-After building, run `npx playwright install chromium` once in `web/` and
-`npm run test:browser` to exercise Master, Analyzer and Studio at desktop
-and phone widths. CI attaches the resulting PNGs as `screenshots`.
-The checks use synthetic audio and block service workers, so check offline
-behavior and threaded separation separately when changing those paths.

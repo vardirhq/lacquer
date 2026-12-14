@@ -9,9 +9,9 @@ async function load(page, file) {
   await page.click("#versions summary");
 }
 
-async function save(page, name) {
+async function save(page, name, id = "#version-save") {
   await page.fill("#version-name", name);
-  await page.click("#version-save");
+  await page.click(id);
   assert.ok((await page.innerText("#version-note")).includes("Saved"));
 }
 
@@ -29,7 +29,7 @@ async function change(page, id) {
 async function compare(page) {
   const before = await page.innerText("#loud-master-value");
   await page.click("#play");
-  await change(page, "#version-compare");
+  await change(page, '#version-list li[data-name="Bright chorus"] [data-act=compare]');
   await page.waitForSelector("#comparison");
   assert.equal(await page.getAttribute("#play", "aria-label"), "Pause");
   assert.equal(await page.innerText("#loud-original-value"), before);
@@ -55,8 +55,22 @@ async function reference(page, tone) {
   await page.click("#versions summary");
   await save(page, "Matched");
   await load(page, tone(550));
-  await page.click("#version-apply");
+  await page.click('#version-list li[data-name="Matched"] [data-act=apply]');
   assert.match(await page.innerText("#version-note"), /same reference/);
+}
+
+/** A saved item this version can't read is skipped; a setting Adjust doesn't offer is left out. */
+async function unreadable(page, file) {
+  await page.evaluate(() => {
+    const good = { name: "Old", settings: { target: -14, width: 7, future: 1 }, gains: {}, engine: "x", savedAt: 1 };
+    localStorage.setItem("lacquer.master.v1.presets", JSON.stringify([good, { name: 3 }]));
+  });
+  await load(page, file);
+  assert.equal(await page.locator('#version-list li[data-name="Old"]').count(), 1);
+  assert.match(await page.innerText("#version-note"), /1 saved item couldn't be read/);
+  assert.match(await page.innerText('#version-list li[data-name="Old"]'), /earlier engine/);
+  await change(page, '#version-list li[data-name="Old"] [data-act=apply]');
+  assert.equal(await page.getAttribute('[data-setting="target"] [data-value="-14"]', "aria-pressed"), "true");
 }
 
 export default async function versions(page, { tone }) {
@@ -68,22 +82,20 @@ export default async function versions(page, { tone }) {
   await change(page, '[data-setting="target"] [data-value="-16"]');
   const output = await compare(page);
   assert.ok(expected.equals(output), "Comparing A must still export the restored B render");
-  await page.selectOption("#version-kind", "preset");
-  await save(page, "Quiet mix");
+  await save(page, "Quiet mix", "#version-preset");
   await page.setViewportSize({ width: 390, height: 844 });
   await load(page, { ...file, name: "renamed.wav" });
-  assert.equal(await page.inputValue("#version-list"), "Bright chorus");
+  assert.equal(await page.locator('#version-list li[data-kind=version][data-name="Bright chorus"]').count(), 1);
   await page.locator("#versions summary").evaluate((el) => el.scrollIntoView({ block: "start" }));
   await page.screenshot({ path: "screenshots/versions-phone.png" });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await load(page, { ...tone(220), name: file.name });
-  assert.equal(await page.locator("#version-list option").count(), 0);
-  await page.selectOption("#version-kind", "preset");
-  assert.equal(await page.inputValue("#version-list"), "Quiet mix");
-  await change(page, "#version-apply");
+  assert.equal(await page.locator("#version-list li[data-kind=version]").count(), 0);
+  await change(page, '#version-list li[data-name="Quiet mix"] [data-act=apply]');
   assert.equal(await page.getAttribute('[data-setting="target"] [data-value="-16"]', "aria-pressed"), "true");
-  page.once("dialog", (d) => d.accept());
-  await page.click("#version-delete");
-  assert.equal(await page.locator("#version-list option").count(), 0);
+  await page.click('#version-list li[data-name="Quiet mix"] [data-act=delete]');
+  await page.click(".ask button[value=yes]");
+  assert.equal(await page.locator("#version-list li").count(), 0);
+  await unreadable(page, file);
   await reference(page, tone);
 }

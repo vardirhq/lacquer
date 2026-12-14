@@ -47,10 +47,19 @@ export async function activateProject(id: string): Promise<Project> {
   return selected;
 }
 
+/** Where older versions kept the open project's id. Some browsers refuse local storage, so it may throw. */
+function lastFromLocalStorage(): string | null {
+  try {
+    return localStorage.getItem(LAST_KEY);
+  } catch {
+    return null;
+  }
+}
+
 /** The project worked on last in this browser, if any. */
 export async function loadLastProject(): Promise<Project | undefined> {
   const active = await request<string | undefined>("studio-projects", "readonly", (s) => s.get(ACTIVE));
-  const id = active ?? localStorage.getItem(LAST_KEY);
+  const id = active ?? lastFromLocalStorage();
   if (!id) return undefined;
   const p = await request<Project | undefined>("studio-projects", "readonly", (s) => s.get(id));
   return p && Array.isArray(p.tracks) ? p : undefined;

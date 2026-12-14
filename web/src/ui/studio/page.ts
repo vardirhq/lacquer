@@ -38,6 +38,7 @@ import { status } from "./status";
 import { initStretching } from "./stretching";
 import { showTimeline } from "./timeline";
 import { initTransport, onTick, restart } from "./transport";
+import { ask } from "../../lib/ask";
 
 let queue = Promise.resolve();
 
@@ -160,12 +161,11 @@ export function initStudio(): void {
 }
 
 /** Whether to open handed-over tracks as a new project: yes if the open one is empty, else the user says. */
-function asNewProject(song: string): boolean {
+async function asNewProject(song: string): Promise<boolean> {
   const p = studio.project;
-  return (
-    !p.tracks.length ||
-    confirm(`Start a new project for “${song}”? “${p.name}” stays in Projects. Cancel adds the tracks to “${p.name}”.`)
-  );
+  if (!p.tracks.length) return true;
+  const text = `Open “${song}” as a new project, or add its tracks to “${p.name}”? “${p.name}” stays in Projects.`;
+  return ask({ text, yes: "New project", no: `Add to “${p.name}”` });
 }
 
 /**
@@ -175,7 +175,7 @@ function asNewProject(song: string): boolean {
 async function addHandedOff(): Promise<void> {
   const h = await takeStudioHandoff();
   if (!h) return;
-  const fresh = asNewProject(h.name);
+  const fresh = await asNewProject(h.name);
   if (fresh) {
     const p = newProject();
     p.name = h.name;

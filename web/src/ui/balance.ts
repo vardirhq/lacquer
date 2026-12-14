@@ -248,7 +248,10 @@ export function balanceSnapshot(): Record<string, number> {
   return Object.fromEntries(parts.names.map((name, i) => [name, parts!.gains[i]]));
 }
 
-/** Restore the mix before the caller renders the saved mastering settings. */
+/** Whether a split is running now. */
+export const balanceBusy = () => busy;
+
+/** Restore the mix before the caller renders the saved mastering settings. False if the parts don't match. */
 export function restoreBalance(gains: Record<string, number>): boolean {
   if (busy) return false;
   const names = Object.keys(gains);

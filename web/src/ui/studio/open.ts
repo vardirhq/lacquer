@@ -6,11 +6,20 @@ import type { StudioHandoff } from "../../lib/handoff";
 import { trackFor, upgrade, type Project } from "../../studio/model";
 import { forgetSource, loadSource, memoryMb, retainSources, sourceAudio } from "../../studio/sources";
 import { changed, saveNow, studio } from "../../studio/state";
-import { activateProject, saveProject, getSourceFile, loadLastProject, pruneFiles } from "../../studio/store";
+import {
+  activateProject,
+  getSourceFile,
+  loadLastProject,
+  pruneFiles,
+  removeProject,
+  saveProject,
+} from "../../studio/store";
 import { showCommands } from "./commands";
 import { status } from "./status";
 import { setPlayingUi, showTime } from "./transport";
 
+/** Above this much decoded audio, a project's audio is let go before another's is decoded. */
+const FREE_FIRST_MB = 400;
 /** Above this much decoded audio, say that the browser may run short of memory. */
 const MEMORY_WARN_MB = 1500;
 
@@ -100,25 +109,37 @@ export async function replaceProject(
   studio.player.pause();
   setPlayingUi(false);
 
-  const staged = new Map<string, Blob>();
+  const old = studio.project;
   const root = $("studio-app");
   root.inert = true;
   try {
     await saveNow();
     const next = typeof target === "string" ? await activateProject(target) : target;
-    if (typeof target !== "string") {
-      try {
-        if (handoff) await prepareStems(next, handoff, staged);
-        else if (files) await prepare(next, files, staged);
-        await saveProject(next, staged);
-      } catch (err) {
-        for (const id of staged.keys()) forgetSource(id);
-        throw err;
-      }
-    }
+    if (typeof target !== "string") await stage(next, old, { files, handoff });
     retainSources(new Set(next.sources.map((s) => s.id)));
     await openProject(next);
+    // An empty project left behind would only clutter the list.
+    if (!old.tracks.length && !old.favorite && old.id !== next.id) await removeProject(old.id).catch(() => undefined);
   } finally {
     root.inert = false;
+  }
+}
+
+/**
+ * Decodes and saves a new project's audio. The open project is already saved, so when it holds a lot of decoded
+ * audio, that goes first, rather than holding both at once; if the new one fails, the old one is opened again.
+ */
+async function stage(next: Project, old: Project, from: { files?: Map<string, Blob>; handoff?: StudioHandoff }) {
+  const staged = new Map<string, Blob>();
+  const freed = (from.files || from.handoff) && memoryMb() > FREE_FIRST_MB;
+  if (freed) retainSources(new Set());
+  try {
+    if (from.handoff) await prepareStems(next, from.handoff, staged);
+    else if (from.files) await prepare(next, from.files, staged);
+    await saveProject(next, staged);
+  } catch (err) {
+    for (const id of staged.keys()) forgetSource(id);
+    if (freed) await openProject(old).catch(() => undefined);
+    throw err;
   }
 }

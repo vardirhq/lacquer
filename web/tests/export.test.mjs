@@ -22,12 +22,10 @@ export default async function missingFiles(page, { studio }) {
   await page.getByRole("button", { name: "Mute 440Hz", exact: true }).first().click();
   await page.click("#export");
   for (const id of ["#export-master", "#export-download"]) {
-    const pending = page.waitForEvent("dialog");
-    const click = page.click(id);
-    const dialog = await pending;
-    const warning = dialog.message();
-    await dialog.dismiss();
-    await click;
+    await page.click(id);
+    const warning = await page.locator(".ask[open] p").innerText();
+    await page.click(".ask[open] button[value=no]");
+    await page.locator(".ask").waitFor({ state: "detached" });
     assert.match(warning, /220Hz/);
     assert.doesNotMatch(warning, /440Hz/);
     assert.ok(await page.isVisible("#export-dialog"));

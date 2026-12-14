@@ -5,6 +5,7 @@ import { saveBlob } from "../../lib/save";
 import { $ } from "../../lib/dom";
 import { clearLog, loadLog, toCsv } from "../../lib/results-log";
 import { scoreChart } from "./views";
+import { ask } from "../../lib/ask";
 
 export function showLog(): void {
   const sessions = loadLog();
@@ -30,8 +31,9 @@ function download(): void {
 
 export function initLog(): void {
   $("export").addEventListener("click", download);
-  $("clear-log").addEventListener("click", () => {
-    if (!confirm("Delete every session in the results log? Export it first if you want to keep it.")) return;
+  $("clear-log").addEventListener("click", async () => {
+    const text = "Delete every session in the results log? Export it first if you want to keep it.";
+    if (!(await ask({ text, yes: "Delete all", danger: true }))) return;
     clearLog();
     showLog();
   });

@@ -94,6 +94,7 @@ async function check(browser, baseURL, phone) {
 // Each regression gets its own storage and can use the same synthetic fixtures.
 async function regressions(browser, baseURL) {
   for (const file of (await readdir(new URL(".", import.meta.url))).toSorted()) {
+    if (process.env.ONLY && !file.startsWith(process.env.ONLY)) continue;
     if (!file.endsWith(".test.mjs")) continue;
     console.log(file);
     const page = await browser.newPage({
@@ -106,7 +107,7 @@ async function regressions(browser, baseURL) {
     page.on("pageerror", (err) => errors.push(err.message));
     try {
       const test = await import("./" + file);
-      await test.default(page, { master, studio, tone });
+      await test.default(page, { master, studio, tone, baseURL });
       assert.deepEqual(errors, []);
     } finally {
       await page.close();

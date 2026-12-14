@@ -11,6 +11,7 @@ import { missingAudio, peakDb, renderMix, songRange, type RenderRange } from "..
 import { studio } from "../../studio/state";
 import { openMastering } from "./master-panel";
 import { status } from "./status";
+import { ask } from "../../lib/ask";
 
 const dialog = () => $<HTMLDialogElement>("export-dialog");
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
@@ -39,7 +40,8 @@ async function render(): Promise<{ mix: Stereo; peak: number } | undefined> {
   const missing = missingAudio(studio.project, selected);
   if (missing.length) {
     const names = missing.map((name) => `“${name}”`).join(", ");
-    if (!confirm(`Missing audio: ${names}. These clips will be silent. Continue without them?`)) return;
+    const text = `Some audio couldn't be loaded: ${names}. Those clips will be silent. Continue without them?`;
+    if (!(await ask({ text, yes: "Continue" }))) return;
   }
   const rate = Number($<HTMLSelectElement>("export-rate").value);
   setBusy(true);

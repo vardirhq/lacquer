@@ -10,7 +10,7 @@ export interface AppState {
   mastered?: Stereo;
   /** The prior master pinned to the left playback button during revision comparisons. */
   comparison?: { audio: Stereo; levels: Report["output"] };
-  /** The file played by Original. The engine's input changes when Balance moves a part. */
+  /** Loudness and peaks of the song as loaded, which Original plays: the engine's input differs after Balance. */
   originalLevels?: Report["input"];
   report?: Report;
   /** What auto mode heard in the current file. */

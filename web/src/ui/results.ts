@@ -64,9 +64,9 @@ export function showMeters(): void {
   const r = app.report;
   const s = app.masteredWith;
   const input = app.comparison?.levels ?? app.originalLevels ?? r.input;
-  for (const name of ["loud", "peak"]) {
-    $(name + "-original").previousElementSibling!.textContent = app.comparison ? "A" : "Original";
-    $(name + "-master").previousElementSibling!.textContent = app.comparison ? "B" : "Master";
+  for (const label of document.querySelectorAll<HTMLElement>("[data-meter]")) {
+    const a = label.dataset.meter === "original";
+    label.textContent = app.comparison ? (a ? "A" : "B") : a ? "Original" : "Master";
   }
   leds($("loud-original"), input.integratedLufs, LOUDNESS_SCALE);
   leds($("loud-master"), r.output.integratedLufs, LOUDNESS_SCALE);

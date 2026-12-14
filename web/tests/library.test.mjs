@@ -72,11 +72,11 @@ async function removeCopy(page) {
   await page.waitForSelector('[aria-label="Delete Alternate ending"]');
   await page.screenshot({ path: "screenshots/projects-phone.png" });
   const del = page.locator('[aria-label="Delete Alternate ending"]');
-  page.once("dialog", (d) => d.dismiss());
   await del.click();
+  await page.click(".ask[open] button[value=no]");
   assert.ok(await del.isVisible());
-  page.once("dialog", (d) => d.accept());
   await del.click();
+  await page.click(".ask[open] button[value=yes]");
   await del.waitFor({ state: "detached" });
   await page.reload();
   await active(page, "Night drive");
