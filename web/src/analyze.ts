@@ -8,6 +8,8 @@ import "./styles/motion.css";
 import "./styles/analyze.css";
 import { initAnalyzer } from "./ui/analyze/page";
 import { registerOffline } from "./lib/offline";
+import { relaxPickers } from "./lib/picker";
 
 initAnalyzer();
 registerOffline();
+relaxPickers();

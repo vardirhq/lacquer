@@ -8,6 +8,8 @@ import "./styles/motion.css";
 import "./styles/level.css";
 import { initConvertPage } from "./ui/convert/page";
 import { registerOffline } from "./lib/offline";
+import { relaxPickers } from "./lib/picker";
 
 initConvertPage();
 registerOffline();
+relaxPickers();

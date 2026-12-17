@@ -20,6 +20,7 @@ import { initResults } from "./ui/results";
 import { initVersions, resetVersions } from "./ui/versions";
 import { clearEmptyError, show, showEmptyError } from "./ui/views";
 import { registerOffline } from "./lib/offline";
+import { relaxPickers } from "./lib/picker";
 
 initLoad();
 initReference((message) => showEmptyError(message));
@@ -52,3 +53,4 @@ $("another").addEventListener("click", () => {
   $("choose").focus();
 });
 registerOffline();
+relaxPickers();

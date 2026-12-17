@@ -8,6 +8,8 @@ import "./styles/views.css";
 import "./styles/home.css";
 import { initHome } from "./ui/home";
 import { registerOffline } from "./lib/offline";
+import { relaxPickers } from "./lib/picker";
 
 initHome();
 registerOffline();
+relaxPickers();

@@ -12,9 +12,11 @@ import { initSetup } from "./ui/listen/setup";
 import { initTrial, showTrial } from "./ui/listen/trial";
 import { show } from "./ui/listen/views";
 import { registerOffline } from "./lib/offline";
+import { relaxPickers } from "./lib/picker";
 
 initLog();
 initSetup(showTrial);
 initTrial(showDone);
 initDone(() => show("setup"));
 registerOffline();
+relaxPickers();
