@@ -8,6 +8,8 @@ import "./styles/motion.css";
 import "./styles/stems.css";
 import { initStemsPage } from "./ui/stems/page";
 import { registerOffline } from "./lib/offline";
+import { relaxPickers } from "./lib/picker";
 
 initStemsPage();
 registerOffline();
+relaxPickers();

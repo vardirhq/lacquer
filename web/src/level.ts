@@ -8,6 +8,8 @@ import "./styles/motion.css";
 import "./styles/level.css";
 import { initLevelPage } from "./ui/level/page";
 import { registerOffline } from "./lib/offline";
+import { relaxPickers } from "./lib/picker";
 
 initLevelPage();
 registerOffline();
+relaxPickers();
